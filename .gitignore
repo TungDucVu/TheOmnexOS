@@ -1,3 +1,18 @@
 /TheOmnexOS_old/
 .DS_Store
 Thumbs.db
+
+# Next.js / Node.js (TheOmnexOS)
+TheOmnexOS/node_modules/
+TheOmnexOS/.next/
+TheOmnexOS/out/
+TheOmnexOS/build/
+TheOmnexOS/coverage/
+TheOmnexOS/playwright-report/
+TheOmnexOS/test-results/
+TheOmnexOS/*.tsbuildinfo
+TheOmnexOS/next-env.d.ts
+
+# Local environment secrets (keep .env.example tracked)
+TheOmnexOS/.env
+TheOmnexOS/.env*.local
