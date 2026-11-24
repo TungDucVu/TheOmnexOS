@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const beVietnamPro = Be_Vietnam_Pro({
-  variable: "--font-be-vietnam",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
 });
 
 const jetBrainsMono = JetBrains_Mono({
@@ -18,7 +18,7 @@ const jetBrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "TheOmnexOS — Company Brain & Proactive AI OS",
   description:
-    "Hệ điều hành AI chủ động với Multi-Workspace Isolation, Brain Vault và Ghost Task Detector cho cá nhân và doanh nghiệp.",
+    "Hệ điều hành AI chủ động chuẩn Precision Dark với Multi-Workspace Isolation, Brain Vault và Ghost Task Detector.",
 };
 
 export default function RootLayout({
@@ -29,9 +29,9 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${beVietnamPro.variable} ${jetBrainsMono.variable} dark h-full antialiased`}
+      className={`${inter.variable} ${jetBrainsMono.variable} dark h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground">
+      <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-primary/30 selection:text-foreground">
         {children}
         <Toaster richColors position="bottom-right" />
       </body>

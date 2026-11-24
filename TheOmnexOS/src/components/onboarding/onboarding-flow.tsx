@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -19,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TONE_PRESETS } from "@/lib/sample-data";
+import { cn } from "@/lib/utils";
 
 const STARTER_TEMPLATES = [
   {
@@ -32,7 +32,7 @@ const STARTER_TEMPLATES = [
   },
   {
     id: "sales",
-    title: "B2B Sales — Theo dõi Pipeline",
+    title: "B2B Sales — Pipeline",
     workspaceName: "B2B Sales — Khách hàng trọng điểm",
     tone: TONE_PRESETS[2],
     noteTitle: "Bảng giá & cam kết bảo mật",
@@ -117,32 +117,50 @@ export function OnboardingFlow({
   }
 
   return (
-    <Card className="w-full max-w-xl border-border bg-card">
-      <CardHeader className="gap-2">
-        <div className="flex items-center justify-between">
-          <Badge variant="secondary">Bước {step} / 2</Badge>
-          <Badge variant="outline">Thiết lập nhanh 60 giây</Badge>
+    <Card className="surface-float w-full max-w-xl border-white/10 bg-card">
+      <CardHeader className="gap-3">
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              "h-1 flex-1 rounded-full transition-colors",
+              step >= 1 ? "bg-primary" : "bg-secondary"
+            )}
+          />
+          <span
+            className={cn(
+              "h-1 flex-1 rounded-full transition-colors",
+              step >= 2 ? "bg-primary" : "bg-secondary"
+            )}
+          />
         </div>
-        <CardTitle className="text-xl">
-          {step === 1
-            ? "Tạo không gian làm việc độc lập đầu tiên"
-            : "Nạp tri thức ban đầu vào Brain Vault"}
-        </CardTitle>
-        <CardDescription>
-          {step === 1
-            ? "Mỗi dự án hoặc khách hàng nằm trong một không gian riêng để AI không bao giờ trộn lẫn dữ liệu."
-            : "Chọn nhanh một kịch bản mẫu hoặc dán ghi chú/quy trình quan trọng để AI hiểu bối cảnh ngay lập tức."}
-        </CardDescription>
+
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span className="font-mono">Bước {step} / 2</span>
+          <span>Thiết lập nhanh 60 giây</span>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <CardTitle className="text-lg font-medium tracking-[-0.02em]">
+            {step === 1
+              ? "Tạo không gian làm việc độc lập đầu tiên"
+              : "Nạp tri thức ban đầu vào Brain Vault"}
+          </CardTitle>
+          <CardDescription className="text-[13px]">
+            {step === 1
+              ? "Mỗi dự án hoặc khách hàng có không gian riêng để AI không trộn lẫn ngữ cảnh."
+              : "Chọn nhanh kịch bản mẫu hoặc dán quy trình cốt lõi để trợ lý AI hiểu bối cảnh ngay."}
+          </CardDescription>
+        </div>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-5">
         {step === 1 ? (
           <>
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-medium text-muted-foreground">
-                Hoặc điền nhanh từ kịch bản mẫu
+              <span className="text-xs text-muted-foreground">
+                Điền nhanh từ mẫu có sẵn
               </span>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {STARTER_TEMPLATES.map((tpl) => (
                   <Button
                     key={tpl.id}
@@ -165,13 +183,13 @@ export function OnboardingFlow({
                   id="ws-name"
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
-                  placeholder="Ví dụ: Khách hàng ABC, Dự án Q4..."
+                  placeholder="Ví dụ: Khách hàng Nova, Dự án Q4..."
                 />
               </Field>
 
               <Field>
                 <FieldLabel htmlFor="ws-tone">
-                  Giọng văn phản hồi riêng của không gian này
+                  Giọng văn phản hồi của không gian này
                 </FieldLabel>
                 <Input
                   id="ws-tone"
@@ -207,14 +225,14 @@ export function OnboardingFlow({
             </Field>
             <Field>
               <FieldLabel htmlFor="note-content">
-                Nội dung ngữ cảnh (có thể bỏ trống và thêm sau)
+                Nội dung ngữ cảnh (có thể bổ sung sau)
               </FieldLabel>
               <Textarea
                 id="note-content"
                 rows={6}
                 value={noteContent}
                 onChange={(e) => setNoteContent(e.target.value)}
-                placeholder="Dán thông tin khách hàng, mục tiêu dự án hoặc các quy tắc quan trọng..."
+                placeholder="Dán thông tin khách hàng, mục tiêu dự án hoặc các nguyên tắc làm việc quan trọng..."
               />
             </Field>
           </FieldGroup>
@@ -223,25 +241,33 @@ export function OnboardingFlow({
 
       <CardFooter className="justify-between border-t border-border pt-4">
         {step === 2 ? (
-          <Button type="button" variant="ghost" onClick={() => setStep(1)}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setStep(1)}>
             Quay lại
           </Button>
         ) : (
           <span className="text-xs text-muted-foreground">
-            Bạn có thể tạo thêm nhiều không gian bất cứ lúc nào
+            Tạo thêm không gian bất cứ lúc nào
           </span>
         )}
 
         {step === 1 ? (
           <Button
             type="button"
+            size="sm"
+            className="cta-bone font-medium"
             disabled={!workspaceName.trim()}
             onClick={() => setStep(2)}
           >
             Tiếp tục
           </Button>
         ) : (
-          <Button type="button" disabled={isPending} onClick={handleComplete}>
+          <Button
+            type="button"
+            size="sm"
+            className="cta-bone font-medium"
+            disabled={isPending}
+            onClick={handleComplete}
+          >
             {isPending ? (
               <Spinner data-icon="inline-start" />
             ) : (

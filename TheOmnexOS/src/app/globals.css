@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
-  --font-heading: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-heading: var(--font-inter), "SF Pro Display", -apple-system, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,80 +39,81 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-sm: calc(var(--radius) * 0.75);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) * 1.33);
+  --radius-xl: calc(var(--radius) * 2);
+  --radius-2xl: calc(var(--radius) * 2.5);
 }
 
 :root {
-  --background: #f8f8fc;
-  --foreground: #12121e;
+  --background: #f7f8f9;
+  --foreground: #0f1014;
   --card: #ffffff;
-  --card-foreground: #12121e;
+  --card-foreground: #0f1014;
   --popover: #ffffff;
-  --popover-foreground: #12121e;
-  --primary: #7c3aed;
-  --primary-foreground: #fafaff;
-  --secondary: #efedf9;
-  --secondary-foreground: #1f1b33;
-  --muted: #f1f0f7;
-  --muted-foreground: #5f5f7a;
-  --accent: #ece7fe;
-  --accent-foreground: #3b1782;
+  --popover-foreground: #0f1014;
+  --primary: #5e6ad2;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f4;
+  --secondary-foreground: #14161f;
+  --muted: #f0f2f5;
+  --muted-foreground: #5f6672;
+  --accent: #edeafd;
+  --accent-foreground: #3c3494;
   --destructive: #dc2626;
-  --border: #e3e2ee;
-  --input: #dcdbe8;
-  --ring: #8b5cf6;
-  --chart-1: #8b5cf6;
-  --chart-2: #6366f1;
-  --chart-3: #a78bfa;
+  --border: rgba(15, 16, 20, 0.1);
+  --input: rgba(15, 16, 20, 0.12);
+  --ring: #7b68ee;
+  --chart-1: #7b68ee;
+  --chart-2: #5e6ad2;
+  --chart-3: #9b8afb;
   --chart-4: #c4b5fd;
-  --chart-5: #4c1d95;
-  --radius: 0.625rem;
-  --sidebar: #f3f2fa;
-  --sidebar-foreground: #12121e;
-  --sidebar-primary: #7c3aed;
-  --sidebar-primary-foreground: #fafaff;
-  --sidebar-accent: #e8e4fa;
-  --sidebar-accent-foreground: #2e1065;
-  --sidebar-border: #e3e2ee;
-  --sidebar-ring: #8b5cf6;
+  --chart-5: #4338ca;
+  --radius: 0.375rem;
+  --sidebar: #f2f3f6;
+  --sidebar-foreground: #0f1014;
+  --sidebar-primary: #5e6ad2;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6e7f2;
+  --sidebar-accent-foreground: #1b1d2e;
+  --sidebar-border: rgba(15, 16, 20, 0.08);
+  --sidebar-ring: #7b68ee;
 }
 
+/* Precision Dark — Linear × Raycast nocturnal engineering aesthetic adapted for TheOmnexOS */
 .dark {
-  --background: #09090e;
-  --foreground: #f4f4fa;
-  --card: #101018;
-  --card-foreground: #f4f4fa;
-  --popover: #14141f;
-  --popover-foreground: #f4f4fa;
-  --primary: #8b5cf6;
-  --primary-foreground: #fafaff;
-  --secondary: #191926;
-  --secondary-foreground: #e8e8f5;
-  --muted: #161622;
-  --muted-foreground: #9a9bb3;
-  --accent: #221d35;
-  --accent-foreground: #ddd6fe;
-  --destructive: #ef4444;
-  --border: #232336;
-  --input: #27273d;
-  --ring: #8b5cf6;
-  --chart-1: #8b5cf6;
-  --chart-2: #a78bfa;
-  --chart-3: #6366f1;
-  --chart-4: #c4b5fd;
-  --chart-5: #4c1d95;
-  --sidebar: #0d0d14;
-  --sidebar-foreground: #f4f4fa;
-  --sidebar-primary: #8b5cf6;
-  --sidebar-primary-foreground: #fafaff;
-  --sidebar-accent: #1d1830;
-  --sidebar-accent-foreground: #e9e4ff;
-  --sidebar-border: #1e1e30;
-  --sidebar-ring: #8b5cf6;
+  --background: #08090a;
+  --foreground: #f7f8f8;
+  --card: #0f1013;
+  --card-foreground: #f7f8f8;
+  --popover: #14151a;
+  --popover-foreground: #f7f8f8;
+  --primary: #7c6bf0;
+  --primary-foreground: #f7f8f8;
+  --secondary: #17181d;
+  --secondary-foreground: #e6e7eb;
+  --muted: #131419;
+  --muted-foreground: #8a8f98;
+  --accent: rgba(124, 107, 240, 0.14);
+  --accent-foreground: #d8d2fe;
+  --destructive: #e5484d;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.1);
+  --ring: rgba(124, 107, 240, 0.6);
+  --chart-1: #7c6bf0;
+  --chart-2: #5e6ad2;
+  --chart-3: #a698fa;
+  --chart-4: #c7befd;
+  --chart-5: #463a9e;
+  --sidebar: #0b0c0f;
+  --sidebar-foreground: #e6e7eb;
+  --sidebar-primary: #7c6bf0;
+  --sidebar-primary-foreground: #f7f8f8;
+  --sidebar-accent: rgba(255, 255, 255, 0.05);
+  --sidebar-accent-foreground: #f7f8f8;
+  --sidebar-border: rgba(255, 255, 255, 0.07);
+  --sidebar-ring: rgba(124, 107, 240, 0.6);
 }
 
 @layer base {
@@ -121,8 +122,141 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
   html {
     @apply font-sans;
+    color-scheme: dark;
+  }
+}
+
+/* Precision Dark surface primitives */
+.surface-rim {
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+.surface-float {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 20px 56px -14px rgba(0, 0, 0, 0.78);
+}
+
+.glass-chrome {
+  background: rgba(8, 9, 10, 0.78);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.hero-horizon {
+  background: radial-gradient(
+    60% 48% at 50% 0%,
+    rgba(124, 107, 240, 0.17) 0%,
+    rgba(94, 106, 210, 0.06) 42%,
+    rgba(8, 9, 10, 0) 100%
+  );
+}
+
+/* Linear architectural hairline coordinate grid masked radially */
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 75% 60% at 50% 10%, #000 15%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 10%, #000 15%, transparent 78%);
+}
+
+/* Linear Bone Light CTA */
+.cta-bone {
+  background-color: #e6e7eb;
+  color: #08090a;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cta-bone:hover {
+  background-color: #ffffff;
+  color: #08090a;
+}
+
+/* Linear × Raycast Motion Primitives */
+@keyframes specular-beam {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(300%);
+    opacity: 0;
+  }
+}
+
+@keyframes scan-sweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(500%);
+    opacity: 0;
+  }
+}
+
+@keyframes row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wire-pulse {
+  0% {
+    stroke-dashoffset: 32;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-specular-beam {
+  animation: specular-beam 7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-scan-sweep {
+  animation: scan-sweep 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-row-enter {
+  animation: row-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-wire-pulse {
+  stroke-dasharray: 4 12;
+  animation: wire-pulse 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-specular-beam,
+  .animate-scan-sweep,
+  .animate-row-enter,
+  .animate-wire-pulse {
+    animation: none !important;
   }
 }

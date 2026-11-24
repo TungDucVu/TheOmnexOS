@@ -10,10 +10,13 @@ import {
   CheckCircle2,
   ChevronsUpDown,
   Circle,
+  Copy,
   FileUp,
+  FolderLock,
   Lock,
   LogOut,
   Plus,
+  Search,
   Send,
   Settings,
   Sparkles,
@@ -21,9 +24,14 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandLogo } from "@/components/brand-logo";
+import {
+  CommandPalette,
+  type CommandAction,
+} from "@/components/command-palette";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import {
   Card,
   CardContent,
@@ -73,6 +81,7 @@ import {
   type WorkspaceRecord,
 } from "@/lib/sample-data";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 interface WorkspaceShellProps {
   initialWorkspaces: WorkspaceRecord[];
@@ -84,6 +93,14 @@ interface WorkspaceShellProps {
   geminiConfigured: boolean;
 }
 
+type WorkspaceSection = "command" | "vault" | "settings";
+
+const SECTION_LABELS: Record<WorkspaceSection, string> = {
+  command: "Trung tâm điều hành",
+  vault: "Kho tri thức",
+  settings: "Cài đặt không gian",
+};
+
 export function WorkspaceShell({
   initialWorkspaces,
   initialKnowledge,
@@ -94,7 +111,9 @@ export function WorkspaceShell({
   geminiConfigured,
 }: WorkspaceShellProps) {
   const router = useRouter();
-  const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>(initialWorkspaces);
+  const [activeTab, setActiveTab] = useState<WorkspaceSection>("command");
+  const [workspaces, setWorkspaces] =
+    useState<WorkspaceRecord[]>(initialWorkspaces);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>(
     initialSelectedId && initialWorkspaces.some((w) => w.id === initialSelectedId)
       ? initialSelectedId
@@ -104,8 +123,9 @@ export function WorkspaceShell({
     useState<KnowledgeRecord[]>(initialKnowledge);
   const [tasks, setTasks] = useState<TaskRecord[]>(initialTasks);
 
-  // Create Workspace dialog
+  // Create Workspace dialog & Raycast Command Palette
   const [createOpen, setCreateOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [newWsName, setNewWsName] = useState("");
   const [newWsTone, setNewWsTone] = useState<string>(TONE_PRESETS[0]);
 
@@ -127,7 +147,6 @@ export function WorkspaceShell({
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
 
-  // Settings form
   const activeWorkspace = useMemo(
     () => workspaces.find((w) => w.id === selectedWorkspaceId) ?? workspaces[0],
     [workspaces, selectedWorkspaceId]
@@ -142,12 +161,17 @@ export function WorkspaceShell({
 
   // Strictly scope visible items to the active workspace
   const activeKnowledge = useMemo(
-    () => knowledgeItems.filter((item) => item.workspace_id === selectedWorkspaceId),
+    () =>
+      knowledgeItems.filter((item) => item.workspace_id === selectedWorkspaceId),
     [knowledgeItems, selectedWorkspaceId]
   );
   const activeTasks = useMemo(
     () => tasks.filter((item) => item.workspace_id === selectedWorkspaceId),
     [tasks, selectedWorkspaceId]
+  );
+  const openTaskCount = useMemo(
+    () => activeTasks.filter((t) => t.status === "todo").length,
+    [activeTasks]
   );
 
   function handleSelectWorkspace(ws: WorkspaceRecord) {
@@ -345,6 +369,12 @@ export function WorkspaceShell({
     }
   }
 
+  async function handleCopyDraft() {
+    if (!draftOutput) return;
+    await navigator.clipboard.writeText(draftOutput);
+    toast.success("Đã sao chép bản nháp.");
+  }
+
   function handleAddKnowledge(sourceType: "note" | "file" = "note") {
     if (!activeWorkspace || !noteTitle.trim() || !noteContent.trim()) {
       toast.error("Nhập đầy đủ tiêu đề và nội dung tài liệu.");
@@ -472,29 +502,97 @@ export function WorkspaceShell({
     });
   }
 
+  const commandActions = useMemo<CommandAction[]>(() => {
+    const workspaceSwitchers: CommandAction[] = workspaces.map((ws) => ({
+      id: `ws-${ws.id}`,
+      group: "Chuyển không gian (RLS)",
+      label: ws.name,
+      hint: ws.id === activeWorkspace?.id ? "Đang mở" : "Chuyển sang",
+      icon: FolderLock,
+      onSelect: () => {
+        setSelectedWorkspaceId(ws.id);
+        setSettingsName(ws.name);
+        setSettingsTone(ws.tone_of_voice);
+        setExtractedResult(null);
+        setDraftOutput("");
+        toast.info(`Đã chuyển sang không gian "${ws.name}".`);
+      },
+    }));
+
+    return [
+      {
+        id: "nav-command",
+        group: "Điều hướng nhanh",
+        label: "Trung tâm điều hành (Command Center)",
+        hint: `${openTaskCount} việc`,
+        icon: Sparkles,
+        onSelect: () => setActiveTab("command"),
+      },
+      {
+        id: "nav-vault",
+        group: "Điều hướng nhanh",
+        label: "Kho tri thức (Brain Vault)",
+        hint: `${activeKnowledge.length} tài liệu`,
+        icon: BookOpen,
+        onSelect: () => setActiveTab("vault"),
+      },
+      {
+        id: "nav-settings",
+        group: "Điều hướng nhanh",
+        label: "Cài đặt không gian & Giọng văn",
+        icon: Settings,
+        onSelect: () => setActiveTab("settings"),
+      },
+      {
+        id: "act-new-ws",
+        group: "Thao tác nhanh",
+        label: "Tạo không gian làm việc mới",
+        hint: "New",
+        icon: Plus,
+        onSelect: () => setCreateOpen(true),
+      },
+      {
+        id: "act-sample-email",
+        group: "Thao tác nhanh",
+        label: "Dán email mẫu vào Ghost Task Detector",
+        hint: "AI",
+        icon: Sparkles,
+        onSelect: () => {
+          setActiveTab("command");
+          setRawEmailText(SANDBOX_SCENARIOS[0].rawInput);
+          toast.info("Đã nạp email mẫu. Bấm Quét việc bỏ quên để chạy Gemini.");
+        },
+      },
+      ...workspaceSwitchers,
+    ];
+  }, [workspaces, activeWorkspace?.id, openTaskCount, activeKnowledge.length]);
+
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">
-      {/* Sidebar */}
-      <aside className="hidden w-72 shrink-0 flex-col justify-between border-r border-sidebar-border bg-sidebar p-4 md:flex">
+      <CommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        actions={commandActions}
+        placeholder="Chuyển không gian, mở Brain Vault hoặc chạy thao tác nhanh..."
+      />
+      {/* Precision Dark Desktop Sidebar */}
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-sidebar-border bg-sidebar p-3.5 md:flex">
         <div className="flex flex-col gap-5">
-          <div className="flex items-center justify-between px-1">
+          <div className="flex items-center justify-between px-1 pt-0.5">
             <Link href="/">
               <BrandLogo />
             </Link>
-            <Badge variant="outline">MVP</Badge>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="px-1 text-xs font-medium text-muted-foreground">
-              Không gian làm việc
-            </span>
-
+          {/* Workspace Switcher + New Dialog */}
+          <div className="flex items-center gap-1.5">
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <Button
                     variant="outline"
-                    className="w-full justify-between text-left"
+                    size="sm"
+                    className="h-8 flex-1 justify-between bg-card/70 text-left text-[13px]"
                   />
                 }
               >
@@ -503,11 +601,9 @@ export function WorkspaceShell({
                 </span>
                 <ChevronsUpDown data-icon="inline-end" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-64">
+              <DropdownMenuContent className="w-60">
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel>
-                    Chuyển nhanh không gian (Cô lập dữ liệu)
-                  </DropdownMenuLabel>
+                  <DropdownMenuLabel>Không gian độc lập (RLS)</DropdownMenuLabel>
                   {workspaces.map((ws) => (
                     <DropdownMenuItem
                       key={ws.id}
@@ -531,19 +627,22 @@ export function WorkspaceShell({
             <Dialog open={createOpen} onOpenChange={setCreateOpen}>
               <DialogTrigger
                 render={
-                  <Button variant="secondary" size="sm" className="w-full" />
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    className="size-8 shrink-0 bg-card/70"
+                    aria-label="Thêm không gian mới"
+                  />
                 }
               >
-                <Plus data-icon="inline-start" />
-                Thêm không gian mới
+                <Plus />
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Tạo không gian làm việc độc lập</DialogTitle>
                   <DialogDescription>
-                    Mỗi khách hàng hoặc dự án nên nằm trong một không gian riêng
-                    để đảm bảo dữ liệu Brain Vault và giọng văn không bị trộn
-                    lẫn.
+                    Dữ liệu Brain Vault, công việc và giọng văn sẽ được cô lập
+                    hoàn toàn cho không gian này.
                   </DialogDescription>
                 </DialogHeader>
                 <FieldGroup>
@@ -572,6 +671,8 @@ export function WorkspaceShell({
                 <DialogFooter>
                   <Button
                     type="button"
+                    size="sm"
+                    className="cta-bone font-medium"
                     disabled={isPending || !newWsName.trim()}
                     onClick={handleCreateWorkspace}
                   >
@@ -583,32 +684,101 @@ export function WorkspaceShell({
             </Dialog>
           </div>
 
+          {/* Primary Workspace Navigation */}
+          <nav className="flex flex-col gap-1" aria-label="Điều hướng không gian">
+            <button
+              type="button"
+              onClick={() => setActiveTab("command")}
+              className={cn(
+                "flex h-8 items-center justify-between rounded-md px-2.5 text-[13px] transition-colors",
+                activeTab === "command"
+                  ? "bg-white/[0.07] font-medium text-foreground"
+                  : "text-muted-foreground hover:bg-white/[0.03] hover:text-foreground"
+              )}
+            >
+              <span className="flex items-center gap-2">
+                <Sparkles
+                  className={cn(
+                    "size-3.5",
+                    activeTab === "command" ? "text-primary" : "text-muted-foreground"
+                  )}
+                />
+                <span>Trung tâm điều hành</span>
+              </span>
+              <span className="font-mono text-[11px] text-muted-foreground">
+                {openTaskCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("vault")}
+              className={cn(
+                "flex h-8 items-center justify-between rounded-md px-2.5 text-[13px] transition-colors",
+                activeTab === "vault"
+                  ? "bg-white/[0.07] font-medium text-foreground"
+                  : "text-muted-foreground hover:bg-white/[0.03] hover:text-foreground"
+              )}
+            >
+              <span className="flex items-center gap-2">
+                <BookOpen
+                  className={cn(
+                    "size-3.5",
+                    activeTab === "vault" ? "text-primary" : "text-muted-foreground"
+                  )}
+                />
+                <span>Kho tri thức</span>
+              </span>
+              <span className="font-mono text-[11px] text-muted-foreground">
+                {activeKnowledge.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("settings")}
+              className={cn(
+                "flex h-8 items-center justify-between rounded-md px-2.5 text-[13px] transition-colors",
+                activeTab === "settings"
+                  ? "bg-white/[0.07] font-medium text-foreground"
+                  : "text-muted-foreground hover:bg-white/[0.03] hover:text-foreground"
+              )}
+            >
+              <span className="flex items-center gap-2">
+                <Settings
+                  className={cn(
+                    "size-3.5",
+                    activeTab === "settings" ? "text-primary" : "text-muted-foreground"
+                  )}
+                />
+                <span>Cài đặt không gian</span>
+              </span>
+            </button>
+          </nav>
+
           <Separator />
 
-          <div className="flex flex-col gap-2 rounded-lg border border-sidebar-border bg-card/60 p-3 text-xs">
-            <div className="flex items-center gap-2 font-medium text-foreground">
-              <Lock className="size-3.5 text-primary" />
-              <span>Multi-Workspace Isolation</span>
+          {/* Isolation status indicator */}
+          <div className="flex flex-col gap-1.5 rounded-lg border border-sidebar-border bg-card/50 p-3 text-xs">
+            <div className="flex items-center gap-1.5 font-medium text-foreground">
+              <Lock className="size-3 text-primary" />
+              <span>Cô lập dữ liệu RLS</span>
             </div>
             <p className="leading-relaxed text-muted-foreground">
-              Tài liệu và đầu việc đang hiển thị được cô lập hoàn toàn cho{" "}
-              <strong className="text-foreground">
-                {activeWorkspace?.name}
-              </strong>
-              .
+              Ngữ cảnh AI bị khóa cứng trong phạm vi{" "}
+              <span className="text-foreground">{activeWorkspace?.name}</span>.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-sidebar-border pt-4">
-          <div className="flex flex-col gap-0.5 px-1 text-xs">
+        {/* Account footer */}
+        <div className="flex flex-col gap-2 border-t border-sidebar-border pt-3">
+          <div className="flex flex-col gap-0.5 px-1.5 text-xs">
             <span className="truncate font-medium text-foreground">
-              {userEmail ?? "Chế độ xem thử (Local Preview)"}
+              {userEmail ?? "Chế độ xem thử"}
             </span>
-            <span className="text-muted-foreground">
-              {supabaseConfigured
-                ? "Kết nối Supabase RLS"
-                : "Chưa điền key .env.local"}
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {supabaseConfigured ? "Supabase RLS Active" : "Local Preview"}
             </span>
           </div>
 
@@ -616,7 +786,7 @@ export function WorkspaceShell({
             type="button"
             variant="ghost"
             size="sm"
-            className="justify-start"
+            className="h-8 justify-start text-[13px] text-muted-foreground hover:text-foreground"
             onClick={handleSignOut}
           >
             <LogOut data-icon="inline-start" />
@@ -625,74 +795,102 @@ export function WorkspaceShell({
         </div>
       </aside>
 
-      {/* Main Content */}
+      {/* Main Precision Dark Workbench */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-background px-6">
-          <div className="flex items-center gap-3">
-            <h1 className="truncate text-lg font-semibold text-foreground">
-              {activeWorkspace?.name ?? "TheOmnexOS Workspace"}
-            </h1>
-            <Badge variant="secondary" className="hidden sm:inline-flex">
-              {activeTasks.filter((t) => t.status === "todo").length} việc đang mở
-            </Badge>
+        <header className="glass-chrome sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-border px-5">
+          <div className="flex items-center gap-2 text-[13px]">
+            <span className="truncate font-medium text-foreground">
+              {activeWorkspace?.name ?? "TheOmnexOS"}
+            </span>
+            <span className="text-muted-foreground">/</span>
+            <span className="text-muted-foreground">
+              {SECTION_LABELS[activeTab]}
+            </span>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant={geminiConfigured ? "default" : "outline"}>
-              {geminiConfigured ? "Gemini sẵn sàng" : "Thiếu Gemini Key"}
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="hidden h-7 items-center gap-2 rounded-md border border-border bg-white/[0.03] px-2 text-xs text-muted-foreground transition-colors hover:border-white/15 hover:bg-white/[0.06] hover:text-foreground sm:inline-flex"
+              aria-label="Mở bảng lệnh nhanh"
+            >
+              <Search className="size-3.5" />
+              <span className="pr-1">Lệnh nhanh</span>
+              <span className="flex items-center gap-0.5">
+                <Kbd>⌘</Kbd>
+                <Kbd>K</Kbd>
+              </span>
+            </button>
+            <Badge variant="outline" className="font-mono text-[11px]">
+              <span
+                className={cn(
+                  "mr-1.5 inline-block size-1.5 rounded-full",
+                  geminiConfigured ? "bg-emerald-400" : "bg-amber-400"
+                )}
+              />
+              {geminiConfigured ? "Gemini Ready" : "Thiếu Gemini Key"}
             </Badge>
           </div>
         </header>
 
         <ScrollArea className="flex-1">
-          <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
+          <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-6">
             {!supabaseConfigured || !geminiConfigured ? (
               <Alert>
                 <AlertCircle />
-                <AlertTitle>Cấu hình khóa trong .env.local để chạy dữ liệu thật</AlertTitle>
+                <AlertTitle>Thiếu biến môi trường trong .env.local</AlertTitle>
                 <AlertDescription>
                   {!supabaseConfigured
-                    ? "Thiếu NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_ANON_KEY (đang hiển thị dữ liệu mẫu). "
+                    ? "Thiếu khóa Supabase (đang chạy chế độ xem thử). "
                     : ""}
                   {!geminiConfigured
-                    ? "Thiếu GOOGLE_GENERATIVE_AI_API_KEY (lấy miễn phí tại Google AI Studio để kích hoạt Ghost Task Detector & AI Draft)."
+                    ? "Thiếu GOOGLE_GENERATIVE_AI_API_KEY để chạy Ghost Task Detector & AI Draft."
                     : ""}
                 </AlertDescription>
               </Alert>
             ) : null}
 
-            <Tabs defaultValue="command" className="w-full">
-              <TabsList>
-                <TabsTrigger value="command">
-                  <Sparkles data-icon="inline-start" />
-                  Trung tâm điều hành
-                </TabsTrigger>
+            <Tabs
+              value={activeTab}
+              onValueChange={(value) => setActiveTab(value as WorkspaceSection)}
+              className="w-full"
+            >
+              {/* Mobile-only tab bar (desktop uses left sidebar) */}
+              <TabsList className="md:hidden">
+                <TabsTrigger value="command">Điều hành</TabsTrigger>
                 <TabsTrigger value="vault">
-                  <BookOpen data-icon="inline-start" />
-                  Kho tri thức ({activeKnowledge.length})
+                  Brain Vault ({activeKnowledge.length})
                 </TabsTrigger>
-                <TabsTrigger value="settings">
-                  <Settings data-icon="inline-start" />
-                  Cài đặt không gian
-                </TabsTrigger>
+                <TabsTrigger value="settings">Cài đặt</TabsTrigger>
               </TabsList>
 
               {/* TAB 1: COMMAND CENTER */}
               <TabsContent
                 value="command"
-                className="grid grid-cols-1 gap-6 pt-4 lg:grid-cols-12"
+                className="grid grid-cols-1 gap-5 lg:grid-cols-12"
               >
-                {/* Left: Ghost Task Detector + AI Draft */}
-                <div className="flex flex-col gap-6 lg:col-span-7">
-                  <Card>
-                    <CardHeader className="gap-1.5">
+                <div className="flex flex-col gap-5 lg:col-span-7">
+                  {/* Ghost Task Detector */}
+                  <Card className="surface-rim relative overflow-hidden bg-card">
+                    {isExtracting ? (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px overflow-hidden"
+                      >
+                        <div className="animate-specular-beam h-full w-1/2 bg-gradient-to-r from-transparent via-primary to-transparent" />
+                      </div>
+                    ) : null}
+                    <CardHeader className="gap-1">
                       <div className="flex items-center justify-between gap-2">
-                        <CardTitle className="text-base">
+                        <CardTitle className="text-[15px] font-medium">
                           Ghost Task Detector
                         </CardTitle>
                         <Button
                           type="button"
                           size="xs"
                           variant="ghost"
+                          className="text-muted-foreground"
                           onClick={() =>
                             setRawEmailText(SANDBOX_SCENARIOS[0].rawInput)
                           }
@@ -700,22 +898,31 @@ export function WorkspaceShell({
                           Dán email mẫu
                         </Button>
                       </div>
-                      <CardDescription>
-                        Dán email, tin nhắn khách hàng hoặc biên bản họp để
-                        Gemini tự động bóc tách lời hứa và việc cần làm.
+                      <CardDescription className="text-[13px]">
+                        Dán email, tin nhắn hoặc biên bản họp để tự động nhặt ra
+                        lời hứa và đầu việc có nguy cơ bị quên.
                       </CardDescription>
                     </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
+
+                    <CardContent className="flex flex-col gap-3.5">
                       <Textarea
                         rows={5}
+                        className="bg-background/70 text-[13px] leading-relaxed"
                         value={rawEmailText}
                         onChange={(e) => setRawEmailText(e.target.value)}
                         placeholder="Ví dụ: Thứ Năm này trước 15h em gửi lại báo giá gói Team và phương án tối ưu ngân sách nhé..."
                       />
-                      <div className="flex justify-end">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] text-muted-foreground">
+                          Structured JSON Output · Zod
+                        </span>
                         <Button
                           type="button"
-                          disabled={isExtracting || rawEmailText.trim().length < 10}
+                          size="sm"
+                          className="cta-bone font-medium"
+                          disabled={
+                            isExtracting || rawEmailText.trim().length < 10
+                          }
                           onClick={handleExtractGhostTasks}
                         >
                           {isExtracting ? (
@@ -728,22 +935,25 @@ export function WorkspaceShell({
                       </div>
 
                       {extractedResult ? (
-                        <div className="flex flex-col gap-3 rounded-lg border border-border bg-secondary/40 p-4">
-                          <p className="text-xs leading-relaxed text-muted-foreground">
+                        <div className="flex flex-col gap-3 rounded-lg border border-border bg-background/60 p-3.5">
+                          <p className="text-[13px] leading-relaxed text-muted-foreground">
                             {extractedResult.summary}
                           </p>
-                          <div className="flex flex-col gap-2">
+                          <div className="overflow-hidden rounded-md border border-border bg-card">
                             {extractedResult.tasks.map((item, idx) => (
                               <div
                                 key={`${item.title}-${idx}`}
-                                className="flex items-start justify-between gap-3 rounded-md border border-border bg-card p-3"
+                                className={cn(
+                                  "flex items-start justify-between gap-3 p-3",
+                                  idx > 0 && "border-t border-border"
+                                )}
                               >
                                 <div className="flex flex-col gap-1">
-                                  <span className="text-sm font-medium text-foreground">
+                                  <span className="text-[13px] font-medium text-foreground">
                                     {item.title}
                                   </span>
                                   {item.dueDate ? (
-                                    <span className="font-mono text-xs text-muted-foreground">
+                                    <span className="font-mono text-[11px] text-muted-foreground">
                                       Hạn: {item.dueDate}
                                     </span>
                                   ) : null}
@@ -767,29 +977,39 @@ export function WorkspaceShell({
                     </CardContent>
                   </Card>
 
-                  <Card>
-                    <CardHeader className="gap-1.5">
-                      <CardTitle className="text-base">
+                  {/* AI Draft */}
+                  <Card className="surface-rim bg-card">
+                    <CardHeader className="gap-1">
+                      <CardTitle className="text-[15px] font-medium">
                         Soạn phản hồi theo giọng văn Workspace
                       </CardTitle>
-                      <CardDescription>
-                        AI chỉ đọc tài liệu trong Brain Vault của{" "}
-                        <strong>{activeWorkspace?.name}</strong> và viết theo
-                        giọng văn: {activeWorkspace?.tone_of_voice}.
+                      <CardDescription className="text-[13px]">
+                        Giọng văn áp dụng:{" "}
+                        <span className="text-foreground">
+                          {activeWorkspace?.tone_of_voice}
+                        </span>
                       </CardDescription>
                     </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
+
+                    <CardContent className="flex flex-col gap-3.5">
                       <Textarea
                         rows={3}
+                        className="bg-background/70 text-[13px] leading-relaxed"
                         value={draftInstruction}
                         onChange={(e) => setDraftInstruction(e.target.value)}
-                        placeholder="Ví dụ: Viết email xác nhận với khách hàng rằng team sẽ gửi báo cáo tối ưu CPA trước 15h thứ Năm..."
+                        placeholder="Ví dụ: Viết email xác nhận với khách hàng rằng team sẽ gửi phương án tối ưu CPA trước 15h thứ Năm..."
                       />
-                      <div className="flex justify-end">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] text-muted-foreground">
+                          Nguồn: {activeKnowledge.length} tài liệu Brain Vault
+                        </span>
                         <Button
                           type="button"
+                          size="sm"
                           variant="secondary"
-                          disabled={isDrafting || draftInstruction.trim().length < 5}
+                          disabled={
+                            isDrafting || draftInstruction.trim().length < 5
+                          }
                           onClick={handleGenerateDraft}
                         >
                           {isDrafting ? (
@@ -802,26 +1022,49 @@ export function WorkspaceShell({
                       </div>
 
                       {draftOutput ? (
-                        <div className="whitespace-pre-wrap rounded-lg border border-border bg-background p-4 text-sm leading-relaxed text-foreground">
-                          {draftOutput}
+                        <div className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4">
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono text-[11px] text-muted-foreground">
+                              Bản nháp tạo bởi Gemini
+                            </span>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="ghost"
+                              onClick={handleCopyDraft}
+                            >
+                              <Copy data-icon="inline-start" />
+                              Sao chép
+                            </Button>
+                          </div>
+                          <Separator />
+                          <div className="whitespace-pre-wrap text-[13px] leading-[1.65] text-foreground">
+                            {draftOutput}
+                          </div>
                         </div>
                       ) : null}
                     </CardContent>
                   </Card>
                 </div>
 
-                {/* Right: Active Tasks */}
+                {/* Right: Linear-style Dense Task List */}
                 <div className="lg:col-span-5">
-                  <Card>
-                    <CardHeader className="gap-1.5">
-                      <CardTitle className="text-base">
-                        Danh sách công việc
-                      </CardTitle>
-                      <CardDescription>
-                        Các việc cần xử lý thuộc không gian hiện tại.
+                  <Card className="surface-rim bg-card">
+                    <CardHeader className="gap-1">
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-[15px] font-medium">
+                          Danh sách công việc
+                        </CardTitle>
+                        <span className="font-mono text-[11px] text-muted-foreground">
+                          {openTaskCount} đang mở
+                        </span>
+                      </div>
+                      <CardDescription className="text-[13px]">
+                        Đầu việc thuộc riêng không gian hiện tại.
                       </CardDescription>
                     </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
+
+                    <CardContent className="flex flex-col gap-3.5">
                       <form
                         className="flex items-center gap-2"
                         onSubmit={(e) => {
@@ -832,11 +1075,12 @@ export function WorkspaceShell({
                         }}
                       >
                         <Input
+                          className="h-8 bg-background/70 text-[13px]"
                           value={quickTaskTitle}
                           onChange={(e) => setQuickTaskTitle(e.target.value)}
                           placeholder="Thêm nhanh đầu việc..."
                         />
-                        <Button type="submit" size="sm">
+                        <Button type="submit" size="sm" variant="secondary">
                           <Plus data-icon="inline-start" />
                           Thêm
                         </Button>
@@ -850,17 +1094,20 @@ export function WorkspaceShell({
                             </EmptyMedia>
                             <EmptyTitle>Chưa có công việc nào</EmptyTitle>
                             <EmptyDescription>
-                              Thêm nhanh công việc ở trên hoặc dán email vào
-                              Ghost Task Detector để AI gợi ý tự động.
+                              Thêm đầu việc ở trên hoặc dùng Ghost Task Detector
+                              để trích xuất tự động từ email.
                             </EmptyDescription>
                           </EmptyHeader>
                         </Empty>
                       ) : (
-                        <div className="flex flex-col gap-2">
-                          {activeTasks.map((task) => (
+                        <div className="overflow-hidden rounded-lg border border-border bg-background/50">
+                          {activeTasks.map((task, idx) => (
                             <div
                               key={task.id}
-                              className="flex items-start justify-between gap-2 rounded-lg border border-border bg-secondary/35 p-3"
+                              className={cn(
+                                "flex items-start justify-between gap-2 px-3 py-2.5 transition-colors hover:bg-white/[0.025]",
+                                idx > 0 && "border-t border-border"
+                              )}
                             >
                               <button
                                 type="button"
@@ -874,22 +1121,23 @@ export function WorkspaceShell({
                                 )}
                                 <div className="flex flex-col gap-1">
                                   <span
-                                    className={
+                                    className={cn(
+                                      "text-[13px] leading-snug",
                                       task.status === "done"
-                                        ? "text-sm text-muted-foreground line-through"
-                                        : "text-sm font-medium text-foreground"
-                                    }
+                                        ? "text-muted-foreground line-through"
+                                        : "font-medium text-foreground"
+                                    )}
                                   >
                                     {task.title}
                                   </span>
-                                  <div className="flex flex-wrap items-center gap-1.5">
+                                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
                                     {task.due_date ? (
-                                      <Badge variant="outline">
-                                        {task.due_date}
-                                      </Badge>
+                                      <span>{task.due_date}</span>
                                     ) : null}
                                     {task.is_ai_suggested ? (
-                                      <Badge variant="secondary">AI gợi ý</Badge>
+                                      <span className="text-primary">
+                                        AI trích xuất
+                                      </span>
                                     ) : null}
                                   </div>
                                 </div>
@@ -899,6 +1147,7 @@ export function WorkspaceShell({
                                 variant="ghost"
                                 size="icon-xs"
                                 aria-label="Xóa công việc"
+                                className="text-muted-foreground hover:text-destructive"
                                 onClick={() => handleDeleteTask(task.id)}
                               >
                                 <Trash2 />
@@ -913,14 +1162,14 @@ export function WorkspaceShell({
               </TabsContent>
 
               {/* TAB 2: BRAIN VAULT */}
-              <TabsContent value="vault" className="flex flex-col gap-6 pt-4">
-                <Card>
-                  <CardHeader className="gap-1.5">
+              <TabsContent value="vault" className="flex flex-col gap-5">
+                <Card className="surface-rim bg-card">
+                  <CardHeader className="gap-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <CardTitle className="text-base">
+                      <CardTitle className="text-[15px] font-medium">
                         Thêm tài liệu vào Brain Vault
                       </CardTitle>
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground hover:bg-secondary/80">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80">
                         <FileUp className="size-3.5" />
                         Nạp file .txt / .md
                         <input
@@ -931,9 +1180,12 @@ export function WorkspaceShell({
                         />
                       </label>
                     </div>
-                    <CardDescription>
-                      Tài liệu lưu tại đây chỉ phục vụ riêng cho không gian{" "}
-                      <strong>{activeWorkspace?.name}</strong>.
+                    <CardDescription className="text-[13px]">
+                      Tri thức lưu tại đây bị cô lập hoàn toàn trong{" "}
+                      <span className="text-foreground">
+                        {activeWorkspace?.name}
+                      </span>
+                      .
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4">
@@ -944,6 +1196,7 @@ export function WorkspaceShell({
                         </FieldLabel>
                         <Input
                           id="vault-title"
+                          className="bg-background/70 text-[13px]"
                           value={noteTitle}
                           onChange={(e) => setNoteTitle(e.target.value)}
                           placeholder="Ví dụ: Brief dự án, Quy định báo giá, Hồ sơ khách hàng..."
@@ -956,9 +1209,10 @@ export function WorkspaceShell({
                         <Textarea
                           id="vault-content"
                           rows={5}
+                          className="bg-background/70 text-[13px] leading-relaxed"
                           value={noteContent}
                           onChange={(e) => setNoteContent(e.target.value)}
-                          placeholder="Dán nội dung tài liệu hoặc tải file .txt/.md ở góc trên..."
+                          placeholder="Dán nội dung tài liệu hoặc nạp file .txt/.md ở góc trên..."
                         />
                       </Field>
                     </FieldGroup>
@@ -966,10 +1220,18 @@ export function WorkspaceShell({
                   <CardFooter className="justify-end border-t border-border pt-4">
                     <Button
                       type="button"
-                      disabled={isPending || !noteTitle.trim() || !noteContent.trim()}
+                      size="sm"
+                      className="cta-bone font-medium"
+                      disabled={
+                        isPending || !noteTitle.trim() || !noteContent.trim()
+                      }
                       onClick={() => handleAddKnowledge("note")}
                     >
-                      {isPending ? <Spinner data-icon="inline-start" /> : <Plus data-icon="inline-start" />}
+                      {isPending ? (
+                        <Spinner data-icon="inline-start" />
+                      ) : (
+                        <Plus data-icon="inline-start" />
+                      )}
                       Lưu vào Brain Vault
                     </Button>
                   </CardFooter>
@@ -983,18 +1245,18 @@ export function WorkspaceShell({
                       </EmptyMedia>
                       <EmptyTitle>Brain Vault đang trống</EmptyTitle>
                       <EmptyDescription>
-                        Thêm ghi chú đầu tiên để trợ lý AI hiểu rõ bối cảnh,
-                        bảng giá và quy trình riêng của không gian này.
+                        Thêm ghi chú đầu tiên để AI hiểu rõ bối cảnh, bảng giá
+                        và quy trình của riêng không gian này.
                       </EmptyDescription>
                     </EmptyHeader>
                   </Empty>
                 ) : (
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {activeKnowledge.map((item) => (
-                      <Card key={item.id}>
+                      <Card key={item.id} className="surface-rim bg-card">
                         <CardHeader className="gap-1">
                           <div className="flex items-start justify-between gap-2">
-                            <CardTitle className="text-sm font-semibold">
+                            <CardTitle className="text-[14px] font-medium">
                               {item.title}
                             </CardTitle>
                             <Button
@@ -1002,17 +1264,18 @@ export function WorkspaceShell({
                               variant="ghost"
                               size="icon-xs"
                               aria-label="Xóa tài liệu"
+                              className="text-muted-foreground hover:text-destructive"
                               onClick={() => handleDeleteKnowledge(item.id)}
                             >
                               <Trash2 />
                             </Button>
                           </div>
-                          <CardDescription className="font-mono text-xs">
+                          <CardDescription className="font-mono text-[11px]">
                             Nguồn: {item.source_type}
                           </CardDescription>
                         </CardHeader>
                         <CardContent>
-                          <p className="line-clamp-5 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                          <p className="line-clamp-5 whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">
                             {item.content}
                           </p>
                         </CardContent>
@@ -1023,14 +1286,14 @@ export function WorkspaceShell({
               </TabsContent>
 
               {/* TAB 3: WORKSPACE SETTINGS */}
-              <TabsContent value="settings" className="pt-4">
-                <Card className="max-w-2xl">
+              <TabsContent value="settings">
+                <Card className="surface-rim max-w-2xl bg-card">
                   <CardHeader className="gap-1">
-                    <CardTitle className="text-base">
+                    <CardTitle className="text-[15px] font-medium">
                       Cấu hình không gian làm việc
                     </CardTitle>
-                    <CardDescription>
-                      Điều chỉnh tên hiển thị và giọng văn riêng cho trợ lý AI
+                    <CardDescription className="text-[13px]">
+                      Cập nhật tên hiển thị và giọng văn riêng cho trợ lý AI
                       trong không gian này.
                     </CardDescription>
                   </CardHeader>
@@ -1042,6 +1305,7 @@ export function WorkspaceShell({
                         </FieldLabel>
                         <Input
                           id="settings-name"
+                          className="bg-background/70 text-[13px]"
                           value={settingsName}
                           onChange={(e) => setSettingsName(e.target.value)}
                         />
@@ -1053,18 +1317,36 @@ export function WorkspaceShell({
                         <Textarea
                           id="settings-tone"
                           rows={3}
+                          className="bg-background/70 text-[13px]"
                           value={settingsTone}
                           onChange={(e) => setSettingsTone(e.target.value)}
                         />
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {TONE_PRESETS.map((preset) => (
+                            <Button
+                              key={preset}
+                              type="button"
+                              size="xs"
+                              variant={
+                                settingsTone === preset ? "default" : "secondary"
+                              }
+                              onClick={() => setSettingsTone(preset)}
+                            >
+                              {preset}
+                            </Button>
+                          ))}
+                        </div>
                       </Field>
                     </FieldGroup>
                   </CardContent>
                   <CardFooter className="justify-between border-t border-border pt-4">
-                    <span className="font-mono text-xs text-muted-foreground">
-                      ID: {activeWorkspace?.id}
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      Workspace ID: {activeWorkspace?.id}
                     </span>
                     <Button
                       type="button"
+                      size="sm"
+                      className="cta-bone font-medium"
                       disabled={isPending || !settingsName.trim()}
                       onClick={handleSaveSettings}
                     >
