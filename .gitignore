@@ -16,3 +16,6 @@ TheOmnexOS/next-env.d.ts
 # Local environment secrets (keep .env.example tracked)
 TheOmnexOS/.env
 TheOmnexOS/.env*.local
+
+# Graphify local machine sidecars (keep graph.json, graph.html, GRAPH_REPORT.md, manifest.json tracked)
+graphify-out/.graphify_*

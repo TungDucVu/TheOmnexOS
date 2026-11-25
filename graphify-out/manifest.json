@@ -1,0 +1,368 @@
+{
+  "TheOmnexOS/components.json": {
+    "mtime": 1795514793.7381167,
+    "seen": 1795614682.7137415,
+    "ast_hash": "fc5c9e9a7b93eeb2f7b4e1ce0959e4a6",
+    "semantic_hash": "fc5c9e9a7b93eeb2f7b4e1ce0959e4a6"
+  },
+  "TheOmnexOS/drizzle.config.ts": {
+    "mtime": 1795515072.5274723,
+    "seen": 1795614682.7137415,
+    "ast_hash": "4e753f842d55c7ffcd1a672b1e33d419",
+    "semantic_hash": "4e753f842d55c7ffcd1a672b1e33d419"
+  },
+  "TheOmnexOS/eslint.config.mjs": {
+    "mtime": 1795514499.926193,
+    "seen": 1795614682.7137415,
+    "ast_hash": "dfa1f5f6a7037bf39dc510f30b180002",
+    "semantic_hash": "dfa1f5f6a7037bf39dc510f30b180002"
+  },
+  "TheOmnexOS/next.config.ts": {
+    "mtime": 1795521667.2786677,
+    "seen": 1795614682.7137415,
+    "ast_hash": "d27ee4c9f2d1bdf01803ff459591e5c5",
+    "semantic_hash": "d27ee4c9f2d1bdf01803ff459591e5c5"
+  },
+  "TheOmnexOS/package.json": {
+    "mtime": 1795522833.6429052,
+    "seen": 1795614682.7137415,
+    "ast_hash": "1c92b93151677310ed85b182afb0dd8a",
+    "semantic_hash": "1c92b93151677310ed85b182afb0dd8a"
+  },
+  "TheOmnexOS/scripts/check-connections.ts": {
+    "mtime": 1795539067.820018,
+    "seen": 1795614682.7137415,
+    "ast_hash": "e00487042d04cd163f97123ee64bff16",
+    "semantic_hash": "e00487042d04cd163f97123ee64bff16"
+  },
+  "TheOmnexOS/src/app/(auth)/login/page.tsx": {
+    "mtime": 1795542109.2724962,
+    "seen": 1795614682.7137415,
+    "ast_hash": "dfcf7d3f35aaf6da8a3ca0fd3b9bd597",
+    "semantic_hash": "dfcf7d3f35aaf6da8a3ca0fd3b9bd597"
+  },
+  "TheOmnexOS/src/app/api/ai/draft/route.ts": {
+    "mtime": 1795515163.2100592,
+    "seen": 1795614682.7137415,
+    "ast_hash": "33452d636a7667c796f689187f8a4f89",
+    "semantic_hash": "33452d636a7667c796f689187f8a4f89"
+  },
+  "TheOmnexOS/src/app/api/ai/extract-tasks/route.ts": {
+    "mtime": 1795515161.4175613,
+    "seen": 1795614682.7137415,
+    "ast_hash": "132bd6ae925e5797f81ac23de23bc383",
+    "semantic_hash": "132bd6ae925e5797f81ac23de23bc383"
+  },
+  "TheOmnexOS/src/app/api/health/route.ts": {
+    "mtime": 1795515152.1508596,
+    "seen": 1795614682.7137415,
+    "ast_hash": "15ad2dc678eea08f55dcb9b8406b6af6",
+    "semantic_hash": "15ad2dc678eea08f55dcb9b8406b6af6"
+  },
+  "TheOmnexOS/src/app/api/knowledge/route.ts": {
+    "mtime": 1795515157.209082,
+    "seen": 1795614682.7137415,
+    "ast_hash": "8bcc9c968a2c735ba7ec541615aa034e",
+    "semantic_hash": "8bcc9c968a2c735ba7ec541615aa034e"
+  },
+  "TheOmnexOS/src/app/api/tasks/route.ts": {
+    "mtime": 1795515159.142874,
+    "seen": 1795614682.7137415,
+    "ast_hash": "aee051b3372de6360e5d394a9578801b",
+    "semantic_hash": "aee051b3372de6360e5d394a9578801b"
+  },
+  "TheOmnexOS/src/app/api/workspaces/route.ts": {
+    "mtime": 1795515155.2035077,
+    "seen": 1795614682.7137415,
+    "ast_hash": "3936f1a7fa5c2b96beb4b3c04777e72e",
+    "semantic_hash": "3936f1a7fa5c2b96beb4b3c04777e72e"
+  },
+  "TheOmnexOS/src/app/auth/callback/route.ts": {
+    "mtime": 1795515153.7751684,
+    "seen": 1795614682.7137415,
+    "ast_hash": "9bfa40784e80d15cf2044425d0f64b1b",
+    "semantic_hash": "9bfa40784e80d15cf2044425d0f64b1b"
+  },
+  "TheOmnexOS/src/app/layout.tsx": {
+    "mtime": 1795614421.7420435,
+    "seen": 1795614682.7137415,
+    "ast_hash": "668142eab80dc0e2c441b40af87f8f3d",
+    "semantic_hash": "668142eab80dc0e2c441b40af87f8f3d"
+  },
+  "TheOmnexOS/src/app/onboarding/page.tsx": {
+    "mtime": 1795542110.2267897,
+    "seen": 1795614682.7137415,
+    "ast_hash": "9589d1ce2bad80ee70ecfaa9d64656c0",
+    "semantic_hash": "9589d1ce2bad80ee70ecfaa9d64656c0"
+  },
+  "TheOmnexOS/src/app/page.tsx": {
+    "mtime": 1795544257.760839,
+    "seen": 1795614682.7137415,
+    "ast_hash": "3c56f8e6c801a0081d20519c80c424dc",
+    "semantic_hash": "3c56f8e6c801a0081d20519c80c424dc"
+  },
+  "TheOmnexOS/src/app/robots.ts": {
+    "mtime": 1795614324.6593723,
+    "seen": 1795614682.7137415,
+    "ast_hash": "b19f1c412bd43ae332ae8445aaf1d9dd",
+    "semantic_hash": "b19f1c412bd43ae332ae8445aaf1d9dd"
+  },
+  "TheOmnexOS/src/app/sitemap.ts": {
+    "mtime": 1795614326.593867,
+    "seen": 1795614682.7137415,
+    "ast_hash": "a88b6dc4dcfcf5531330a6b460522b81",
+    "semantic_hash": "a88b6dc4dcfcf5531330a6b460522b81"
+  },
+  "TheOmnexOS/src/app/workspace/page.tsx": {
+    "mtime": 1795515390.4384615,
+    "seen": 1795614682.7137415,
+    "ast_hash": "b51f6bf4cf692a159aac922a13fd0f64",
+    "semantic_hash": "b51f6bf4cf692a159aac922a13fd0f64"
+  },
+  "TheOmnexOS/src/components/auth/auth-form.tsx": {
+    "mtime": 1795542110.8118718,
+    "seen": 1795614682.7137415,
+    "ast_hash": "2a35462c7325608ff2ed014ad00e5293",
+    "semantic_hash": "2a35462c7325608ff2ed014ad00e5293"
+  },
+  "TheOmnexOS/src/components/brand-logo.tsx": {
+    "mtime": 1795522833.6956673,
+    "seen": 1795614682.7137415,
+    "ast_hash": "c49e5e1eeec44fcc519eda71b3275e58",
+    "semantic_hash": "c49e5e1eeec44fcc519eda71b3275e58"
+  },
+  "TheOmnexOS/src/components/command-palette.tsx": {
+    "mtime": 1795543890.1692955,
+    "seen": 1795614682.7137415,
+    "ast_hash": "5998965998671445efd080b87d93b6d4",
+    "semantic_hash": "5998965998671445efd080b87d93b6d4"
+  },
+  "TheOmnexOS/src/components/marketing/interactive-sandbox.tsx": {
+    "mtime": 1795544257.9040318,
+    "seen": 1795614682.7137415,
+    "ast_hash": "e63bc71ff9b8895b166228b6a0be452c",
+    "semantic_hash": "e63bc71ff9b8895b166228b6a0be452c"
+  },
+  "TheOmnexOS/src/components/marketing/marketing-command.tsx": {
+    "mtime": 1795543955.2822814,
+    "seen": 1795614682.7137415,
+    "ast_hash": "e5b1a2f239e60c2701a7cc72eaedc9a5",
+    "semantic_hash": "e5b1a2f239e60c2701a7cc72eaedc9a5"
+  },
+  "TheOmnexOS/src/components/marketing/pillar-visuals.tsx": {
+    "mtime": 1795543892.609729,
+    "seen": 1795614682.7137415,
+    "ast_hash": "4b3d367cd31d63d9ce5d9005c3de0ba4",
+    "semantic_hash": "4b3d367cd31d63d9ce5d9005c3de0ba4"
+  },
+  "TheOmnexOS/src/components/onboarding/onboarding-flow.tsx": {
+    "mtime": 1795542111.3593335,
+    "seen": 1795614682.7137415,
+    "ast_hash": "e22235daa569edd8c16a06359acba8ea",
+    "semantic_hash": "e22235daa569edd8c16a06359acba8ea"
+  },
+  "TheOmnexOS/src/components/ui/alert.tsx": {
+    "mtime": 1795514850.1779776,
+    "seen": 1795614682.7137415,
+    "ast_hash": "59f2b20b6916d0384bf7d0a63ea68ba6",
+    "semantic_hash": "59f2b20b6916d0384bf7d0a63ea68ba6"
+  },
+  "TheOmnexOS/src/components/ui/badge.tsx": {
+    "mtime": 1795514850.1188986,
+    "seen": 1795614682.7137415,
+    "ast_hash": "b2427bd0bd8c25c554f5a648c286e8e4",
+    "semantic_hash": "b2427bd0bd8c25c554f5a648c286e8e4"
+  },
+  "TheOmnexOS/src/components/ui/button.tsx": {
+    "mtime": 1795514828.1892476,
+    "seen": 1795614682.7137415,
+    "ast_hash": "2700bddde0ac66fc6f2fc1b56fcfdc2d",
+    "semantic_hash": "2700bddde0ac66fc6f2fc1b56fcfdc2d"
+  },
+  "TheOmnexOS/src/components/ui/card.tsx": {
+    "mtime": 1795514849.9164631,
+    "seen": 1795614682.7137415,
+    "ast_hash": "7a1907244a8ac28f77cb4d2eaf496811",
+    "semantic_hash": "7a1907244a8ac28f77cb4d2eaf496811"
+  },
+  "TheOmnexOS/src/components/ui/dialog.tsx": {
+    "mtime": 1795514850.2742732,
+    "seen": 1795614682.7137415,
+    "ast_hash": "140a6a27b4baf69a6ce2cb1f626ab43e",
+    "semantic_hash": "140a6a27b4baf69a6ce2cb1f626ab43e"
+  },
+  "TheOmnexOS/src/components/ui/dropdown-menu.tsx": {
+    "mtime": 1795514850.0939803,
+    "seen": 1795614682.7137415,
+    "ast_hash": "6191a1c056e1453c42b1ceeb9b7a096a",
+    "semantic_hash": "6191a1c056e1453c42b1ceeb9b7a096a"
+  },
+  "TheOmnexOS/src/components/ui/empty.tsx": {
+    "mtime": 1795514850.1984725,
+    "seen": 1795614682.7137415,
+    "ast_hash": "8857a8ac66b74eb2e3072365b155a54c",
+    "semantic_hash": "8857a8ac66b74eb2e3072365b155a54c"
+  },
+  "TheOmnexOS/src/components/ui/field.tsx": {
+    "mtime": 1795514850.2989023,
+    "seen": 1795614682.7137415,
+    "ast_hash": "f05bb7b0f862de90cc2022a69ee92017",
+    "semantic_hash": "f05bb7b0f862de90cc2022a69ee92017"
+  },
+  "TheOmnexOS/src/components/ui/input.tsx": {
+    "mtime": 1795514849.9259765,
+    "seen": 1795614682.7137415,
+    "ast_hash": "7548c6f7aef9d450575ca4d25e378346",
+    "semantic_hash": "7548c6f7aef9d450575ca4d25e378346"
+  },
+  "TheOmnexOS/src/components/ui/kbd.tsx": {
+    "mtime": 1795543888.0238352,
+    "seen": 1795614682.7137415,
+    "ast_hash": "095161d5ea1189e91b351c2f79d144ae",
+    "semantic_hash": "095161d5ea1189e91b351c2f79d144ae"
+  },
+  "TheOmnexOS/src/components/ui/label.tsx": {
+    "mtime": 1795514850.251579,
+    "seen": 1795614682.7137415,
+    "ast_hash": "51d57b8c35a820dcf96af521ed72e4ea",
+    "semantic_hash": "51d57b8c35a820dcf96af521ed72e4ea"
+  },
+  "TheOmnexOS/src/components/ui/scroll-area.tsx": {
+    "mtime": 1795514850.1414125,
+    "seen": 1795614682.7137415,
+    "ast_hash": "d0750f92e57ffa05f048e249c2f6f012",
+    "semantic_hash": "d0750f92e57ffa05f048e249c2f6f012"
+  },
+  "TheOmnexOS/src/components/ui/separator.tsx": {
+    "mtime": 1795514850.1294148,
+    "seen": 1795614682.7137415,
+    "ast_hash": "68ef96041727d804c3b82aeade49c246",
+    "semantic_hash": "68ef96041727d804c3b82aeade49c246"
+  },
+  "TheOmnexOS/src/components/ui/sonner.tsx": {
+    "mtime": 1795514850.2463956,
+    "seen": 1795614682.7137415,
+    "ast_hash": "f46214bc2a6a5153a6e04fad523d5587",
+    "semantic_hash": "f46214bc2a6a5153a6e04fad523d5587"
+  },
+  "TheOmnexOS/src/components/ui/spinner.tsx": {
+    "mtime": 1795514850.2174788,
+    "seen": 1795614682.7137415,
+    "ast_hash": "1ca77621c8bd793633fb68edc7a8cf02",
+    "semantic_hash": "1ca77621c8bd793633fb68edc7a8cf02"
+  },
+  "TheOmnexOS/src/components/ui/tabs.tsx": {
+    "mtime": 1795514849.9942272,
+    "seen": 1795614682.7137415,
+    "ast_hash": "a916071b9d68c5ab3393b9573ed8cad1",
+    "semantic_hash": "a916071b9d68c5ab3393b9573ed8cad1"
+  },
+  "TheOmnexOS/src/components/ui/textarea.tsx": {
+    "mtime": 1795514849.9362915,
+    "seen": 1795614682.7137415,
+    "ast_hash": "b0b57c5892dbfbacb6576dedb713756e",
+    "semantic_hash": "b0b57c5892dbfbacb6576dedb713756e"
+  },
+  "TheOmnexOS/src/components/workspace/workspace-shell.tsx": {
+    "mtime": 1795544258.1390853,
+    "seen": 1795614682.7137415,
+    "ast_hash": "0ab8f7f95f1b7fce5576ce5dfb87ba65",
+    "semantic_hash": "0ab8f7f95f1b7fce5576ce5dfb87ba65"
+  },
+  "TheOmnexOS/src/db/index.ts": {
+    "mtime": 1795515070.3375933,
+    "seen": 1795614682.7137415,
+    "ast_hash": "b5a0d29373e4ac5014d8405dc6e7547d",
+    "semantic_hash": "b5a0d29373e4ac5014d8405dc6e7547d"
+  },
+  "TheOmnexOS/src/db/migrations/0000_init_rls.sql": {
+    "mtime": 1795515075.1565552,
+    "seen": 1795614682.7137415,
+    "ast_hash": "7ada8655851554e734fe11bdf1f3c1a8",
+    "semantic_hash": "7ada8655851554e734fe11bdf1f3c1a8"
+  },
+  "TheOmnexOS/src/db/schema.ts": {
+    "mtime": 1795515068.1545446,
+    "seen": 1795614682.7137415,
+    "ast_hash": "ed9c7eb5e1d00d9d2c7b99a248b5113c",
+    "semantic_hash": "ed9c7eb5e1d00d9d2c7b99a248b5113c"
+  },
+  "TheOmnexOS/src/lib/ai/provider.ts": {
+    "mtime": 1795515150.9481475,
+    "seen": 1795614682.7137415,
+    "ast_hash": "3c5a5b5b57db2a18789aa517d5ff2ffb",
+    "semantic_hash": "3c5a5b5b57db2a18789aa517d5ff2ffb"
+  },
+  "TheOmnexOS/src/lib/ai/schemas.ts": {
+    "mtime": 1795515148.9032269,
+    "seen": 1795614682.7137415,
+    "ast_hash": "114ac72ab50ef0526d8e9f7c39776645",
+    "semantic_hash": "114ac72ab50ef0526d8e9f7c39776645"
+  },
+  "TheOmnexOS/src/lib/env.ts": {
+    "mtime": 1795539067.9561346,
+    "seen": 1795614682.7137415,
+    "ast_hash": "ccedbf61d4677ea5ae585837e5a9f053",
+    "semantic_hash": "ccedbf61d4677ea5ae585837e5a9f053"
+  },
+  "TheOmnexOS/src/lib/sample-data.ts": {
+    "mtime": 1795515275.2083025,
+    "seen": 1795614682.7137415,
+    "ast_hash": "f8d986c2ca78fccd1eab3c762194d6c9",
+    "semantic_hash": "f8d986c2ca78fccd1eab3c762194d6c9"
+  },
+  "TheOmnexOS/src/lib/supabase/client.ts": {
+    "mtime": 1795515061.1026528,
+    "seen": 1795614682.7137415,
+    "ast_hash": "fa5418be102dd47ea30d831db12a47c5",
+    "semantic_hash": "fa5418be102dd47ea30d831db12a47c5"
+  },
+  "TheOmnexOS/src/lib/supabase/middleware.ts": {
+    "mtime": 1795515066.2432346,
+    "seen": 1795614682.7137415,
+    "ast_hash": "471c1fd0f8c54dcb123567f31d9df4fc",
+    "semantic_hash": "471c1fd0f8c54dcb123567f31d9df4fc"
+  },
+  "TheOmnexOS/src/lib/supabase/server.ts": {
+    "mtime": 1795515063.9255853,
+    "seen": 1795614682.7137415,
+    "ast_hash": "ac53e7ee612421a91599ead6c8a9ec79",
+    "semantic_hash": "ac53e7ee612421a91599ead6c8a9ec79"
+  },
+  "TheOmnexOS/src/lib/utils.ts": {
+    "mtime": 1795514828.1982503,
+    "seen": 1795614682.7137415,
+    "ast_hash": "0482d21cfeab8cfcfe44f94927e45afb",
+    "semantic_hash": "0482d21cfeab8cfcfe44f94927e45afb"
+  },
+  "TheOmnexOS/src/lib/workspace-guard.ts": {
+    "mtime": 1795515077.7156672,
+    "seen": 1795614682.7137415,
+    "ast_hash": "5e073fd556e19f9815de9602711d3293",
+    "semantic_hash": "5e073fd556e19f9815de9602711d3293"
+  },
+  "TheOmnexOS/src/proxy.ts": {
+    "mtime": 1795515273.499443,
+    "seen": 1795614682.7137415,
+    "ast_hash": "4af674a2de6139e8aedca4262193a64c",
+    "semantic_hash": "4af674a2de6139e8aedca4262193a64c"
+  },
+  "TheOmnexOS/tests/unit/workspace-isolation.test.ts": {
+    "mtime": 1795515393.1953464,
+    "seen": 1795614682.7137415,
+    "ast_hash": "f72ecacc8dfbe902b55a3f3e79ea4576",
+    "semantic_hash": "f72ecacc8dfbe902b55a3f3e79ea4576"
+  },
+  "TheOmnexOS/tsconfig.json": {
+    "mtime": 1795514539.8436737,
+    "seen": 1795614682.7137415,
+    "ast_hash": "ee17fd1c97c735e9f3564e3f5251f125",
+    "semantic_hash": "ee17fd1c97c735e9f3564e3f5251f125"
+  },
+  "TheOmnexOS/vitest.config.ts": {
+    "mtime": 1795515391.5287244,
+    "seen": 1795614682.7137415,
+    "ast_hash": "6435043edf9084c3d5fa78080c223036",
+    "semantic_hash": "6435043edf9084c3d5fa78080c223036"
+  }
+}

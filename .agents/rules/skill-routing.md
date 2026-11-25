@@ -18,6 +18,7 @@ When working in this repository (**TheOmnexOS** — Next.js App Router + TypeScr
 | **AI Features (Ghost Task Detector, Brain Vault Co-pilot, Streaming, Structured Output/Zod, Tool Calling)** | `ai-sdk` |
 | **Unit & Integration Tests (API, Workspace Isolation, Services)** | `vitest` |
 | **End-to-End Browser Testing (Playwright)** | `webapp-testing` |
+| **Codebase Architecture, Dependencies, File Relationships & Knowledge Graph (`graphify-out/`)** | `graphify` |
 | **Researching external repos, web docs, or tech benchmarks** | `agent-reach` |
 
 ## 2. Non-Negotiable Architecture Rules
