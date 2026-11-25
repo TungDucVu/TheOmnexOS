@@ -232,16 +232,25 @@ export function FigIsolationWireframe() {
   );
 }
 
-/* FIG 0.2 — FROZEN */
+/* FIG 0.2 — Ghost Task signal extraction (triggers strictly on hovering Marcus email card, no card sliding) */
 export function FigGhostTaskWireframe() {
+  const [isScanning, setIsScanning] = useState(false);
+
   return (
     <div
       aria-hidden="true"
       className="relative flex h-44 w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-[#0b0c0f] px-3 py-4 select-none"
     >
       <div className="relative grid w-full max-w-[310px] grid-cols-12 items-center gap-1">
-        {/* Left: Incoming Unstructured Email Card */}
-        <div className="col-span-5 flex flex-col gap-2 rounded-lg border border-border bg-[#121318] p-2.5 transition-[transform,border-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-0.5 group-hover:border-white/15 motion-reduce:transition-none">
+        {/* Left: Incoming Unstructured Email Card (hover trigger) */}
+        <div
+          onMouseEnter={() => setIsScanning(true)}
+          onMouseLeave={() => setIsScanning(false)}
+          className={cn(
+            "col-span-5 flex cursor-pointer flex-col gap-2 rounded-lg border bg-[#121318] p-2.5 transition-colors duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            isScanning ? "border-primary/50" : "border-border"
+          )}
+        >
           <div className="flex items-center justify-between border-b border-border pb-1.5">
             <span className="flex items-center gap-1.5">
               <span className="flex size-3.5 items-center justify-center rounded-full bg-secondary font-mono text-[8px] text-foreground">
@@ -259,10 +268,20 @@ export function FigGhostTaskWireframe() {
           <div className="flex flex-col gap-1.5">
             <span className="h-1 w-4/5 rounded-full bg-white/15" />
             {/* Highlighted commitment #1 */}
-            <span className="h-1.5 w-full rounded-sm bg-primary/45 transition-colors duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-primary/80" />
+            <span
+              className={cn(
+                "h-1.5 w-full rounded-sm transition-colors duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                isScanning ? "bg-primary/85" : "bg-primary/40"
+              )}
+            />
             <span className="h-1 w-3/4 rounded-full bg-white/10" />
             {/* Highlighted commitment #2 */}
-            <span className="h-1.5 w-5/6 rounded-sm bg-primary/30 transition-colors delay-75 duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-primary/65" />
+            <span
+              className={cn(
+                "h-1.5 w-5/6 rounded-sm transition-colors delay-75 duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                isScanning ? "bg-primary/70" : "bg-primary/25"
+              )}
+            />
           </div>
         </div>
 
@@ -284,13 +303,18 @@ export function FigGhostTaskWireframe() {
               stroke="rgba(242,242,245,0.12)"
               strokeWidth="1.2"
             />
-            {/* Smooth draw-in accent traces on hover */}
+            {/* Smooth draw-in accent traces on Marcus hover */}
             <path
               d="M0 24 C16 24, 24 18, 44 18"
               stroke="#7c6bf0"
               strokeWidth="1.4"
               strokeDasharray="56"
-              className="[stroke-dashoffset:56] transition-[stroke-dashoffset] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:[stroke-dashoffset:0] motion-reduce:[stroke-dashoffset:0]"
+              className={cn(
+                "transition-[stroke-dashoffset] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:[stroke-dashoffset:0]",
+                isScanning
+                  ? "[stroke-dashoffset:0]"
+                  : "[stroke-dashoffset:56]"
+              )}
             />
             <path
               d="M0 50 C16 50, 24 54, 44 54"
@@ -298,14 +322,24 @@ export function FigGhostTaskWireframe() {
               strokeOpacity="0.7"
               strokeWidth="1.4"
               strokeDasharray="56"
-              className="[stroke-dashoffset:56] transition-[stroke-dashoffset] delay-100 duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:[stroke-dashoffset:0] motion-reduce:[stroke-dashoffset:0]"
+              className={cn(
+                "transition-[stroke-dashoffset] delay-100 duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:[stroke-dashoffset:0]",
+                isScanning
+                  ? "[stroke-dashoffset:0]"
+                  : "[stroke-dashoffset:56]"
+              )}
             />
           </svg>
         </div>
 
-        {/* Right: 2 Extracted Structured Task Cards */}
+        {/* Right: 2 Extracted Structured Task Cards (rock-steady, no sideways slide) */}
         <div className="col-span-5 flex flex-col gap-2">
-          <div className="flex flex-col gap-1 rounded-lg border border-primary/40 bg-[#15161e] p-2 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] transition-[transform,border-color] delay-75 duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1 group-hover:border-primary/70 motion-reduce:transition-none">
+          <div
+            className={cn(
+              "flex flex-col gap-1 rounded-lg border bg-[#15161e] p-2 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] transition-colors delay-100 duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              isScanning ? "border-primary/70" : "border-primary/30"
+            )}
+          >
             <div className="flex items-center gap-1.5">
               <span className="flex size-3 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
                 <Check className="size-2" strokeWidth={2.5} />
@@ -319,9 +353,21 @@ export function FigGhostTaskWireframe() {
             </span>
           </div>
 
-          <div className="flex flex-col gap-1 rounded-lg border border-border bg-[#121318] p-2 transition-[transform,border-color] delay-150 duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1 group-hover:border-white/20 motion-reduce:transition-none">
+          <div
+            className={cn(
+              "flex flex-col gap-1 rounded-lg border bg-[#121318] p-2 transition-colors delay-150 duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              isScanning ? "border-primary/45" : "border-border"
+            )}
+          >
             <div className="flex items-center gap-1.5">
-              <span className="size-2 shrink-0 rounded-full border border-muted-foreground/60 transition-colors delay-150 duration-300 group-hover:border-primary group-hover:bg-primary" />
+              <span
+                className={cn(
+                  "size-2 shrink-0 rounded-full border transition-colors delay-150 duration-300",
+                  isScanning
+                    ? "border-primary bg-primary"
+                    : "border-muted-foreground/60"
+                )}
+              />
               <span className="truncate text-[10px] font-medium text-foreground/90">
                 Verify logo v2.4
               </span>

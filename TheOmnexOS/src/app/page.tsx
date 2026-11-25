@@ -4,6 +4,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { InteractiveSandbox } from "@/components/marketing/interactive-sandbox";
 import { PrivacyItToggle } from "@/components/marketing/marketing-chapters";
 import { MarketingCommand } from "@/components/marketing/marketing-command";
+import { PersonaCardsGrid } from "@/components/marketing/persona-cards";
 import {
   FigGhostTaskWireframe,
   FigIsolationWireframe,
@@ -14,45 +15,19 @@ import { cn } from "@/lib/utils";
 
 const PILLARS = [
   {
-    fig: "FIG 0.1",
     title: "Private per workspace",
     detail: "Each client or team stays sealed—zero mixed context or leaks.",
     Figure: FigIsolationWireframe,
   },
   {
-    fig: "FIG 0.2",
     title: "Catches what slips",
     detail: "Turns messy emails and notes into clear tasks with deadlines.",
     Figure: FigGhostTaskWireframe,
   },
   {
-    fig: "FIG 0.3",
     title: "Drafts in your voice",
     detail: "Writes grounded replies using only the active workspace’s docs.",
     Figure: FigSelfHostWireframe,
-  },
-] as const;
-
-const USE_CASES = [
-  {
-    role: "Freelancers",
-    outcome:
-      "Run five clients from one desk without ever mixing briefs or tone.",
-  },
-  {
-    role: "Agencies",
-    outcome:
-      "Turn messy client email feedback into tracked tasks and weekly updates.",
-  },
-  {
-    role: "B2B Sales",
-    outcome:
-      "Keep quotes, pricing docs, and follow-ups tied to every active deal.",
-  },
-  {
-    role: "Founders & Ops",
-    outcome:
-      "Turn scattered SOPs and meeting notes into an instant team brain.",
   },
 ] as const;
 
@@ -196,15 +171,10 @@ export default function HomePage() {
                 const Figure = item.Figure;
                 return (
                   <div
-                    key={item.fig}
+                    key={item.title}
                     className="group flex flex-col justify-between gap-8 border-r border-b border-border bg-card/30 p-8 transition-colors duration-150 hover:bg-card/60"
                   >
-                    <div className="flex flex-col gap-4">
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        {item.fig}
-                      </span>
-                      <Figure />
-                    </div>
+                    <Figure />
                     <div className="flex flex-col gap-1.5">
                       <h3 className="text-base font-medium text-foreground">
                         {item.title}
@@ -220,28 +190,19 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 3. Use Cases — 4 Scannable Hairline Rows */}
+        {/* 3. Use Cases — 4 Vertical Persona Cards */}
         <section id="use-cases" className="border-b border-border">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-24">
-            <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
-              Built for solo work and teams
-            </h2>
-
-            <div className="flex flex-col border-t border-border">
-              {USE_CASES.map((item) => (
-                <div
-                  key={item.role}
-                  className="grid grid-cols-1 gap-2 border-b border-border px-2 py-7 transition-colors duration-150 hover:bg-white/[0.02] md:grid-cols-12 md:items-baseline md:gap-8"
-                >
-                  <h3 className="text-base font-medium text-foreground md:col-span-4">
-                    {item.role}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-muted-foreground sm:text-base md:col-span-8">
-                    {item.outcome}
-                  </p>
-                </div>
-              ))}
+            <div className="flex max-w-xl flex-col gap-2">
+              <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
+                Built for solo work and teams
+              </h2>
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Every role gets its own workspaces, vault docs, and workflow.
+              </p>
             </div>
+
+            <PersonaCardsGrid />
           </div>
         </section>
 
