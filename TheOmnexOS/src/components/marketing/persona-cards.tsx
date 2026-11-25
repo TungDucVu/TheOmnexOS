@@ -37,7 +37,7 @@ export function PersonaCardsGrid() {
         <div className="relative flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-secondary/70 text-muted-foreground transition-[border-color,background-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:border-primary/45 group-hover:bg-primary/15 group-hover:text-primary">
+              <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-secondary/70 text-sky-400">
                 <Briefcase className="size-4" strokeWidth={1.6} />
               </span>
               <h3 className="text-sm font-medium text-foreground">
@@ -118,7 +118,7 @@ export function PersonaCardsGrid() {
         <div className="relative flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-secondary/70 text-muted-foreground transition-[border-color,background-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:border-primary/45 group-hover:bg-primary/15 group-hover:text-primary">
+              <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-secondary/70 text-pink-400">
                 <Layers className="size-4" strokeWidth={1.6} />
               </span>
               <h3 className="text-sm font-medium text-foreground">Agencies</h3>
@@ -196,7 +196,7 @@ export function PersonaCardsGrid() {
         <div className="relative flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-secondary/70 text-muted-foreground transition-[border-color,background-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:border-primary/45 group-hover:bg-primary/15 group-hover:text-primary">
+              <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-secondary/70 text-orange-400">
                 <Users className="size-4" strokeWidth={1.6} />
               </span>
               <h3 className="text-sm font-medium text-foreground">B2B Sales</h3>
@@ -268,7 +268,7 @@ export function PersonaCardsGrid() {
         <div className="relative flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-secondary/70 text-muted-foreground transition-[border-color,background-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:border-primary/45 group-hover:bg-primary/15 group-hover:text-primary">
+              <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-secondary/70 text-yellow-300">
                 <Building2 className="size-4" strokeWidth={1.6} />
               </span>
               <h3 className="text-sm font-medium text-foreground">

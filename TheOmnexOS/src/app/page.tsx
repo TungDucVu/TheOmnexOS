@@ -1,8 +1,6 @@
 import Link from "next/link";
-import { Lock, ShieldCheck, UserCheck } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { InteractiveSandbox } from "@/components/marketing/interactive-sandbox";
-import { PrivacyItToggle } from "@/components/marketing/marketing-chapters";
 import { MarketingCommand } from "@/components/marketing/marketing-command";
 import { PersonaCardsGrid } from "@/components/marketing/persona-cards";
 import {
@@ -10,6 +8,11 @@ import {
   FigIsolationWireframe,
   FigSelfHostWireframe,
 } from "@/components/marketing/philosophy-figures";
+import {
+  FigHumanInControl,
+  FigNeverTrainsAi,
+  FigStrictSeparation,
+} from "@/components/marketing/privacy-figures";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -33,19 +36,90 @@ const PILLARS = [
 
 const TRUST_POINTS = [
   {
-    icon: Lock,
     title: "Strict separation",
     detail: "Docs, tasks, and drafts never cross between workspaces.",
+    Figure: FigStrictSeparation,
   },
   {
-    icon: ShieldCheck,
     title: "Never trains AI",
     detail: "Your briefs, pricing, and notes stay strictly yours.",
+    Figure: FigNeverTrainsAi,
   },
   {
-    icon: UserCheck,
     title: "Human in control",
     detail: "AI suggests and drafts; nothing sends without your click.",
+    Figure: FigHumanInControl,
+  },
+] as const;
+
+const IT_SECURITY_SPECS = [
+  {
+    label: "Database isolation",
+    file: "rls.sql",
+    value: "PostgreSQL Row Level Security (auth.uid()) on every table.",
+    code: (
+      <>
+        <span className="text-[#c678dd]">CREATE POLICY</span>{" "}
+        <span className="text-[#98c379]">&quot;tenant_iso&quot;</span>{" "}
+        <span className="text-[#c678dd]">ON</span>{" "}
+        <span className="text-[#e5c07b]">tasks</span>
+        {"\n"}
+        <span className="text-[#c678dd]">USING</span>{" "}
+        <span className="text-[#abb2bf]">(</span>
+        <span className="text-[#61afef]">auth.uid</span>
+        <span className="text-[#abb2bf]">() = </span>
+        <span className="text-[#e06c75]">user_id</span>
+        <span className="text-[#abb2bf]">);</span>
+      </>
+    ),
+  },
+  {
+    label: "Authentication",
+    file: "server.ts",
+    value: "Server-verified JWT sessions with zero service_role bypass.",
+    code: (
+      <>
+        <span className="text-[#c678dd]">const</span>{" "}
+        <span className="text-[#abb2bf]">{"{ "}</span>
+        <span className="text-[#e06c75]">user</span>
+        <span className="text-[#abb2bf]">{" } = "}</span>
+        <span className="text-[#c678dd]">await</span>{" "}
+        <span className="text-[#61afef]">getUser</span>
+        <span className="text-[#abb2bf]">();</span>
+        {"\n"}
+        <span className="text-[#c678dd]">if</span>{" "}
+        <span className="text-[#abb2bf]">(!</span>
+        <span className="text-[#e06c75]">user</span>
+        <span className="text-[#abb2bf]">) </span>
+        <span className="text-[#c678dd]">return</span>{" "}
+        <span className="text-[#e5c07b]">json</span>
+        <span className="text-[#abb2bf]">(</span>
+        <span className="text-[#d19a66]">401</span>
+        <span className="text-[#abb2bf]">);</span>
+      </>
+    ),
+  },
+  {
+    label: "Self-host ready",
+    file: "Dockerfile",
+    value: "Standalone Docker build for VPS, private VPC, or On-Premise.",
+    code: (
+      <>
+        <span className="text-[#c678dd]">FROM</span>{" "}
+        <span className="text-[#e5c07b]">node:22-alpine</span>
+        {"\n"}
+        <span className="text-[#c678dd]">COPY</span>{" "}
+        <span className="text-[#98c379]">.next/standalone</span>{" "}
+        <span className="text-[#abb2bf]">./</span>
+        {"\n"}
+        <span className="text-[#c678dd]">CMD</span>{" "}
+        <span className="text-[#abb2bf]">[</span>
+        <span className="text-[#98c379]">&quot;node&quot;</span>
+        <span className="text-[#abb2bf]">, </span>
+        <span className="text-[#98c379]">&quot;server.js&quot;</span>
+        <span className="text-[#abb2bf]">]</span>
+      </>
+    ),
   },
 ] as const;
 
@@ -206,7 +280,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 4. Privacy by Default + Collapsed IT Specs */}
+        {/* 4. Privacy by Default — 3 Adjacent Bespoke Figures + Collapsed IT Specs */}
         <section id="privacy" className="border-b border-border">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-24">
             <div className="flex max-w-xl flex-col gap-2">
@@ -218,41 +292,67 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+            <div className="grid grid-cols-1 border-t border-l border-border md:grid-cols-3">
               {TRUST_POINTS.map((item) => {
-                const Icon = item.icon;
+                const Figure = item.Figure;
                 return (
-                  <div key={item.title} className="flex flex-col gap-2.5">
-                    <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                      <Icon
-                        className="size-4 text-muted-foreground"
-                        strokeWidth={1.5}
-                      />
-                      <h3>{item.title}</h3>
+                  <div
+                    key={item.title}
+                    className="group flex flex-col justify-between gap-8 border-r border-b border-border bg-card/30 p-8 transition-colors duration-150 hover:bg-card/60"
+                  >
+                    <Figure />
+                    <div className="flex flex-col gap-1.5">
+                      <h3 className="text-base font-medium text-foreground">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {item.detail}
+                      </p>
                     </div>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {item.detail}
-                    </p>
                   </div>
                 );
               })}
-            </div>
 
-            <PrivacyItToggle />
+              {/* Always-visible IT & Security row with VS Code syntax-highlighted snippets */}
+              {IT_SECURITY_SPECS.map((spec) => (
+                <div
+                  key={spec.label}
+                  className="flex flex-col justify-between gap-4 border-r border-b border-border bg-card/30 p-7 transition-colors duration-150 hover:bg-card/60"
+                >
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-foreground">
+                        {spec.label}
+                      </span>
+                      <span className="font-mono text-[10px] text-muted-foreground">
+                        {spec.file}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {spec.value}
+                    </p>
+                  </div>
+
+                  <pre className="overflow-x-auto rounded-lg border border-white/[0.07] bg-[#090a0d] p-3 font-mono text-[11px] leading-relaxed">
+                    <code>{spec.code}</code>
+                  </pre>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* 5. Closing CTA */}
-        <section className="mx-auto w-full max-w-6xl px-6 py-28">
-          <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
-            <h2 className="text-3xl font-medium tracking-[-0.03em] text-foreground sm:text-4xl">
+        {/* 5. Closing CTA — Centered Hero-Scale Finale */}
+        <section className="mx-auto w-full max-w-6xl px-6 py-20 lg:py-24">
+          <div className="flex flex-col items-center gap-6 text-center">
+            <h2 className="max-w-3xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[56px] lg:leading-[1.06]">
               Your work, in one calm place.
               <br />
               <span className="text-muted-foreground">
                 Ready in 60 seconds.
               </span>
             </h2>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/onboarding"
                 className={cn(
@@ -264,11 +364,14 @@ export default function HomePage() {
               </Link>
               <Link
                 href="/workspace"
-                className={buttonVariants({
-                  variant: "outline",
-                  size: "lg",
-                  className: "h-11 px-6 text-sm font-medium",
-                })}
+                className={cn(
+                  buttonVariants({
+                    variant: "outline",
+                    size: "lg",
+                    className: "h-11 px-6 text-sm font-medium",
+                  }),
+                  "press-tactile"
+                )}
               >
                 Open workspace
               </Link>
