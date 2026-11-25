@@ -3,6 +3,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { InteractiveSandbox } from "@/components/marketing/interactive-sandbox";
 import { MarketingCommand } from "@/components/marketing/marketing-command";
 import { PersonaCardsGrid } from "@/components/marketing/persona-cards";
+import { SmoothNavLink } from "@/components/marketing/smooth-nav-link";
 import {
   FigGhostTaskWireframe,
   FigIsolationWireframe,
@@ -134,24 +135,24 @@ export default function HomePage() {
           </Link>
 
           <nav className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
-            <a
+            <SmoothNavLink
               href="#how-it-works"
               className="transition-colors duration-150 hover:text-foreground"
             >
               How it works
-            </a>
-            <a
+            </SmoothNavLink>
+            <SmoothNavLink
               href="#use-cases"
               className="transition-colors duration-150 hover:text-foreground"
             >
               Use cases
-            </a>
-            <a
+            </SmoothNavLink>
+            <SmoothNavLink
               href="#privacy"
               className="transition-colors duration-150 hover:text-foreground"
             >
               Privacy
-            </a>
+            </SmoothNavLink>
           </nav>
 
           <div className="flex items-center gap-4">
@@ -234,7 +235,7 @@ export default function HomePage() {
         </section>
 
         {/* 2. How It Works — 3 Quiet Isometric Columns */}
-        <section id="how-it-works" className="border-b border-border">
+        <section id="how-it-works" className="scroll-mt-16 border-b border-border">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-24">
             <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
               Three ideas. One calm workspace.
@@ -265,7 +266,7 @@ export default function HomePage() {
         </section>
 
         {/* 3. Use Cases — 4 Vertical Persona Cards */}
-        <section id="use-cases" className="border-b border-border">
+        <section id="use-cases" className="scroll-mt-16 border-b border-border">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-24">
             <div className="flex max-w-xl flex-col gap-2">
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
@@ -281,7 +282,7 @@ export default function HomePage() {
         </section>
 
         {/* 4. Privacy by Default — 3 Adjacent Bespoke Figures + Collapsed IT Specs */}
-        <section id="privacy" className="border-b border-border">
+        <section id="privacy" className="scroll-mt-16 border-b border-border">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-24">
             <div className="flex max-w-xl flex-col gap-2">
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
@@ -385,24 +386,24 @@ export default function HomePage() {
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-6 text-xs text-muted-foreground sm:flex-row">
           <BrandLogo />
           <div className="flex flex-wrap items-center gap-6">
-            <a
+            <SmoothNavLink
               href="#how-it-works"
               className="transition-colors hover:text-foreground"
             >
               How it works
-            </a>
-            <a
+            </SmoothNavLink>
+            <SmoothNavLink
               href="#use-cases"
               className="transition-colors hover:text-foreground"
             >
               Use cases
-            </a>
-            <a
+            </SmoothNavLink>
+            <SmoothNavLink
               href="#privacy"
               className="transition-colors hover:text-foreground"
             >
               Privacy
-            </a>
+            </SmoothNavLink>
             <Link
               href="/login"
               className="transition-colors hover:text-foreground"
