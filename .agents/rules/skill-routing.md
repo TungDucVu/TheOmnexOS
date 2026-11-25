@@ -13,6 +13,7 @@ When working in this repository (**TheOmnexOS** — Next.js App Router + TypeScr
 | :--- | :--- |
 | **Next.js App Router, React components, Server Actions, Routing, Performance** | `vercel-react-best-practices` |
 | **UI / UX Design, Landing Pages, Dark Mode Dashboard (`/workspace`, `/onboarding`), Components** | `shadcn` + `frontend-design` |
+| **UI Polish, Anti-AI-Slop Cleanup, Visual Audit & Redesigning Screens** | `unslop` + `shadcn` + `frontend-design` |
 | **PostgreSQL Schema, Migrations, Indexes, `pgvector`, Row Level Security (RLS)** | `supabase-postgres-best-practices` + `drizzle-orm-patterns` |
 | **Supabase Auth (OAuth/Email), Storage, SSR Client, Middleware** | `supabase` |
 | **AI Features (Ghost Task Detector, Brain Vault Co-pilot, Streaming, Structured Output/Zod, Tool Calling)** | `ai-sdk` |
