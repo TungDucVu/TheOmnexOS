@@ -47,26 +47,14 @@ export function MarketingCommand() {
         onSelect: () => router.push("/login"),
       },
       {
-        id: "why",
+        id: "how-it-works",
         group: "On this page",
-        label: "Why TheOmnexOS",
-        hint: "#why",
+        label: "How it works",
+        hint: "#how-it-works",
         icon: ScanText,
         onSelect: () => {
           document
-            .getElementById("why")
-            ?.scrollIntoView({ behavior: "smooth" });
-        },
-      },
-      {
-        id: "workflows",
-        group: "On this page",
-        label: "Daily workflows",
-        hint: "#workflows",
-        icon: Compass,
-        onSelect: () => {
-          document
-            .getElementById("workflows")
+            .getElementById("how-it-works")
             ?.scrollIntoView({ behavior: "smooth" });
         },
       },
@@ -85,7 +73,7 @@ export function MarketingCommand() {
       {
         id: "privacy",
         group: "On this page",
-        label: "Privacy & Security",
+        label: "Privacy",
         hint: "#privacy",
         icon: KeyRound,
         onSelect: () => {

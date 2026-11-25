@@ -561,15 +561,25 @@ export function InteractiveSandbox() {
                 <button
                   type="button"
                   onClick={() => setScanNonce((n) => n + 1)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors duration-150 hover:bg-white/[0.05] hover:text-foreground"
+                  className="press-tactile inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-white/[0.05] hover:text-foreground"
                 >
-                  <RotateCw className="size-3" strokeWidth={1.5} />
+                  <RotateCw
+                    key={scanNonce}
+                    className={cn(
+                      "size-3",
+                      scanNonce > 1 && "animate-spin-once"
+                    )}
+                    strokeWidth={1.5}
+                  />
                   Re-scan
                 </button>
               </div>
 
               {/* Detail Content */}
-              <div className="flex flex-1 flex-col gap-5 p-5">
+              <div
+                key={activeThread.id}
+                className="animate-pane-enter flex flex-1 flex-col gap-5 p-5"
+              >
                 <div className="flex flex-col gap-2">
                   <h3 className="text-base font-medium tracking-[-0.01em] text-foreground">
                     {activeThread.title}
@@ -613,7 +623,7 @@ export function InteractiveSandbox() {
                               handleToggleAcceptTask(task.id, task.title)
                             }
                             className={cn(
-                              "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-left text-xs transition-colors duration-150",
+                              "press-tactile inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-left text-xs",
                               accepted
                                 ? "border-primary/50 bg-primary/15 text-foreground"
                                 : "border-border bg-secondary/70 text-foreground hover:border-white/20"
@@ -669,7 +679,7 @@ export function InteractiveSandbox() {
                     {threadActivity.map((entry, idx) => (
                       <div
                         key={`${entry.text}-${idx}`}
-                        className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground"
+                        className="animate-row-enter flex items-baseline justify-between gap-3 text-xs text-muted-foreground"
                       >
                         <span className="truncate">· {entry.text}</span>
                         <span className="shrink-0 font-mono text-[11px] tabular-nums">
@@ -717,7 +727,7 @@ export function InteractiveSandbox() {
                       onClick={handleSendReply}
                       disabled={!draftInput.trim()}
                       aria-label="Send reply"
-                      className="flex size-6 items-center justify-center rounded-md bg-secondary text-foreground transition-colors duration-150 hover:bg-white/15 disabled:opacity-40"
+                      className="press-tactile flex size-6 items-center justify-center rounded-md bg-secondary text-foreground hover:bg-white/15 disabled:opacity-40"
                     >
                       <ArrowUp className="size-3.5" strokeWidth={1.75} />
                     </button>
