@@ -16,7 +16,7 @@ export const workspaces = pgTable(
     name: text("name").notNull(),
     toneOfVoice: text("tone_of_voice")
       .notNull()
-      .default("Chuyên nghiệp, súc tích và đi thẳng vào giải pháp"),
+      .default("Direct, concise, solution-first"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

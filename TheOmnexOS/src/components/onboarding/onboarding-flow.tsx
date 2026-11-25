@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Sparkles } from "lucide-react";
+import { Check, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,30 +23,30 @@ import { cn } from "@/lib/utils";
 const STARTER_TEMPLATES = [
   {
     id: "agency",
-    title: "Agency — Quản lý khách hàng",
-    workspaceName: "Agency — Khách hàng đầu tiên",
+    title: "Agency",
+    workspaceName: "Agency — First Client",
     tone: TONE_PRESETS[3],
-    noteTitle: "Quy chuẩn báo cáo & phối hợp dự án",
+    noteTitle: "Reporting cadence",
     noteContent:
-      "Mọi báo cáo hiệu suất gửi vào 15h thứ Năm hằng tuần. Luôn kèm 3 mục: Kết quả chính, Điểm nghẽn cần xử lý và Kế hoạch tuần tới.",
+      "Send performance updates every Thursday at 3 PM with three sections: Results, Blockers, and Next Week.",
   },
   {
     id: "sales",
-    title: "B2B Sales — Pipeline",
-    workspaceName: "B2B Sales — Khách hàng trọng điểm",
+    title: "B2B Sales",
+    workspaceName: "Sales — Key Accounts",
     tone: TONE_PRESETS[2],
-    noteTitle: "Bảng giá & cam kết bảo mật",
+    noteTitle: "Pricing & security",
     noteContent:
-      "Gói Team hỗ trợ từ 25 người dùng, cô lập dữ liệu từng phòng ban ở tầng PostgreSQL RLS và không dùng dữ liệu nội bộ để huấn luyện AI chung.",
+      "Team plan starts at 25 seats with PostgreSQL RLS isolation and zero training on customer data.",
   },
   {
     id: "solo",
-    title: "Cá nhân / Freelancer",
-    workspaceName: "Dự án tư vấn độc lập",
+    title: "Freelancer",
+    workspaceName: "Consulting",
     tone: TONE_PRESETS[0],
-    noteTitle: "Nguyên tắc giao tiếp & bàn giao",
+    noteTitle: "Client guidelines",
     noteContent:
-      "Phản hồi email trong vòng 4 giờ làm việc. Mọi yêu cầu phát sinh ngoài phạm vi hợp đồng đều được xác nhận lại bằng đầu việc rõ ràng.",
+      "Reply within 4 business hours. Confirm any out-of-scope request as an explicit task before starting.",
   },
 ] as const;
 
@@ -57,9 +57,9 @@ export function OnboardingFlow({
 }) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
-  const [workspaceName, setWorkspaceName] = useState("Không gian dự án đầu tiên");
+  const [workspaceName, setWorkspaceName] = useState("My First Workspace");
   const [toneOfVoice, setToneOfVoice] = useState<string>(TONE_PRESETS[0]);
-  const [noteTitle, setNoteTitle] = useState("Ghi chú ngữ cảnh ban đầu");
+  const [noteTitle, setNoteTitle] = useState("Initial context");
   const [noteContent, setNoteContent] = useState("");
   const [isPending, startTransition] = useTransition();
 
@@ -75,7 +75,7 @@ export function OnboardingFlow({
   function handleComplete() {
     startTransition(async () => {
       if (!supabaseConfigured) {
-        toast.success("Đã tạo cấu hình xem trước. Đang mở Workspace.");
+        toast.success("Opening preview workspace");
         router.push("/workspace");
         return;
       }
@@ -91,7 +91,7 @@ export function OnboardingFlow({
 
       if (!wsRes.ok) {
         const err = await wsRes.json().catch(() => ({}));
-        toast.error(err.error ?? "Không thể tạo không gian làm việc.");
+        toast.error(err.error ?? "Failed to create workspace");
         return;
       }
 
@@ -103,14 +103,14 @@ export function OnboardingFlow({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             workspaceId: workspace.id,
-            title: noteTitle.trim() || "Ghi chú ban đầu",
+            title: noteTitle.trim() || "Initial note",
             content: noteContent.trim(),
             sourceType: "note",
           }),
         });
       }
 
-      toast.success("Khởi tạo không gian thành công.");
+      toast.success("Workspace created");
       router.push(`/workspace?id=${workspace.id}`);
       router.refresh();
     });
@@ -135,20 +135,20 @@ export function OnboardingFlow({
         </div>
 
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span className="font-mono">Bước {step} / 2</span>
-          <span>Thiết lập nhanh 60 giây</span>
+          <span className="font-mono tabular-nums">Step {step} / 2</span>
+          <span>60s setup</span>
         </div>
 
         <div className="flex flex-col gap-1">
           <CardTitle className="text-lg font-medium tracking-[-0.02em]">
             {step === 1
-              ? "Tạo không gian làm việc độc lập đầu tiên"
-              : "Nạp tri thức ban đầu vào Brain Vault"}
+              ? "Create your first workspace"
+              : "Seed your Brain Vault"}
           </CardTitle>
           <CardDescription className="text-[13px]">
             {step === 1
-              ? "Mỗi dự án hoặc khách hàng có không gian riêng để AI không trộn lẫn ngữ cảnh."
-              : "Chọn nhanh kịch bản mẫu hoặc dán quy trình cốt lõi để trợ lý AI hiểu bối cảnh ngay."}
+              ? "Each project or client stays isolated so AI never mixes context"
+              : "Pick a template or paste key notes so AI drafts match your context"}
           </CardDescription>
         </div>
       </CardHeader>
@@ -158,7 +158,7 @@ export function OnboardingFlow({
           <>
             <div className="flex flex-col gap-2">
               <span className="text-xs text-muted-foreground">
-                Điền nhanh từ mẫu có sẵn
+                Quick templates
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {STARTER_TEMPLATES.map((tpl) => (
@@ -169,7 +169,7 @@ export function OnboardingFlow({
                     variant="outline"
                     onClick={() => applyTemplate(tpl.id)}
                   >
-                    <Sparkles data-icon="inline-start" />
+                    <FileText data-icon="inline-start" strokeWidth={1.5} />
                     {tpl.title}
                   </Button>
                 ))}
@@ -178,19 +178,17 @@ export function OnboardingFlow({
 
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="ws-name">Tên không gian làm việc</FieldLabel>
+                <FieldLabel htmlFor="ws-name">Workspace name</FieldLabel>
                 <Input
                   id="ws-name"
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
-                  placeholder="Ví dụ: Khách hàng Nova, Dự án Q4..."
+                  placeholder="Client Nova, Q4 Launch..."
                 />
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="ws-tone">
-                  Giọng văn phản hồi của không gian này
-                </FieldLabel>
+                <FieldLabel htmlFor="ws-tone">Tone of voice</FieldLabel>
                 <Input
                   id="ws-tone"
                   value={toneOfVoice}
@@ -215,24 +213,24 @@ export function OnboardingFlow({
         ) : (
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="note-title">Tiêu đề tài liệu / ghi chú</FieldLabel>
+              <FieldLabel htmlFor="note-title">Document title</FieldLabel>
               <Input
                 id="note-title"
                 value={noteTitle}
                 onChange={(e) => setNoteTitle(e.target.value)}
-                placeholder="Ví dụ: Brief dự án, Bảng giá, Quy trình làm việc..."
+                placeholder="Campaign brief, pricing, SOP..."
               />
             </Field>
             <Field>
               <FieldLabel htmlFor="note-content">
-                Nội dung ngữ cảnh (có thể bổ sung sau)
+                Context notes (optional)
               </FieldLabel>
               <Textarea
                 id="note-content"
                 rows={6}
                 value={noteContent}
                 onChange={(e) => setNoteContent(e.target.value)}
-                placeholder="Dán thông tin khách hàng, mục tiêu dự án hoặc các nguyên tắc làm việc quan trọng..."
+                placeholder="Paste client goals, pricing, or working rules"
               />
             </Field>
           </FieldGroup>
@@ -242,11 +240,11 @@ export function OnboardingFlow({
       <CardFooter className="justify-between border-t border-border pt-4">
         {step === 2 ? (
           <Button type="button" variant="ghost" size="sm" onClick={() => setStep(1)}>
-            Quay lại
+            Back
           </Button>
         ) : (
           <span className="text-xs text-muted-foreground">
-            Tạo thêm không gian bất cứ lúc nào
+            Add more workspaces anytime
           </span>
         )}
 
@@ -258,7 +256,7 @@ export function OnboardingFlow({
             disabled={!workspaceName.trim()}
             onClick={() => setStep(2)}
           >
-            Tiếp tục
+            Continue
           </Button>
         ) : (
           <Button
@@ -273,7 +271,7 @@ export function OnboardingFlow({
             ) : (
               <Check data-icon="inline-start" />
             )}
-            Hoàn tất và mở Workspace
+            Open workspace
           </Button>
         )}
       </CardFooter>

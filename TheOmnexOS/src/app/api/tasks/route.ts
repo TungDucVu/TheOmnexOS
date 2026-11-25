@@ -9,19 +9,19 @@ export async function GET(request: Request) {
   const { user, supabase, configured } = await getAuthenticatedUser();
   if (!configured) {
     return NextResponse.json(
-      { error: "Supabase chưa được cấu hình trong .env.local." },
+      { error: "Supabase not configured" },
       { status: 503 }
     );
   }
   if (!user || !supabase) {
-    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
   const { searchParams } = new URL(request.url);
   const workspaceId = searchParams.get("workspaceId") ?? "";
   if (!uuidSchema.safeParse(workspaceId).success) {
     return NextResponse.json(
-      { error: "Thiếu hoặc sai định dạng workspaceId." },
+      { error: "Invalid workspaceId" },
       { status: 400 }
     );
   }
@@ -45,19 +45,19 @@ export async function POST(request: Request) {
   const { user, supabase, configured } = await getAuthenticatedUser();
   if (!configured) {
     return NextResponse.json(
-      { error: "Supabase chưa được cấu hình trong .env.local." },
+      { error: "Supabase not configured" },
       { status: 503 }
     );
   }
   if (!user || !supabase) {
-    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
   const body = await request.json().catch(() => null);
   const parsed = taskCreateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ." },
+      { error: parsed.error.issues[0]?.message ?? "Invalid request" },
       { status: 400 }
     );
   }
@@ -88,19 +88,19 @@ export async function PATCH(request: Request) {
   const { user, supabase, configured } = await getAuthenticatedUser();
   if (!configured) {
     return NextResponse.json(
-      { error: "Supabase chưa được cấu hình trong .env.local." },
+      { error: "Supabase not configured" },
       { status: 503 }
     );
   }
   if (!user || !supabase) {
-    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
   const body = await request.json().catch(() => null);
   const parsed = taskUpdateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ." },
+      { error: parsed.error.issues[0]?.message ?? "Invalid request" },
       { status: 400 }
     );
   }
@@ -130,18 +130,18 @@ export async function DELETE(request: Request) {
   const { user, supabase, configured } = await getAuthenticatedUser();
   if (!configured) {
     return NextResponse.json(
-      { error: "Supabase chưa được cấu hình trong .env.local." },
+      { error: "Supabase not configured" },
       { status: 503 }
     );
   }
   if (!user || !supabase) {
-    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id") ?? "";
   if (!uuidSchema.safeParse(id).success) {
-    return NextResponse.json({ error: "ID công việc không hợp lệ." }, { status: 400 });
+    return NextResponse.json({ error: "Invalid task ID" }, { status: 400 });
   }
 
   const { error } = await supabase.from("tasks").delete().eq("id", id);

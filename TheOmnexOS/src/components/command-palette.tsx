@@ -34,7 +34,7 @@ export function CommandPalette({
   open,
   onOpenChange,
   actions,
-  placeholder = "Tìm nhanh lệnh, chuyển không gian hoặc thao tác AI...",
+  placeholder = "Search commands",
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -114,9 +114,9 @@ export function CommandPalette({
         showCloseButton={false}
         className="surface-float gap-0 overflow-hidden border border-white/12 bg-popover/95 p-0 backdrop-blur-xl sm:max-w-lg"
       >
-        <DialogTitle className="sr-only">Bảng lệnh nhanh TheOmnexOS</DialogTitle>
+        <DialogTitle className="sr-only">Command palette</DialogTitle>
         <DialogDescription className="sr-only">
-          Tìm kiếm và thực thi nhanh các thao tác trong TheOmnexOS bằng bàn phím.
+          Search and run TheOmnexOS actions with your keyboard
         </DialogDescription>
 
         {/* Raycast Search Input Row */}
@@ -140,7 +140,7 @@ export function CommandPalette({
         <div className="max-h-80 overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
             <div className="py-8 text-center text-xs text-muted-foreground">
-              Không tìm thấy lệnh phù hợp với &ldquo;{query}&rdquo;.
+              No commands matching &ldquo;{query}&rdquo;
             </div>
           ) : (
             <div className="flex flex-col gap-2">
@@ -196,12 +196,12 @@ export function CommandPalette({
         {/* Raycast Bottom Action Bar */}
         <div className="flex items-center justify-between border-t border-border bg-sidebar/80 px-3.5 py-2 text-[11px] text-muted-foreground">
           <div className="flex items-center gap-2">
-            <span>Di chuyển</span>
+            <span>Navigate</span>
             <Kbd>↑</Kbd>
             <Kbd>↓</Kbd>
           </div>
           <div className="flex items-center gap-1.5">
-            <span>Chọn</span>
+            <span>Select</span>
             <Kbd>
               <CornerDownLeft className="size-2.5" />
             </Kbd>

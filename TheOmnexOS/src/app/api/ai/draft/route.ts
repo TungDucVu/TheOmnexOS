@@ -9,14 +9,14 @@ export async function POST(request: Request) {
   const { user, supabase, configured } = await getAuthenticatedUser();
 
   if (configured && (!user || !supabase)) {
-    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
   const body = await request.json().catch(() => null);
   const parsed = draftRequestSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ." },
+      { error: parsed.error.issues[0]?.message ?? "Invalid request" },
       { status: 400 }
     );
   }
@@ -25,15 +25,15 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "GOOGLE_GENERATIVE_AI_API_KEY chưa được điền trong .env.local. Lấy key miễn phí tại https://aistudio.google.com/apikey để kích hoạt AI Draft.",
+          "GOOGLE_GENERATIVE_AI_API_KEY is missing in .env.local.",
       },
       { status: 503 }
     );
   }
 
-  let workspaceName = "Workspace mặc định";
-  let toneOfVoice = "Chuyên nghiệp, súc tích và đi thẳng vào giải pháp";
-  let knowledgeContext = "Chưa có tài liệu nào trong Brain Vault.";
+  let workspaceName = "Default Workspace";
+  let toneOfVoice = "Direct, concise, solution-first";
+  let knowledgeContext = "No documents in Brain Vault yet.";
 
   // Enforce tenant isolation strictly via RLS-scoped Supabase queries (never trust client context)
   if (configured && supabase) {
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
 
     if (wsResult.error || !wsResult.data) {
       return NextResponse.json(
-        { error: "Không tìm thấy không gian làm việc hoặc bạn không có quyền truy cập." },
+        { error: "Workspace not found or access denied" },
         { status: 403 }
       );
     }
@@ -71,10 +71,10 @@ export async function POST(request: Request) {
   const result = streamText({
     model: getGeminiModel(),
     system: [
-      `Bạn là trợ lý soạn thảo của TheOmnexOS đang làm việc độc lập trong không gian "${workspaceName}".`,
-      `Giọng văn bắt buộc: ${toneOfVoice}.`,
-      "Chỉ sử dụng tri thức được cung cấp dưới đây để soạn phản hồi/báo cáo bằng tiếng Việt rõ ràng, tự nhiên, không sáo rỗng.",
-      `---\nBRAIN VAULT CỦA KHÔNG GIAN NÀY:\n${knowledgeContext}\n---`,
+      `You are the drafting assistant for TheOmnexOS, strictly scoped to workspace "${workspaceName}".`,
+      `Required tone of voice: ${toneOfVoice}.`,
+      "Use only the Brain Vault context below to write a clear, concise English response with no filler.",
+      `---\nWORKSPACE BRAIN VAULT:\n${knowledgeContext}\n---`,
     ].join("\n"),
     prompt: parsed.data.instruction,
   });

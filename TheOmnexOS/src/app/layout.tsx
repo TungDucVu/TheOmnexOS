@@ -5,13 +5,13 @@ import "./globals.css";
 
 const inter = Inter({
   variable: "--font-inter",
-  subsets: ["latin", "vietnamese"],
+  subsets: ["latin"],
   weight: ["400", "500", "600"],
 });
 
 const jetBrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
-  subsets: ["latin", "vietnamese"],
+  subsets: ["latin"],
   weight: ["400", "500"],
 });
 
@@ -21,19 +21,19 @@ const SITE_URL =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "TheOmnexOS — Company Brain & Proactive AI OS",
+    default: "TheOmnexOS — One proactive brain. Zero missed work.",
     template: "%s | TheOmnexOS",
   },
   description:
-    "Hệ điều hành AI chủ động chuẩn Precision Dark với Multi-Workspace Isolation, Brain Vault và Ghost Task Detector.",
+    "Turn scattered docs and emails into private workspaces—catch forgotten promises and draft replies in your voice, solo or as a team.",
   openGraph: {
     type: "website",
-    locale: "vi_VN",
+    locale: "en_US",
     url: SITE_URL,
     siteName: "TheOmnexOS",
-    title: "TheOmnexOS — Company Brain & Proactive AI OS",
+    title: "TheOmnexOS — One proactive brain. Zero missed work.",
     description:
-      "Tách biệt hoàn toàn dữ liệu theo từng không gian làm việc, phát hiện việc bỏ quên bằng AI và soạn phản hồi theo đúng giọng văn Brain Vault.",
+      "Turn scattered docs and emails into private workspaces—catch forgotten promises and draft replies in your voice, solo or as a team.",
     images: [
       {
         url: "/brand/companies/theomnex-labs-dark.png",
@@ -45,9 +45,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "TheOmnexOS — Company Brain & Proactive AI OS",
+    title: "TheOmnexOS — One proactive brain. Zero missed work.",
     description:
-      "Hệ điều hành AI chủ động với Multi-Workspace Isolation, Brain Vault và Ghost Task Detector.",
+      "Turn scattered docs and emails into private workspaces—catch forgotten promises and draft replies in your voice, solo or as a team.",
     images: ["/brand/companies/theomnex-labs-dark.png"],
   },
 };
@@ -59,7 +59,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="vi"
+      lang="en"
       className={`${inter.variable} ${jetBrainsMono.variable} dark h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-primary/30 selection:text-foreground">

@@ -12,7 +12,7 @@ export function getDb() {
   const databaseUrl = process.env.DATABASE_URL?.trim();
   if (!databaseUrl) {
     throw new Error(
-      "DATABASE_URL chưa được cấu hình trong .env.local. Vui lòng thêm chuỗi kết nối PostgreSQL từ Supabase."
+      "DATABASE_URL is missing in .env.local. Add your Supabase PostgreSQL connection string."
     );
   }
 

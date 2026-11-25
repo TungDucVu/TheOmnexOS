@@ -47,13 +47,13 @@ describe("Multi-Workspace Isolation Guards", () => {
 describe("Zod Validation Schemas (MVP API & Ghost Task Detector)", () => {
   it("validates structured Ghost Task Detector output", () => {
     const sample = {
-      summary: "Khách hàng cần báo giá vào chiều mai.",
+      summary: "Client requested a Team plan quote by tomorrow afternoon.",
       tasks: [
         {
-          title: "Gửi báo giá gói Team cho khách hàng",
-          dueDate: "Chiều mai",
+          title: "Send Team plan quote to client",
+          dueDate: "Tomorrow PM",
           priority: "high",
-          sourceSnippet: "Chiều mai gửi lại bảng báo giá gói Team giúp chị nhé.",
+          sourceSnippet: "Please send the Team plan quote tomorrow afternoon.",
         },
       ],
     };
@@ -74,7 +74,7 @@ describe("Zod Validation Schemas (MVP API & Ghost Task Detector)", () => {
     expect(
       taskCreateSchema.safeParse({
         workspaceId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-        title: "Gửi hợp đồng",
+        title: "Send contract",
         priority: "high",
       }).success
     ).toBe(true);

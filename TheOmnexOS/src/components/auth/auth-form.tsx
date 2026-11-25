@@ -33,12 +33,12 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
     startTransition(async () => {
       const supabase = createClient();
       if (!supabase) {
-        toast.error("Chưa cấu hình Supabase key trong .env.local.");
+        toast.error("Supabase keys missing in .env.local");
         return;
       }
 
       if (!email.trim() || password.length < 6) {
-        toast.error("Nhập email hợp lệ và mật khẩu tối thiểu 6 ký tự.");
+        toast.error("Enter a valid email and 6+ character password");
         return;
       }
 
@@ -51,7 +51,7 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
           toast.error(error.message);
           return;
         }
-        toast.success("Đăng nhập thành công.");
+        toast.success("Signed in");
         router.push("/workspace");
         router.refresh();
       } else {
@@ -66,7 +66,7 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
           toast.error(error.message);
           return;
         }
-        toast.success("Đăng ký thành công. Kiểm tra email hoặc tiếp tục thiết lập.");
+        toast.success("Account created. Check email or continue setup.");
         router.push("/onboarding");
         router.refresh();
       }
@@ -77,7 +77,7 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
     startTransition(async () => {
       const supabase = createClient();
       if (!supabase) {
-        toast.error("Chưa cấu hình Supabase key trong .env.local.");
+        toast.error("Supabase keys missing in .env.local");
         return;
       }
 
@@ -97,10 +97,10 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
     <Card className="surface-float w-full max-w-md border-white/10 bg-card">
       <CardHeader className="gap-1.5">
         <CardTitle className="text-lg font-medium tracking-[-0.02em]">
-          Truy cập TheOmnexOS
+          Sign in to TheOmnexOS
         </CardTitle>
         <CardDescription className="text-[13px]">
-          Đăng nhập để mở các không gian làm việc được bảo vệ bởi PostgreSQL RLS.
+          Open your RLS-isolated workspaces
         </CardDescription>
       </CardHeader>
 
@@ -108,11 +108,11 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
         {!supabaseConfigured ? (
           <Alert>
             <AlertCircle />
-            <AlertTitle>Chưa phát hiện cấu hình Supabase</AlertTitle>
+            <AlertTitle>Supabase not configured</AlertTitle>
             <AlertDescription>
-              Điền <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_URL</code> và{" "}
-              <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> vào{" "}
-              <code className="font-mono text-xs">.env.local</code> để kích hoạt đăng nhập thật.
+              Add <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
+              <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
+              <code className="font-mono text-xs">.env.local</code> to enable auth.
             </AlertDescription>
           </Alert>
         ) : null}
@@ -129,22 +129,22 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
           ) : (
             <KeyRound data-icon="inline-start" />
           )}
-          Tiếp tục với Google
+          Continue with Google
         </Button>
 
         <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
           <Separator className="flex-1" />
-          <span>hoặc dùng email</span>
+          <span>or email</span>
           <Separator className="flex-1" />
         </div>
 
         <Tabs defaultValue="login" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="login" className="text-[13px]">
-              Đăng nhập
+              Sign in
             </TabsTrigger>
             <TabsTrigger value="signup" className="text-[13px]">
-              Tạo tài khoản
+              Sign up
             </TabsTrigger>
           </TabsList>
 
@@ -162,18 +162,20 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
                   <Input
                     id="login-email"
                     type="email"
-                    placeholder="ban@congty.com"
+                    autoComplete="email"
+                    placeholder="you@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="login-password">Mật khẩu</FieldLabel>
+                  <FieldLabel htmlFor="login-password">Password</FieldLabel>
                   <Input
                     id="login-password"
                     type="password"
-                    placeholder="Tối thiểu 6 ký tự"
+                    autoComplete="current-password"
+                    placeholder="Min. 6 characters"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -191,7 +193,7 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
                 ) : (
                   <Mail data-icon="inline-start" />
                 )}
-                Đăng nhập
+                Sign in
               </Button>
             </form>
           </TabsContent>
@@ -210,18 +212,20 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
                   <Input
                     id="signup-email"
                     type="email"
-                    placeholder="ban@congty.com"
+                    autoComplete="email"
+                    placeholder="you@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="signup-password">Mật khẩu</FieldLabel>
+                  <FieldLabel htmlFor="signup-password">Password</FieldLabel>
                   <Input
                     id="signup-password"
                     type="password"
-                    placeholder="Tối thiểu 6 ký tự"
+                    autoComplete="new-password"
+                    placeholder="Min. 6 characters"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -235,7 +239,7 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
                 disabled={isPending || !supabaseConfigured}
               >
                 {isPending ? <Spinner data-icon="inline-start" /> : null}
-                Tạo tài khoản mới
+                Create account
               </Button>
             </form>
           </TabsContent>
@@ -251,7 +255,7 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
               className: "w-full text-[13px]",
             })}
           >
-            Mở chế độ xem thử Workspace
+            Open workspace preview
           </Link>
         </CardFooter>
       ) : null}

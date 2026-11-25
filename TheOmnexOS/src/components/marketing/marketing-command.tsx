@@ -6,8 +6,8 @@ import {
   Compass,
   KeyRound,
   Layers,
+  ScanText,
   Search,
-  Sparkles,
   Zap,
 } from "lucide-react";
 import {
@@ -24,49 +24,73 @@ export function MarketingCommand() {
     () => [
       {
         id: "onboarding",
-        group: "Bắt đầu nhanh",
-        label: "Thiết lập không gian trong 60 giây",
+        group: "Quick start",
+        label: "60s workspace setup",
         hint: "/onboarding",
         icon: Zap,
         onSelect: () => router.push("/onboarding"),
       },
       {
         id: "workspace",
-        group: "Bắt đầu nhanh",
-        label: "Mở không gian làm việc (Workspace)",
+        group: "Quick start",
+        label: "Open workspace",
         hint: "/workspace",
         icon: Layers,
         onSelect: () => router.push("/workspace"),
       },
       {
         id: "login",
-        group: "Bắt đầu nhanh",
-        label: "Đăng nhập / Tạo tài khoản",
+        group: "Quick start",
+        label: "Sign in or sign up",
         hint: "/login",
         icon: KeyRound,
         onSelect: () => router.push("/login"),
       },
       {
-        id: "architecture",
-        group: "Khám phá trang",
-        label: "Xem 4 lớp kiến trúc lõi",
-        hint: "#architecture",
-        icon: Sparkles,
+        id: "why",
+        group: "On this page",
+        label: "Why TheOmnexOS",
+        hint: "#why",
+        icon: ScanText,
         onSelect: () => {
           document
-            .getElementById("architecture")
+            .getElementById("why")
             ?.scrollIntoView({ behavior: "smooth" });
         },
       },
       {
-        id: "solutions",
-        group: "Khám phá trang",
-        label: "Giải pháp cho Cá nhân, Agency & B2B",
-        hint: "#solutions",
+        id: "workflows",
+        group: "On this page",
+        label: "Daily workflows",
+        hint: "#workflows",
         icon: Compass,
         onSelect: () => {
           document
-            .getElementById("solutions")
+            .getElementById("workflows")
+            ?.scrollIntoView({ behavior: "smooth" });
+        },
+      },
+      {
+        id: "use-cases",
+        group: "On this page",
+        label: "Use cases",
+        hint: "#use-cases",
+        icon: Compass,
+        onSelect: () => {
+          document
+            .getElementById("use-cases")
+            ?.scrollIntoView({ behavior: "smooth" });
+        },
+      },
+      {
+        id: "privacy",
+        group: "On this page",
+        label: "Privacy & Security",
+        hint: "#privacy",
+        icon: KeyRound,
+        onSelect: () => {
+          document
+            .getElementById("privacy")
             ?.scrollIntoView({ behavior: "smooth" });
         },
       },
@@ -79,18 +103,23 @@ export function MarketingCommand() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden h-7 items-center gap-2 rounded-md border border-border bg-white/[0.03] px-2 text-xs text-muted-foreground transition-colors hover:border-white/15 hover:bg-white/[0.06] hover:text-foreground sm:inline-flex"
-        aria-label="Mở bảng lệnh nhanh"
+        className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-secondary/50 px-3 text-xs text-muted-foreground transition-colors duration-150 hover:border-white/15 hover:text-foreground sm:inline-flex"
+        aria-label="Open command palette"
       >
-        <Search className="size-3.5" />
-        <span className="pr-1">Lệnh nhanh</span>
-        <span className="flex items-center gap-0.5">
+        <Search className="size-3.5" strokeWidth={1.5} />
+        <span>Search</span>
+        <span className="flex items-center gap-1">
           <Kbd>⌘</Kbd>
           <Kbd>K</Kbd>
         </span>
       </button>
 
-      <CommandPalette open={open} onOpenChange={setOpen} actions={actions} />
+      <CommandPalette
+        open={open}
+        onOpenChange={setOpen}
+        actions={actions}
+        placeholder="Search commands"
+      />
     </>
   );
 }

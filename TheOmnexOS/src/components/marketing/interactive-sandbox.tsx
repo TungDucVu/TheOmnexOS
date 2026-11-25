@@ -1,138 +1,307 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  ArrowUp,
   BookOpen,
+  Check,
   CheckCircle2,
   Circle,
+  FileText,
   FolderLock,
+  Inbox,
   Lock,
   RotateCw,
-  Sparkles,
+  ScanText,
+  Send,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { SANDBOX_SCENARIOS } from "@/lib/sample-data";
+import {
+  PREVIEW_APP_WORKSPACES,
+  type PreviewAppWorkspace,
+  type PreviewThread,
+} from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
 
+type PreviewNav = "inbox" | "tasks" | "vault";
+type InboxFilter = "all" | "unread";
+
 export function InteractiveSandbox() {
-  const [selectedId, setSelectedId] = useState<string>(SANDBOX_SCENARIOS[0].id);
-  const [completedTitles, setCompletedTitles] = useState<string[]>([]);
+  const [workspaceId, setWorkspaceId] = useState<string>(
+    PREVIEW_APP_WORKSPACES[0].id
+  );
+  const [activeNav, setActiveNav] = useState<PreviewNav>("inbox");
+  const [inboxFilter, setInboxFilter] = useState<InboxFilter>("all");
+  const [selectedThreadId, setSelectedThreadId] = useState<string>(
+    PREVIEW_APP_WORKSPACES[0].threads[0].id
+  );
+  const [selectedDocId, setSelectedDocId] = useState<string>(
+    PREVIEW_APP_WORKSPACES[0].docs[0].id
+  );
+
+  // Interactive user state inside the live preview
+  const [acceptedTaskIds, setAcceptedTaskIds] = useState<string[]>([]);
+  const [completedTaskIds, setCompletedTaskIds] = useState<string[]>([]);
+  const [readThreadIds, setReadThreadIds] = useState<string[]>([]);
+  const [customActivity, setCustomActivity] = useState<
+    Record<string, { text: string; time: string }[]>
+  >({});
+  const [draftInput, setDraftInput] = useState<string>("");
+  const [isStreamingDraft, setIsStreamingDraft] = useState<boolean>(false);
   const [scanNonce, setScanNonce] = useState<number>(1);
+  const streamTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const scenario =
-    SANDBOX_SCENARIOS.find((item) => item.id === selectedId) ??
-    SANDBOX_SCENARIOS[0];
+  const workspace: PreviewAppWorkspace =
+    PREVIEW_APP_WORKSPACES.find((w) => w.id === workspaceId) ??
+    PREVIEW_APP_WORKSPACES[0];
 
-  function selectScenario(id: string) {
-    setSelectedId(id);
+  const visibleThreads = workspace.threads.filter((t) => {
+    if (inboxFilter === "unread") {
+      return t.unread && !readThreadIds.includes(t.id);
+    }
+    return true;
+  });
+
+  const activeThread: PreviewThread =
+    workspace.threads.find((t) => t.id === selectedThreadId) ??
+    workspace.threads[0];
+
+  const activeDoc =
+    workspace.docs.find((d) => d.id === selectedDocId) ?? workspace.docs[0];
+
+  const allWorkspaceTasks = workspace.threads.flatMap((thread) =>
+    thread.tasks.map((task) => ({
+      ...task,
+      threadCode: thread.code,
+      threadId: thread.id,
+    }))
+  );
+
+  const unreadCount = workspace.threads.filter(
+    (t) => t.unread && !readThreadIds.includes(t.id)
+  ).length;
+
+  useEffect(() => {
+    return () => {
+      if (streamTimerRef.current) clearInterval(streamTimerRef.current);
+    };
+  }, []);
+
+  function clearStream() {
+    if (streamTimerRef.current) {
+      clearInterval(streamTimerRef.current);
+      streamTimerRef.current = null;
+    }
+    setIsStreamingDraft(false);
+  }
+
+  function handleSwitchWorkspace(nextWs: PreviewAppWorkspace) {
+    clearStream();
+    setWorkspaceId(nextWs.id);
+    setSelectedThreadId(nextWs.threads[0].id);
+    setSelectedDocId(nextWs.docs[0].id);
+    setDraftInput("");
     setScanNonce((n) => n + 1);
   }
 
-  function toggleTask(title: string) {
-    setCompletedTitles((prev) =>
-      prev.includes(title)
-        ? prev.filter((item) => item !== title)
-        : [...prev, title]
+  function handleSelectThread(thread: PreviewThread) {
+    clearStream();
+    setSelectedThreadId(thread.id);
+    setActiveNav("inbox");
+    setDraftInput("");
+    if (thread.unread && !readThreadIds.includes(thread.id)) {
+      setReadThreadIds((prev) => [...prev, thread.id]);
+    }
+  }
+
+  function handleToggleAcceptTask(taskId: string, taskTitle: string) {
+    const alreadyAccepted = acceptedTaskIds.includes(taskId);
+    setAcceptedTaskIds((prev) =>
+      alreadyAccepted ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+    );
+    if (!alreadyAccepted) {
+      setCustomActivity((prev) => ({
+        ...prev,
+        [activeThread.id]: [
+          ...(prev[activeThread.id] ?? []),
+          { text: `Added task "${taskTitle}"`, time: "Just now" },
+        ],
+      }));
+    }
+  }
+
+  function handleToggleCompleteTask(taskId: string) {
+    setCompletedTaskIds((prev) =>
+      prev.includes(taskId)
+        ? prev.filter((id) => id !== taskId)
+        : [...prev, taskId]
     );
   }
 
+  function handleStreamAiDraft() {
+    clearStream();
+    const target = activeThread.aiDraft;
+    setDraftInput("");
+    setIsStreamingDraft(true);
+    let cursor = 0;
+    streamTimerRef.current = setInterval(() => {
+      cursor = Math.min(cursor + 4, target.length);
+      setDraftInput(target.slice(0, cursor));
+      if (cursor >= target.length) {
+        clearStream();
+      }
+    }, 18);
+  }
+
+  function handleSendReply() {
+    const text = draftInput.trim();
+    if (!text) return;
+    clearStream();
+    setCustomActivity((prev) => ({
+      ...prev,
+      [activeThread.id]: [
+        ...(prev[activeThread.id] ?? []),
+        { text: `You replied: "${text}"`, time: "Just now" },
+      ],
+    }));
+    setDraftInput("");
+  }
+
+  const threadActivity = [
+    ...activeThread.activity,
+    ...(customActivity[activeThread.id] ?? []),
+  ];
+
   return (
-    <div className="surface-float relative overflow-hidden rounded-xl border border-white/10 bg-card">
-      {/* Linear signature quiet specular light beam traveling along the top 1px edge */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px overflow-hidden"
-      >
-        <div className="animate-specular-beam h-full w-1/3 bg-gradient-to-r from-transparent via-primary/90 to-transparent" />
+    <div className="surface-float overflow-hidden rounded-xl border border-white/[0.09] bg-[#0d0e11]">
+      {/* Mobile-only top switcher bar (keeps 390px viewports clean and usable) */}
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-sidebar px-3 py-2.5 lg:hidden">
+        <div className="flex items-center gap-1">
+          {PREVIEW_APP_WORKSPACES.map((ws) => (
+            <Button
+              key={ws.id}
+              type="button"
+              size="xs"
+              variant={ws.id === workspace.id ? "secondary" : "ghost"}
+              onClick={() => handleSwitchWorkspace(ws)}
+            >
+              {ws.shortName}
+            </Button>
+          ))}
+        </div>
+        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+          <Lock className="size-3" strokeWidth={1.5} />
+          Private
+        </span>
       </div>
 
-      {/* Window chrome bar */}
-      <div className="flex h-11 items-center justify-between border-b border-border bg-sidebar px-4">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="size-2.5 rounded-full bg-white/15" />
-            <span className="size-2.5 rounded-full bg-white/15" />
-            <span className="size-2.5 rounded-full bg-white/15" />
-          </div>
-          <Separator orientation="vertical" className="h-4" />
-          <div className="flex items-center gap-2 text-xs">
-            <span className="font-medium text-foreground">
-              {scenario.workspaceName}
-            </span>
-            <span className="text-muted-foreground">/</span>
-            <span className="text-muted-foreground">Command Center</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            className="hidden text-[11px] text-muted-foreground hover:text-foreground sm:inline-flex"
-            onClick={() => setScanNonce((n) => n + 1)}
-          >
-            <RotateCw data-icon="inline-start" />
-            Quét lại
-          </Button>
-          <Badge
-            variant="outline"
-            className="hidden font-mono text-[11px] sm:inline-flex"
-          >
-            <Lock data-icon="inline-start" />
-            RLS Isolated
-          </Badge>
-          <div className="flex items-center gap-1 md:hidden">
-            {SANDBOX_SCENARIOS.map((item) => (
-              <Button
-                key={item.id}
-                type="button"
-                size="xs"
-                variant={item.id === scenario.id ? "secondary" : "ghost"}
-                onClick={() => selectScenario(item.id)}
-              >
-                {item.id === "agency" ? "Agency" : "Sales"}
-              </Button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Split app preview */}
-      <div className="grid grid-cols-1 md:grid-cols-12">
-        {/* Mini Workspace Sidebar */}
-        <div className="hidden flex-col justify-between border-r border-border bg-sidebar/70 p-3.5 md:col-span-4 md:flex">
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <span className="px-2 pb-1 text-[11px] font-medium text-muted-foreground">
-                Không gian tách biệt
+      {/* Linear-style 3-pane desktop app frame */}
+      <div className="grid min-h-[540px] grid-cols-1 lg:grid-cols-12">
+        {/* PANE 1: Left Navigation & Workspace Isolation Sidebar */}
+        <aside className="hidden flex-col justify-between border-r border-border bg-[#0a0b0d] p-3 lg:col-span-3 lg:flex">
+          <div className="flex flex-col gap-5">
+            {/* Active Workspace Header */}
+            <div className="flex items-center justify-between px-2 pt-0.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="size-2 shrink-0 rounded-full bg-primary" />
+                <span className="truncate text-[13px] font-medium text-foreground">
+                  {workspace.name}
+                </span>
+              </div>
+              <span className="font-mono text-[11px] text-muted-foreground">
+                Private
               </span>
-              {SANDBOX_SCENARIOS.map((item) => {
-                const active = item.id === scenario.id;
+            </div>
+
+            {/* Primary Views */}
+            <nav className="flex flex-col gap-0.5" aria-label="Preview views">
+              <button
+                type="button"
+                onClick={() => setActiveNav("inbox")}
+                className={cn(
+                  "flex h-8 items-center justify-between rounded-md px-2 text-[13px] transition-colors duration-150",
+                  activeNav === "inbox"
+                    ? "bg-white/[0.07] font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
+                )}
+              >
+                <span className="flex items-center gap-2">
+                  <Inbox className="size-4 shrink-0" strokeWidth={1.5} />
+                  <span>Inbox</span>
+                </span>
+                {unreadCount > 0 ? (
+                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {unreadCount}
+                  </span>
+                ) : null}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveNav("tasks")}
+                className={cn(
+                  "flex h-8 items-center justify-between rounded-md px-2 text-[13px] transition-colors duration-150",
+                  activeNav === "tasks"
+                    ? "bg-white/[0.07] font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
+                )}
+              >
+                <span className="flex items-center gap-2">
+                  <ScanText className="size-4 shrink-0" strokeWidth={1.5} />
+                  <span>Ghost Tasks</span>
+                </span>
+                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  {allWorkspaceTasks.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveNav("vault")}
+                className={cn(
+                  "flex h-8 items-center justify-between rounded-md px-2 text-[13px] transition-colors duration-150",
+                  activeNav === "vault"
+                    ? "bg-white/[0.07] font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
+                )}
+              >
+                <span className="flex items-center gap-2">
+                  <BookOpen className="size-4 shrink-0" strokeWidth={1.5} />
+                  <span>Brain Vault</span>
+                </span>
+                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  {workspace.docs.length}
+                </span>
+              </button>
+            </nav>
+
+            {/* Isolated Workspaces Switcher */}
+            <div className="flex flex-col gap-1">
+              <span className="px-2 pb-1 text-xs text-muted-foreground">
+                Workspaces
+              </span>
+              {PREVIEW_APP_WORKSPACES.map((ws) => {
+                const isActive = ws.id === workspace.id;
                 return (
                   <button
-                    key={item.id}
+                    key={ws.id}
                     type="button"
-                    onClick={() => selectScenario(item.id)}
+                    onClick={() => handleSwitchWorkspace(ws)}
                     className={cn(
-                      "flex items-center justify-between rounded-md px-2.5 py-2 text-left text-[13px] transition-colors",
-                      active
-                        ? "bg-white/[0.07] font-medium text-foreground shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]"
-                        : "text-muted-foreground hover:bg-white/[0.03] hover:text-foreground"
+                      "flex h-8 items-center justify-between rounded-md px-2 text-left text-[13px] transition-colors duration-150",
+                      isActive
+                        ? "bg-white/[0.07] font-medium text-foreground"
+                        : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
                     )}
                   >
-                    <span className="flex items-center gap-2 truncate">
+                    <span className="flex min-w-0 items-center gap-2">
                       <FolderLock
-                        className={cn(
-                          "size-3.5 shrink-0",
-                          active ? "text-primary" : "text-muted-foreground"
-                        )}
+                        className="size-4 shrink-0 text-muted-foreground"
+                        strokeWidth={1.5}
                       />
-                      <span className="truncate">{item.workspaceName}</span>
+                      <span className="truncate">{ws.name}</span>
                     </span>
-                    {active ? (
+                    {isActive ? (
                       <span className="size-1.5 shrink-0 rounded-full bg-primary" />
                     ) : null}
                   </button>
@@ -140,112 +309,423 @@ export function InteractiveSandbox() {
               })}
             </div>
 
-            <Separator />
-
-            <div className="flex flex-col gap-1.5 px-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                <BookOpen className="size-3.5 text-primary" />
-                Giọng văn Brain Vault
+            {/* Active Workspace Brain Vault Shortcuts */}
+            <div className="flex flex-col gap-1">
+              <span className="px-2 pb-1 text-xs text-muted-foreground">
+                Vault docs
               </span>
-              <p className="leading-relaxed text-muted-foreground">
-                {scenario.tone}
-              </p>
+              {workspace.docs.map((doc) => (
+                <button
+                  key={doc.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedDocId(doc.id);
+                    setActiveNav("vault");
+                  }}
+                  className={cn(
+                    "flex h-8 items-center gap-2 rounded-md px-2 text-left text-xs transition-colors duration-150",
+                    activeNav === "vault" && activeDoc.id === doc.id
+                      ? "bg-white/[0.07] font-medium text-foreground"
+                      : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
+                  )}
+                >
+                  <FileText className="size-3.5 shrink-0" strokeWidth={1.5} />
+                  <span className="truncate font-mono">{doc.name}</span>
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="mt-6 rounded-md border border-border bg-background/60 p-2.5 font-mono text-[11px] text-muted-foreground">
-            Dữ liệu chỉ truy vấn trong phạm vi workspace hiện tại.
+          {/* Bottom Privacy Status */}
+          <div className="flex items-center justify-between border-t border-border pt-3 px-2 font-mono text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="size-3 text-[#4cc38a]" strokeWidth={1.5} />
+              Private workspace
+            </span>
+            <span>Isolated</span>
           </div>
-        </div>
+        </aside>
 
-        {/* Live Command Center Preview */}
-        <div className="flex flex-col gap-4 bg-background/40 p-5 md:col-span-8">
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-medium text-foreground">
-                Nội dung đầu vào ({scenario.label})
-              </span>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                Input · Email / Ghi chú
-              </span>
-            </div>
+        {/* PANE 2: Middle Feed (Inbox / Ghost Tasks / Brain Vault list) */}
+        <div className="flex flex-col border-b border-border bg-[#0e0f12] lg:col-span-4 lg:border-r lg:border-b-0">
+          {/* Feed Header + Filters */}
+          <div className="flex h-12 items-center justify-between border-b border-border px-4">
+            <span className="text-[13px] font-medium text-foreground">
+              {activeNav === "inbox"
+                ? "Inbox"
+                : activeNav === "tasks"
+                  ? "Ghost Tasks"
+                  : "Brain Vault"}
+            </span>
 
-            {/* Scanned text box with laser hairline sweep on scenario change */}
-            <div className="surface-rim relative overflow-hidden rounded-lg border border-border bg-secondary/45 p-3.5 text-[13px] leading-relaxed text-muted-foreground">
-              <div
-                key={`scan-${scanNonce}`}
-                aria-hidden="true"
-                className="animate-scan-sweep pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-transparent via-primary/20 to-transparent"
-              />
-              {scenario.rawInput}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
-                <Sparkles className="size-3.5 text-primary" />
-                Ghost Task Detector — Bóc tách tức thì
-              </span>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                {scenario.extractedTasks.length} đầu việc được phát hiện
-              </span>
-            </div>
-
-            <p className="text-[13px] leading-relaxed text-muted-foreground">
-              {scenario.summary}
-            </p>
-
-            <div className="overflow-hidden rounded-lg border border-border bg-card">
-              {scenario.extractedTasks.map((task, idx) => {
-                const isDone = completedTitles.includes(task.title);
-                return (
+            {activeNav === "inbox" ? (
+              <div className="flex items-center gap-1">
+                {(["all", "unread"] as const).map((filter) => (
                   <button
-                    key={`${scanNonce}-${task.title}`}
+                    key={filter}
                     type="button"
-                    style={{ animationDelay: `${idx * 65}ms` }}
-                    onClick={() => toggleTask(task.title)}
+                    onClick={() => setInboxFilter(filter)}
                     className={cn(
-                      "animate-row-enter flex w-full items-start justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-white/[0.03]",
-                      idx > 0 && "border-t border-border"
+                      "rounded-md px-2 py-1 text-xs capitalize transition-colors duration-150",
+                      inboxFilter === filter
+                        ? "bg-white/[0.08] font-medium text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <div className="flex items-start gap-2.5">
-                      {isDone ? (
-                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
-                      ) : (
-                        <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                    {filter}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                {activeNav === "tasks"
+                  ? `${allWorkspaceTasks.length} items`
+                  : `${workspace.docs.length} docs`}
+              </span>
+            )}
+          </div>
+
+          {/* Feed Rows */}
+          <div className="flex flex-1 flex-col divide-y divide-border/70">
+            {activeNav === "inbox" &&
+              (visibleThreads.length === 0 ? (
+                <div className="p-6 text-center text-xs text-muted-foreground">
+                  All threads read
+                </div>
+              ) : (
+                visibleThreads.map((thread) => {
+                  const isSelected = thread.id === activeThread.id;
+                  const isUnread =
+                    thread.unread && !readThreadIds.includes(thread.id);
+                  return (
+                    <button
+                      key={thread.id}
+                      type="button"
+                      onClick={() => handleSelectThread(thread)}
+                      className={cn(
+                        "flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-150",
+                        isSelected
+                          ? "bg-white/[0.06]"
+                          : "hover:bg-white/[0.03]"
                       )}
-                      <div className="flex flex-col gap-0.5">
+                    >
+                      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-white/10 bg-secondary font-mono text-[11px] font-medium text-foreground">
+                        {thread.initials}
+                      </span>
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-[13px] font-medium text-foreground">
+                            {thread.title}
+                          </span>
+                          <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+                            {thread.time}
+                          </span>
+                        </div>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {thread.sender}: {thread.body}
+                        </p>
+                      </div>
+                      {isUnread ? (
+                        <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
+                      ) : null}
+                    </button>
+                  );
+                })
+              ))}
+
+            {activeNav === "tasks" &&
+              allWorkspaceTasks.map((task) => {
+                const isDone = completedTaskIds.includes(task.id);
+                return (
+                  <button
+                    key={task.id}
+                    type="button"
+                    onClick={() => handleToggleCompleteTask(task.id)}
+                    className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-white/[0.03]"
+                  >
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      {isDone ? (
+                        <CheckCircle2
+                          className="mt-0.5 size-4 shrink-0 text-primary"
+                          strokeWidth={1.5}
+                        />
+                      ) : (
+                        <Circle
+                          className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                          strokeWidth={1.5}
+                        />
+                      )}
+                      <div className="flex min-w-0 flex-col gap-0.5">
                         <span
                           className={cn(
-                            "text-[13px] font-medium",
+                            "truncate text-[13px]",
                             isDone
                               ? "text-muted-foreground line-through"
-                              : "text-foreground"
+                              : "font-medium text-foreground"
                           )}
                         >
                           {task.title}
                         </span>
-                        <span className="font-mono text-[11px] text-muted-foreground">
-                          Hạn: {task.dueDate}
+                        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                          {task.threadCode} · {task.due}
                         </span>
                       </div>
                     </div>
-
-                    <Badge
-                      variant={
-                        task.priority === "high" ? "default" : "secondary"
-                      }
-                      className="shrink-0 text-[11px]"
+                    <span
+                      className={cn(
+                        "shrink-0 font-mono text-[11px] capitalize",
+                        task.priority === "high"
+                          ? "text-primary"
+                          : "text-muted-foreground"
+                      )}
                     >
-                      {task.priority === "high" ? "Cao" : "Trung bình"}
-                    </Badge>
+                      {task.priority}
+                    </span>
                   </button>
                 );
               })}
-            </div>
+
+            {activeNav === "vault" &&
+              workspace.docs.map((doc) => {
+                const isSelected = doc.id === activeDoc.id;
+                return (
+                  <button
+                    key={doc.id}
+                    type="button"
+                    onClick={() => setSelectedDocId(doc.id)}
+                    className={cn(
+                      "flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors duration-150",
+                      isSelected ? "bg-white/[0.06]" : "hover:bg-white/[0.03]"
+                    )}
+                  >
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="truncate font-mono text-xs font-medium text-foreground">
+                        {doc.name}
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {doc.summary}
+                      </span>
+                    </div>
+                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                      {doc.updated}
+                    </span>
+                  </button>
+                );
+              })}
           </div>
+        </div>
+
+        {/* PANE 3: Right Inspector + Ghost Task Intelligence + Live Draft Composer */}
+        <div className="flex flex-col justify-between bg-[#111216] lg:col-span-5">
+          {activeNav === "vault" ? (
+            <div className="flex flex-1 flex-col">
+              <div className="flex h-12 items-center justify-between border-b border-border px-5">
+                <span className="truncate font-mono text-xs text-foreground">
+                  {activeDoc.name}
+                </span>
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  Private · workspace only
+                </span>
+              </div>
+              <div className="flex flex-col gap-4 p-5">
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-base font-medium text-foreground">
+                    {activeDoc.name}
+                  </h3>
+                  <span className="text-xs text-muted-foreground">
+                    Voice: {workspace.tone} · Updated {activeDoc.updated}
+                  </span>
+                </div>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {activeDoc.content}
+                </p>
+                <div className="rounded-lg border border-border bg-white/[0.02] p-3.5 font-mono text-xs text-muted-foreground">
+                  Only AI drafts inside{" "}
+                  <span className="text-foreground">{workspace.name}</span> can
+                  read this document.
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Top Thread Breadcrumb */}
+              <div className="flex h-12 items-center justify-between gap-2 border-b border-border px-5">
+                <div className="flex min-w-0 items-center gap-2 text-xs">
+                  <span className="font-mono text-muted-foreground">
+                    {activeThread.code}
+                  </span>
+                  <span className="truncate font-medium text-foreground">
+                    {activeThread.title}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setScanNonce((n) => n + 1)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors duration-150 hover:bg-white/[0.05] hover:text-foreground"
+                >
+                  <RotateCw className="size-3" strokeWidth={1.5} />
+                  Re-scan
+                </button>
+              </div>
+
+              {/* Detail Content */}
+              <div className="flex flex-1 flex-col gap-5 p-5">
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-base font-medium tracking-[-0.01em] text-foreground">
+                    {activeThread.title}
+                  </h3>
+                  <p className="text-[13px] leading-relaxed text-muted-foreground">
+                    {activeThread.body}
+                  </p>
+                </div>
+
+                {/* Signature Moment: Ghost Task Detector Card (Linear Triage Intelligence style) */}
+                <div
+                  key={`${scanNonce}-${activeThread.id}`}
+                  className="animate-row-enter flex flex-col gap-3 rounded-lg border border-white/[0.08] bg-white/[0.02] p-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
+                      <ScanText
+                        className="size-3.5 text-primary"
+                        strokeWidth={1.5}
+                      />
+                      Ghost Task Detector
+                    </span>
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      Click to accept
+                    </span>
+                  </div>
+
+                  {/* Detected Tasks Row */}
+                  <div className="grid grid-cols-12 items-start gap-2 text-xs">
+                    <span className="col-span-3 pt-1 text-muted-foreground">
+                      Detected
+                    </span>
+                    <div className="col-span-9 flex flex-wrap gap-1.5">
+                      {activeThread.tasks.map((task) => {
+                        const accepted = acceptedTaskIds.includes(task.id);
+                        return (
+                          <button
+                            key={task.id}
+                            type="button"
+                            onClick={() =>
+                              handleToggleAcceptTask(task.id, task.title)
+                            }
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-left text-xs transition-colors duration-150",
+                              accepted
+                                ? "border-primary/50 bg-primary/15 text-foreground"
+                                : "border-border bg-secondary/70 text-foreground hover:border-white/20"
+                            )}
+                          >
+                            {accepted ? (
+                              <Check
+                                className="size-3 shrink-0 text-primary"
+                                strokeWidth={2}
+                              />
+                            ) : (
+                              <span
+                                className={cn(
+                                  "size-1.5 shrink-0 rounded-full",
+                                  task.priority === "high"
+                                    ? "bg-primary"
+                                    : "bg-muted-foreground"
+                                )}
+                              />
+                            )}
+                            <span>{task.title}</span>
+                            <span className="shrink-0 whitespace-nowrap font-mono text-[10px] tabular-nums text-muted-foreground">
+                              {task.due}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Brain Vault Match Row */}
+                  <div className="grid grid-cols-12 items-center gap-2 text-xs">
+                    <span className="col-span-3 text-muted-foreground">
+                      Vault match
+                    </span>
+                    <div className="col-span-9 flex min-w-0 items-center gap-2">
+                      <span className="shrink-0 font-mono text-[11px] text-foreground">
+                        {activeThread.vaultDoc}
+                      </span>
+                      <span className="truncate text-[11px] text-muted-foreground">
+                        {activeThread.vaultExcerpt}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Activity Timeline */}
+                <div className="flex flex-col gap-2">
+                  <span className="text-xs font-medium text-foreground">
+                    Activity
+                  </span>
+                  <div className="flex flex-col gap-1.5">
+                    {threadActivity.map((entry, idx) => (
+                      <div
+                        key={`${entry.text}-${idx}`}
+                        className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground"
+                      >
+                        <span className="truncate">· {entry.text}</span>
+                        <span className="shrink-0 font-mono text-[11px] tabular-nums">
+                          {entry.time}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom Interactive AI Draft & Reply Composer */}
+              <div className="border-t border-border p-4">
+                <div className="flex flex-col gap-2 rounded-lg border border-border bg-[#0d0e11] p-2.5 focus-within:border-white/20">
+                  <textarea
+                    id="preview-draft-reply"
+                    name="preview-draft-reply"
+                    aria-label="Draft reply"
+                    rows={2}
+                    value={draftInput}
+                    onChange={(e) => setDraftInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSendReply();
+                      }
+                    }}
+                    placeholder={`Draft reply in ${workspace.tone.toLowerCase()} voice...`}
+                    className="w-full resize-none bg-transparent text-xs leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="secondary"
+                      disabled={isStreamingDraft}
+                      onClick={handleStreamAiDraft}
+                    >
+                      <Send data-icon="inline-start" strokeWidth={1.5} />
+                      {isStreamingDraft ? "Drafting..." : "AI Draft"}
+                    </Button>
+
+                    <button
+                      type="button"
+                      onClick={handleSendReply}
+                      disabled={!draftInput.trim()}
+                      aria-label="Send reply"
+                      className="flex size-6 items-center justify-center rounded-md bg-secondary text-foreground transition-colors duration-150 hover:bg-white/15 disabled:opacity-40"
+                    >
+                      <ArrowUp className="size-3.5" strokeWidth={1.75} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

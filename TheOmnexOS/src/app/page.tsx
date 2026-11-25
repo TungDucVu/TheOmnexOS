@@ -1,180 +1,141 @@
 import Link from "next/link";
-import {
-  Brain,
-  FolderLock,
-  Layers,
-  ShieldCheck,
-  Sparkles,
-  Zap,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { InteractiveSandbox } from "@/components/marketing/interactive-sandbox";
+import {
+  AiCommandBento,
+  BeforeAfterChapter,
+  PrivacyTrustSection,
+  RoleUseCasesExplorer,
+} from "@/components/marketing/marketing-chapters";
 import { MarketingCommand } from "@/components/marketing/marketing-command";
 import {
-  BrainVaultVisual,
-  GhostTaskVisual,
-  InfraVisual,
-  IsolationVisual,
-  SpotlightCell,
-} from "@/components/marketing/pillar-visuals";
+  FigGhostTaskWireframe,
+  FigIsolationWireframe,
+  FigSelfHostWireframe,
+} from "@/components/marketing/philosophy-figures";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const PILLARS = [
+const PHILOSOPHY_PILLARS = [
   {
-    id: "isolation",
-    icon: FolderLock,
-    title: "Multi-Workspace Isolation",
+    fig: "FIG 0.1",
+    title: "Private per workspace",
     detail:
-      "Mỗi dự án hoặc khách hàng vận hành trong một không gian tách biệt tuyệt đối, khóa cứng ở tầng PostgreSQL Row Level Security để loại bỏ hoàn toàn nguy cơ rò rỉ dữ liệu chéo.",
-    Visual: IsolationVisual,
+      "Every client or team stays in its own sealed space—zero mixed context, zero accidental leaks.",
+    Figure: FigIsolationWireframe,
   },
   {
-    id: "ghost",
-    icon: Sparkles,
-    title: "Ghost Task Detector",
+    fig: "FIG 0.2",
+    title: "Catches what slips",
     detail:
-      "Đọc email, tin nhắn và ghi chú cuộc họp để tự động trích xuất lời hứa, yêu cầu phát sinh và hạn chót thành đầu việc rõ ràng trước khi bị trôi mất.",
-    Visual: GhostTaskVisual,
+      "Turns messy emails and call notes into clear next steps before a deadline gets missed.",
+    Figure: FigGhostTaskWireframe,
   },
   {
-    id: "vault",
-    icon: Brain,
-    title: "Brain Vault theo ngữ cảnh",
+    fig: "FIG 0.3",
+    title: "Yours to own",
     detail:
-      "Tập trung tài liệu, bảng giá và giọng văn riêng cho từng không gian. Khi cần soạn phản hồi, trợ lý AI chỉ đọc đúng tri thức của không gian đang mở.",
-    Visual: BrainVaultVisual,
-  },
-  {
-    id: "infra",
-    icon: ShieldCheck,
-    title: "Core Shield & Tự chủ hạ tầng",
-    detail:
-      "Xác thực JWT ở server, bảo vệ dữ liệu chuẩn doanh nghiệp và sẵn sàng đóng gói Docker để chuyển lên VPS riêng hoặc hạ tầng Cloud độc lập bất cứ lúc nào.",
-    Visual: InfraVisual,
-  },
-] as const;
-
-const AUDIENCES = [
-  {
-    role: "Freelancer & Solopreneur",
-    summary: "Tách biệt 4–5 khách hàng trên cùng một giao diện",
-    detail:
-      "Chuyển không gian trong một cú nhấp chuột, giữ nguyên giọng văn và lịch sử dự án của từng khách hàng mà không phải lặp lại ngữ cảnh cho AI.",
-  },
-  {
-    role: "Agency sáng tạo & công nghệ",
-    summary: "Bắt gọn mọi yêu cầu phát sinh từ email & cuộc họp",
-    detail:
-      "Gom brief chiến dịch vào Brain Vault, nhặt nhanh đầu việc từ phản hồi khách hàng và soạn báo cáo định kỳ đúng cấu trúc chuẩn của nhóm.",
-  },
-  {
-    role: "B2B Sales & Vận hành",
-    summary: "Không bỏ sót lời hứa gửi báo giá và tài liệu kỹ thuật",
-    detail:
-      "Chuyển ghi chú cuộc gọi demo thành danh sách hành động ưu tiên và đồng bộ tri thức nội bộ thành bộ não trả lời tức thì cho toàn đội ngũ.",
+      "Never trains public AI models. Start in 60 seconds, or move to your own cloud anytime.",
+    Figure: FigSelfHostWireframe,
   },
 ] as const;
 
 export default function HomePage() {
   return (
     <div className="flex min-h-full flex-col bg-background text-foreground">
-      {/* Translucent Precision Dark Navbar + Raycast ⌘K trigger */}
+      {/* 1. Sticky Glass Navbar */}
       <header className="glass-chrome sticky top-0 z-40 border-b border-border">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-6">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
           <Link href="/" className="focus-visible:outline-none">
             <BrandLogo />
           </Link>
 
-          <nav className="hidden items-center gap-7 text-[13px] text-muted-foreground md:flex">
+          <nav className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
             <a
-              href="#architecture"
-              className="transition-colors hover:text-foreground"
+              href="#why"
+              className="transition-colors duration-150 hover:text-foreground"
             >
-              Kiến trúc lõi
+              Why Omnex
             </a>
             <a
-              href="#solutions"
-              className="transition-colors hover:text-foreground"
+              href="#workflows"
+              className="transition-colors duration-150 hover:text-foreground"
             >
-              Ứng dụng
+              Workflows
             </a>
             <a
-              href="#pricing"
-              className="transition-colors hover:text-foreground"
+              href="#use-cases"
+              className="transition-colors duration-150 hover:text-foreground"
             >
-              Bắt đầu
+              Use cases
+            </a>
+            <a
+              href="#privacy"
+              className="transition-colors duration-150 hover:text-foreground"
+            >
+              Privacy
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
             <MarketingCommand />
             <Link
               href="/login"
-              className={buttonVariants({
-                variant: "ghost",
-                size: "sm",
-                className:
-                  "text-[13px] text-muted-foreground hover:text-foreground",
-              })}
+              className="text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground"
             >
-              Đăng nhập
+              Log in
             </Link>
             <Link
               href="/onboarding"
               className={cn(
                 buttonVariants({ size: "sm" }),
-                "cta-bone text-[13px] font-medium"
+                "cta-bone h-9 px-4 text-sm font-medium"
               )}
             >
-              Bắt đầu miễn phí
+              Get started
             </Link>
           </div>
         </div>
       </header>
 
       <main className="flex-1">
-        {/* Hero with Linear coordinate grid + horizon glow + Product-as-Hero window */}
-        <section className="hero-horizon relative overflow-hidden border-b border-border">
-          <div
-            aria-hidden="true"
-            className="hero-grid pointer-events-none absolute inset-0"
-          />
-          <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 pt-16 pb-20 lg:pt-24 lg:pb-24">
-            <div className="flex max-w-3xl flex-col gap-5">
-              <h1 className="text-4xl font-medium tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[56px] lg:leading-[1.06]">
-                Hệ điều hành AI chủ động cho từng không gian làm việc độc lập.
+        {/* 2. Hero + Live 3-Pane Interactive Window */}
+        <section className="border-b border-border">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 pt-14 pb-20 lg:pt-20 lg:pb-24">
+            <div className="flex flex-col gap-6">
+              <h1 className="max-w-3xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[56px] lg:leading-[1.06]">
+                One proactive brain. Zero missed work.
               </h1>
 
-              <p className="max-w-2xl text-[15px] leading-[1.6] text-muted-foreground sm:text-[17px]">
-                TheOmnexOS hợp nhất tri thức nội bộ, ghi chú họp và giọng văn
-                của từng khách hàng vào các không gian cô lập hoàn toàn — tự
-                động phát hiện việc bị bỏ quên và soạn phản hồi chuẩn xác ngay
-                trong 60 giây cài đặt.
-              </p>
+              <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+                <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+                  Turn scattered docs and emails into private workspaces—catch
+                  forgotten promises and draft replies in your voice, solo or as
+                  a team.
+                </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link
-                  href="/onboarding"
-                  className={cn(
-                    buttonVariants({ size: "lg" }),
-                    "cta-bone h-10 px-4 text-[13px] font-medium"
-                  )}
-                >
-                  <Zap data-icon="inline-start" />
-                  Thiết lập nhanh trong 60 giây
-                </Link>
-                <Link
-                  href="/workspace"
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "lg",
-                    className: "h-10 px-4 text-[13px] font-medium",
-                  })}
-                >
-                  <Layers data-icon="inline-start" />
-                  Mở không gian làm việc
-                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/onboarding"
+                    className={cn(
+                      buttonVariants({ size: "lg" }),
+                      "cta-bone h-10 px-5 text-sm font-medium"
+                    )}
+                  >
+                    60s setup
+                  </Link>
+                  <Link
+                    href="/workspace"
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "lg",
+                      className: "h-10 px-5 text-sm font-medium",
+                    })}
+                  >
+                    Open workspace
+                  </Link>
+                </div>
               </div>
             </div>
 
@@ -182,133 +143,248 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Architectural Hairline 2x2 Bento Grid with Raycast Spotlight & Linear SVG Visuals */}
-        <section id="architecture" className="border-b border-border">
+        {/* 3. Core Value Wireframes (FIG 0.1 - FIG 0.3) */}
+        <section id="philosophy" className="border-b border-border">
           <div className="mx-auto w-full max-w-6xl px-6 py-20">
-            <div className="flex max-w-2xl flex-col gap-3 pb-12">
-              <h2 className="text-2xl font-medium tracking-[-0.025em] text-foreground sm:text-3xl">
-                Thiết kế cho tốc độ vận hành và sự tập trung dài hạn
+            <div className="grid grid-cols-1 gap-4 pb-12 lg:grid-cols-12 lg:items-end">
+              <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl lg:col-span-6">
+                Work calmer across every project
               </h2>
-              <p className="text-[15px] leading-[1.6] text-muted-foreground">
-                Giảm tối đa nhiễu thị giác, tách biệt dữ liệu ở tầng cơ sở dữ
-                liệu và biến mọi ghi chú rời rạc thành hành động có thể kiểm
-                soát.
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base lg:col-span-6">
+                Every workspace holds its own docs, tasks, and writing style—so
+                nothing slips and nothing leaks.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 border-t border-l border-border md:grid-cols-2">
-              {PILLARS.map((pillar) => {
-                const Icon = pillar.icon;
-                const Visual = pillar.Visual;
+            <div className="grid grid-cols-1 border-t border-l border-border md:grid-cols-3">
+              {PHILOSOPHY_PILLARS.map((item) => {
+                const Figure = item.Figure;
                 return (
-                  <SpotlightCell
-                    key={pillar.id}
-                    className="border-r border-b border-border p-7"
+                  <div
+                    key={item.fig}
+                    className="flex flex-col justify-between gap-6 border-r border-b border-border bg-card/30 p-7"
                   >
-                    <div className="flex flex-col gap-2.5">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex size-7 items-center justify-center rounded-md border border-border bg-secondary text-primary">
-                          <Icon className="size-4" />
-                        </span>
-                        <h3 className="text-[15px] font-medium text-foreground">
-                          {pillar.title}
-                        </h3>
-                      </div>
-                      <p className="max-w-prose text-[14px] leading-[1.6] text-muted-foreground">
-                        {pillar.detail}
+                    <div className="flex flex-col gap-3">
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        {item.fig}
+                      </span>
+                      <Figure />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <h3 className="text-base font-medium text-foreground">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {item.detail}
                       </p>
                     </div>
-                    <div className="mt-auto pt-1">
-                      <Visual />
-                    </div>
-                  </SpotlightCell>
+                  </div>
                 );
               })}
             </div>
           </div>
         </section>
 
-        {/* Audience Matrix — Clean Linear Hairline Rows */}
-        <section id="solutions" className="border-b border-border">
-          <div className="mx-auto w-full max-w-6xl px-6 py-20">
-            <div className="flex max-w-xl flex-col gap-2 pb-10">
-              <h2 className="text-2xl font-medium tracking-[-0.025em] text-foreground sm:text-3xl">
-                Một hệ thống thống nhất từ cá nhân đến doanh nghiệp
-              </h2>
-              <p className="text-[15px] leading-[1.6] text-muted-foreground">
-                Bắt đầu gọn nhẹ trong một phút cho công việc độc lập, mở rộng
-                sang đội ngũ mà không cần thay đổi cấu trúc dữ liệu.
-              </p>
+        {/* 4. Before vs. After — Stop re-explaining your work to AI */}
+        <section id="why" className="border-b border-border">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-20">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+              <div className="flex flex-col gap-2 lg:col-span-6">
+                <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
+                  Stop re-explaining your work to AI
+                </h2>
+              </div>
+              <div className="flex flex-col gap-3 lg:col-span-6">
+                <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  Generic AI chats forget your clients and bury action items.
+                  TheOmnexOS keeps every project organized and proactive from
+                  day one.
+                </p>
+                <Link
+                  href="/onboarding"
+                  className="inline-flex w-fit items-center gap-1 text-sm font-medium text-foreground transition-colors duration-150 hover:text-primary"
+                >
+                  Create your first workspace
+                  <ArrowUpRight className="size-4" strokeWidth={1.5} />
+                </Link>
+              </div>
             </div>
 
-            <div className="flex flex-col border-t border-border">
-              {AUDIENCES.map((item) => (
-                <div
-                  key={item.role}
-                  className="grid grid-cols-1 gap-3 border-b border-border py-7 md:grid-cols-12 md:gap-8"
-                >
-                  <div className="md:col-span-4">
-                    <h3 className="text-[15px] font-medium text-foreground">
-                      {item.role}
-                    </h3>
-                  </div>
-                  <div className="flex flex-col gap-1.5 md:col-span-8">
-                    <p className="text-[15px] font-medium text-foreground">
-                      {item.summary}
-                    </p>
-                    <p className="max-w-2xl text-[14px] leading-[1.6] text-muted-foreground">
-                      {item.detail}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <BeforeAfterChapter />
           </div>
         </section>
 
-        {/* Quiet Closing CTA */}
-        <section id="pricing" className="mx-auto w-full max-w-6xl px-6 py-20">
-          <div className="surface-rim flex flex-col items-start justify-between gap-6 rounded-xl border border-border bg-card p-8 md:flex-row md:items-center md:p-10">
-            <div className="flex flex-col gap-2">
-              <h2 className="text-2xl font-medium tracking-[-0.025em] text-foreground">
-                Xây dựng bộ não công việc đầu tiên trong 60 giây
+        {/* 5. Daily Workflows — 1-over-2 Bento */}
+        <section id="workflows" className="border-b border-border">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-20">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+              <div className="flex flex-col gap-2 lg:col-span-6">
+                <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
+                  How your workday runs on TheOmnexOS
+                </h2>
+              </div>
+              <div className="flex flex-col gap-3 lg:col-span-6">
+                <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  Spot hidden tasks, keep client knowledge in one place, and
+                  draft replies in your voice—all without switching tabs.
+                </p>
+                <Link
+                  href="/workspace"
+                  className="inline-flex w-fit items-center gap-1 text-sm font-medium text-foreground transition-colors duration-150 hover:text-primary"
+                >
+                  Try the live workspace
+                  <ArrowUpRight className="size-4" strokeWidth={1.5} />
+                </Link>
+              </div>
+            </div>
+
+            <AiCommandBento />
+          </div>
+        </section>
+
+        {/* 6. Role-Based Use Cases Explorer */}
+        <section id="use-cases" className="border-b border-border">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-20">
+            <div className="flex max-w-xl flex-col gap-2">
+              <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
+                Built for how you actually work
               </h2>
-              <p className="max-w-xl text-[14px] leading-[1.6] text-muted-foreground">
-                Miễn phí cho trải nghiệm cá nhân với không gian tách biệt, Brain
-                Vault và Ghost Task Detector vận hành trên Gemini.
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Start solo in sixty seconds and expand to client teams without
+                rebuilding your workflow.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
+
+            <RoleUseCasesExplorer />
+          </div>
+        </section>
+
+        {/* 7. Plain-English Privacy & Trust + Collapsible IT Spec */}
+        <section id="privacy" className="border-b border-border">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-20">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+              <div className="flex flex-col gap-2 lg:col-span-6">
+                <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
+                  Private by default. Built to earn your trust.
+                </h2>
+              </div>
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base lg:col-span-6">
+                Your client work is confidential. Every workspace is sealed from
+                day one, with enterprise controls ready whenever IT asks.
+              </p>
+            </div>
+
+            <PrivacyTrustSection />
+          </div>
+        </section>
+
+        {/* 8. Closing Dual CTA */}
+        <section className="mx-auto w-full max-w-6xl px-6 py-24">
+          <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
+            <div className="flex flex-col gap-2">
+              <h2 className="text-3xl font-medium tracking-[-0.03em] text-foreground sm:text-4xl">
+                Your work, finally in one calm place.
+                <br />
+                <span className="text-muted-foreground">
+                  Ready in 60 seconds.
+                </span>
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/onboarding"
                 className={cn(
                   buttonVariants({ size: "lg" }),
-                  "cta-bone h-10 px-4 text-[13px] font-medium"
+                  "cta-bone h-11 px-6 text-sm font-medium"
                 )}
               >
-                Tạo không gian ngay
+                Start free — 60s setup
               </Link>
               <Link
-                href="/login"
+                href="/workspace"
                 className={buttonVariants({
                   variant: "outline",
                   size: "lg",
-                  className: "h-10 px-4 text-[13px] font-medium",
+                  className: "h-11 px-6 text-sm font-medium",
                 })}
               >
-                Đăng nhập
+                Open workspace
               </Link>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border py-8">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-6 text-xs text-muted-foreground sm:flex-row">
-          <BrandLogo />
-          <p className="font-mono text-[11px] text-muted-foreground">
-            TheOmnexOS · Next.js App Router · Supabase RLS · Gemini AI
-          </p>
+      {/* Structured Minimal Footer */}
+      <footer className="border-t border-border py-12">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-8 px-6 text-xs md:grid-cols-5">
+          <div className="col-span-2 flex flex-col gap-3">
+            <BrandLogo />
+            <p className="max-w-xs leading-relaxed text-muted-foreground">
+              One proactive work brain with private workspaces, Ghost Task
+              detection, and voice-matched drafts.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <span className="font-medium text-foreground">Product</span>
+            <a
+              href="#why"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Why Omnex
+            </a>
+            <a
+              href="#workflows"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Workflows
+            </a>
+            <a
+              href="#use-cases"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Use cases
+            </a>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <span className="font-medium text-foreground">Trust</span>
+            <a
+              href="#privacy"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Privacy &amp; Security
+            </a>
+            <a
+              href="#philosophy"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              How it works
+            </a>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <span className="font-medium text-foreground">Start</span>
+            <Link
+              href="/onboarding"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              60s setup
+            </Link>
+            <Link
+              href="/workspace"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Workspace
+            </Link>
+            <Link
+              href="/login"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Log in
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

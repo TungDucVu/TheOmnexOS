@@ -12,14 +12,14 @@ export async function POST(request: Request) {
   const { user, supabase, configured } = await getAuthenticatedUser();
 
   if (configured && (!user || !supabase)) {
-    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
   const body = await request.json().catch(() => null);
   const parsed = extractTasksRequestSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ." },
+      { error: parsed.error.issues[0]?.message ?? "Invalid request" },
       { status: 400 }
     );
   }
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
     if (wsError || !workspace) {
       return NextResponse.json(
-        { error: "Không tìm thấy không gian làm việc hoặc bạn không có quyền truy cập." },
+        { error: "Workspace not found or access denied" },
         { status: 403 }
       );
     }
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "GOOGLE_GENERATIVE_AI_API_KEY chưa được điền trong .env.local. Lấy key miễn phí tại https://aistudio.google.com/apikey để chạy Ghost Task Detector bằng Gemini.",
+          "GOOGLE_GENERATIVE_AI_API_KEY is missing in .env.local.",
       },
       { status: 503 }
     );
@@ -57,14 +57,14 @@ export async function POST(request: Request) {
         schema: extractTasksOutputSchema,
       }),
       system:
-        "Bạn là Ghost Task Detector của TheOmnexOS. Nhiệm vụ của bạn là đọc email, tin nhắn hoặc ghi chú cuộc họp tiếng Việt/Anh và trích xuất chính xác mọi lời hứa, hành động cần làm hoặc đầu việc có nguy cơ bị bỏ quên. Trả lời bằng tiếng Việt súc tích, rõ ràng.",
-      prompt: `Hãy phân tích nội dung sau và trích xuất tóm tắt kèm danh sách các việc cần làm:\n\n${parsed.data.rawText}`,
+        "You are Ghost Task Detector for TheOmnexOS. Read the email, chat, or meeting notes and extract every commitment, follow-up, or deadline that could slip. Respond in concise, plain English.",
+      prompt: `Extract a brief summary and actionable tasks from this text:\n\n${parsed.data.rawText}`,
     });
 
     return NextResponse.json(output);
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : "Không thể phân tích nội dung bằng Gemini.";
+      err instanceof Error ? err.message : "Failed to analyze text";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

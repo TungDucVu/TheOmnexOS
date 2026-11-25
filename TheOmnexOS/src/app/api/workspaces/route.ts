@@ -9,12 +9,12 @@ export async function GET() {
   const { user, supabase, configured } = await getAuthenticatedUser();
   if (!configured) {
     return NextResponse.json(
-      { error: "Supabase chưa được cấu hình trong .env.local." },
+      { error: "Supabase not configured" },
       { status: 503 }
     );
   }
   if (!user || !supabase) {
-    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
   // RLS on public.workspaces restricts rows to (select auth.uid()) = user_id
@@ -34,19 +34,19 @@ export async function POST(request: Request) {
   const { user, supabase, configured } = await getAuthenticatedUser();
   if (!configured) {
     return NextResponse.json(
-      { error: "Supabase chưa được cấu hình trong .env.local." },
+      { error: "Supabase not configured" },
       { status: 503 }
     );
   }
   if (!user || !supabase) {
-    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
   const body = await request.json().catch(() => null);
   const parsed = workspaceCreateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ." },
+      { error: parsed.error.issues[0]?.message ?? "Invalid request" },
       { status: 400 }
     );
   }
@@ -72,19 +72,19 @@ export async function PATCH(request: Request) {
   const { user, supabase, configured } = await getAuthenticatedUser();
   if (!configured) {
     return NextResponse.json(
-      { error: "Supabase chưa được cấu hình trong .env.local." },
+      { error: "Supabase not configured" },
       { status: 503 }
     );
   }
   if (!user || !supabase) {
-    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
   const body = await request.json().catch(() => null);
   const parsed = workspaceUpdateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ." },
+      { error: parsed.error.issues[0]?.message ?? "Invalid request" },
       { status: 400 }
     );
   }
