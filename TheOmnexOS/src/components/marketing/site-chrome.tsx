@@ -13,17 +13,17 @@ const FOOTER_COLUMNS: {
   {
     title: "Product",
     links: [
-      { label: "Platform Features", href: "/product/features" },
-      { label: "Solutions", href: "/solutions" },
+      { label: "Features", href: "/features" },
+      { label: "Workflows", href: "/workflows" },
       { label: "Pricing", href: "/pricing" },
-      { label: "Changelog", href: "/resources/changelog" },
+      { label: "Changelog", href: "/changelog" },
     ],
   },
   {
     title: "Resources",
     links: [
       { label: "Documentation", href: "/docs" },
-      { label: "Company Blog", href: "/resources/blog" },
+      { label: "Company Blog", href: "/blog" },
       { label: "Case Studies", href: "/case-studies" },
       { label: "Book a Demo", href: "/demo", highlight: true },
     ],
@@ -31,8 +31,8 @@ const FOOTER_COLUMNS: {
   {
     title: "Company",
     links: [
-      { label: "About Us", href: "/company/about" },
-      { label: "Careers", href: "/company/careers" },
+      { label: "About Us", href: "/about" },
+      { label: "Careers", href: "/careers" },
       { label: "Privacy Policy", href: "/privacy" },
       { label: "Terms of Service", href: "/terms" },
     ],
@@ -40,7 +40,7 @@ const FOOTER_COLUMNS: {
   {
     title: "Connect",
     links: [
-      { label: "Contact us", href: "/company/contact" },
+      { label: "Contact us", href: "/contact" },
       { label: "Community", href: "/community" },
       { label: "X (Twitter)", href: "https://x.com", external: true },
       { label: "LinkedIn", href: "https://linkedin.com", external: true },

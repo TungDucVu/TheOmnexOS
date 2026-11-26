@@ -32,28 +32,28 @@ const NAV_GROUPS: NavGroup[] = [
       {
         label: "Features",
         description: "3-pane workspace and core platform capabilities",
-        href: "/product/features",
+        href: "/features",
       },
       {
         label: "Brain",
         description: "Private Brain Vault memory per client or team",
-        href: "/product/brain",
+        href: "/brain",
       },
       {
         label: "AI",
         description: "Ghost Task detection and voice-matched drafts",
-        href: "/product/ai",
+        href: "/ai",
       },
       {
         label: "Workflows",
         description: "Turn messy threads into deadlines automatically",
-        href: "/product/workflows",
+        href: "/workflows",
       },
       {
         label: "Security",
         description:
           "PostgreSQL RLS isolation, zero AI training, and human-in-the-loop approval",
-        href: "/product/security",
+        href: "/security",
       },
     ],
     footer: {
@@ -69,22 +69,22 @@ const NAV_GROUPS: NavGroup[] = [
       {
         label: "Freelancers",
         description: "Run five clients from one sealed desk without mixing tone",
-        href: "/solutions/freelancers",
+        href: "/freelancers",
       },
       {
         label: "Agencies",
         description: "Keep briefs, docs, and deliverables separated per client",
-        href: "/solutions/agencies",
+        href: "/agencies",
       },
       {
         label: "Sales & Ops",
         description: "Catch hidden promises and draft grounded follow-ups",
-        href: "/solutions/sales-ops",
+        href: "/sales-ops",
       },
       {
         label: "Enterprise",
         description: "Self-hosted Docker deployment with database-level RLS",
-        href: "/solutions/enterprise",
+        href: "/enterprise",
       },
     ],
     footer: {
@@ -100,28 +100,28 @@ const NAV_GROUPS: NavGroup[] = [
       {
         label: "Docs",
         description: "Architecture specs, RLS SQL policies, and setup guide",
-        href: "/resources/docs",
+        href: "/docs",
       },
       {
         label: "API",
         description: "Endpoints for workspaces, tasks, and AI drafts",
-        href: "/resources/api",
+        href: "/api",
       },
       {
         label: "Guides",
         description: "Playbooks for isolated client workspaces and AI workflows",
-        href: "/resources/guides",
+        href: "/guides",
       },
       {
         label: "Blog",
         description: "Essays on calm software, isolation, and team memory",
-        href: "/resources/blog",
+        href: "/blog",
       },
       {
         label: "Changelog",
         description:
           "Recent product releases, speed upgrades, and platform improvements",
-        href: "/resources/changelog",
+        href: "/changelog",
       },
     ],
     footer: {
@@ -141,29 +141,29 @@ const NAV_GROUPS: NavGroup[] = [
       {
         label: "About",
         description: "Omnex Labs mission, story, and product principles",
-        href: "/company/about",
+        href: "/about",
       },
       {
         label: "Team",
         description: "The engineers and designers building TheOmnexOS",
-        href: "/company/team",
+        href: "/team",
       },
       {
         label: "Careers",
         description: "Join our craft-obsessed team building proactive AI",
-        href: "/company/careers",
+        href: "/careers",
       },
       {
         label: "Contact",
         description: "Reach sales, support, or book a live walkthrough",
-        href: "/company/contact",
+        href: "/contact",
       },
     ],
     footer: {
       badge: "New",
       text: "Your workspace data never trains public AI models",
       ctaLabel: "Learn more",
-      href: "/product/security",
+      href: "/security",
     },
   },
 ];

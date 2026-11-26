@@ -22,7 +22,7 @@ export function PersonaCardsGrid() {
     <div className="grid grid-cols-1 border-t border-l border-border sm:grid-cols-2 lg:grid-cols-4">
       {/* CARD 1: FREELANCERS */}
       <Link
-        href="/solutions#freelancers"
+        href="/freelancers"
         aria-label="Freelancers solution"
         className="group relative flex min-h-[360px] flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-6 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)]"
       >
@@ -105,7 +105,7 @@ export function PersonaCardsGrid() {
 
       {/* CARD 2: AGENCIES */}
       <Link
-        href="/solutions#agencies"
+        href="/agencies"
         aria-label="Agencies solution"
         className="group relative flex min-h-[360px] flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-6 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)]"
       >
@@ -185,7 +185,7 @@ export function PersonaCardsGrid() {
 
       {/* CARD 3: B2B SALES */}
       <Link
-        href="/solutions#sales"
+        href="/sales-ops"
         aria-label="B2B Sales solution"
         className="group relative flex min-h-[360px] flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-6 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)]"
       >
@@ -258,7 +258,7 @@ export function PersonaCardsGrid() {
 
       {/* CARD 4: FOUNDERS & OPS */}
       <Link
-        href="/solutions#founders"
+        href="/founders"
         aria-label="Founders and Ops solution"
         className="group relative flex min-h-[360px] flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-6 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)]"
       >
