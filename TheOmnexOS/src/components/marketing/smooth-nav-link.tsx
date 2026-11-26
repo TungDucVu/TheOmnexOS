@@ -1,39 +1,28 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-interface SmoothNavLinkProps {
-  href: string;
+interface SmoothLogoLinkProps {
   className?: string;
   children: ReactNode;
 }
 
 /**
- * Silky-smooth 550ms ease-out scroll (works reliably on Windows/Edge/Chrome
- * even when native CSS scroll-behavior: smooth is bypassed, both up and down).
+ * Scrolls smoothly back to the top when clicking the brand logo on the homepage (/).
+ * On any other route, navigates normally to /.
  */
-export function SmoothNavLink({
-  href,
-  className,
-  children,
-}: SmoothNavLinkProps) {
+export function SmoothLogoLink({ className, children }: SmoothLogoLinkProps) {
+  const pathname = usePathname();
+
   function handleClick(e: React.MouseEvent<HTMLAnchorElement>) {
-    if (!href.startsWith("#")) return;
-    const id = href.slice(1);
-    const target = id ? document.getElementById(id) : null;
-    if (id && !target) return;
+    if (pathname !== "/") return;
+    if (window.scrollY < 2) return;
 
     e.preventDefault();
 
     const startY = window.scrollY;
-    const headerOffset = 64;
-    const targetY = target
-      ? Math.max(0, target.getBoundingClientRect().top + window.scrollY - headerOffset)
-      : 0;
-    const distance = targetY - startY;
-
-    if (Math.abs(distance) < 2) return;
-
     const duration = 560;
     const startTime = performance.now();
 
@@ -44,12 +33,11 @@ export function SmoothNavLink({
     function step(now: number) {
       const elapsed = now - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      const nextY = startY + distance * easeOutExpo(progress);
-      window.scrollTo(0, nextY);
+      window.scrollTo(0, startY * (1 - easeOutExpo(progress)));
       if (progress < 1) {
         requestAnimationFrame(step);
-      } else {
-        window.history.replaceState(null, "", href);
+      } else if (window.location.hash) {
+        window.history.replaceState(null, "", "/");
       }
     }
 
@@ -57,8 +45,8 @@ export function SmoothNavLink({
   }
 
   return (
-    <a href={href} onClick={handleClick} className={className}>
+    <Link href="/" onClick={handleClick} className={className}>
       {children}
-    </a>
+    </Link>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import {
   ArrowUp,
   BookOpen,
@@ -203,7 +204,13 @@ export function InteractiveSandbox() {
             {/* Active Workspace Header */}
             <div className="flex items-center justify-between px-2 pt-0.5">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="size-2 shrink-0 rounded-full bg-primary" />
+                <Image
+                  src="/brand/theomnex-mark.png"
+                  alt="TheOmnexOS"
+                  width={16}
+                  height={16}
+                  className="size-4 shrink-0 object-contain"
+                />
                 <span className="truncate text-[13px] font-medium text-foreground">
                   {workspace.name}
                 </span>

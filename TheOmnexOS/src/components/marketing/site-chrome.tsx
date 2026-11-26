@@ -1,0 +1,156 @@
+import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
+import { HeaderNav } from "@/components/marketing/header-nav";
+import { MarketingCommand } from "@/components/marketing/marketing-command";
+import { SmoothLogoLink } from "@/components/marketing/smooth-nav-link";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const FOOTER_COLUMNS: {
+  title: string;
+  links: { label: string; href: string; highlight?: boolean; external?: boolean }[];
+}[] = [
+  {
+    title: "Product",
+    links: [
+      { label: "Platform Features", href: "/product/features" },
+      { label: "Solutions", href: "/solutions" },
+      { label: "Pricing", href: "/pricing" },
+      { label: "Changelog", href: "/resources/changelog" },
+    ],
+  },
+  {
+    title: "Resources",
+    links: [
+      { label: "Documentation", href: "/docs" },
+      { label: "Company Blog", href: "/resources/blog" },
+      { label: "Case Studies", href: "/case-studies" },
+      { label: "Book a Demo", href: "/demo", highlight: true },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About Us", href: "/company/about" },
+      { label: "Careers", href: "/company/careers" },
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Terms of Service", href: "/terms" },
+    ],
+  },
+  {
+    title: "Connect",
+    links: [
+      { label: "Contact us", href: "/company/contact" },
+      { label: "Community", href: "/community" },
+      { label: "X (Twitter)", href: "https://x.com", external: true },
+      { label: "LinkedIn", href: "https://linkedin.com", external: true },
+      {
+        label: "GitHub",
+        href: "https://github.com/TungDucVu/TheOmnexOS",
+        external: true,
+      },
+      { label: "YouTube", href: "https://youtube.com", external: true },
+    ],
+  },
+];
+
+export function SiteHeader() {
+  return (
+    <header className="glass-chrome sticky top-0 z-40 border-b border-border">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
+        <SmoothLogoLink className="focus-visible:outline-none">
+          <BrandLogo />
+        </SmoothLogoLink>
+
+        <HeaderNav />
+
+        <div className="flex items-center gap-4">
+          <MarketingCommand />
+          <Link
+            href="/login"
+            className="text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          >
+            Log in
+          </Link>
+          <Link
+            href="/onboarding"
+            className={cn(
+              buttonVariants({ size: "sm" }),
+              "cta-bone h-9 px-4 text-sm font-medium"
+            )}
+          >
+            Get started
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-border bg-[#09090b]">
+      <div className="mx-auto w-full max-w-6xl px-6">
+        {/* Top Tier: Brand + 4 Sitemap Columns */}
+        <div className="grid grid-cols-1 gap-10 border-b border-border py-14 lg:grid-cols-12">
+          <div className="flex flex-col gap-4 lg:col-span-4">
+            <SmoothLogoLink className="w-fit focus-visible:outline-none">
+              <BrandLogo />
+            </SmoothLogoLink>
+            <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
+              The proactive AI operating system for modern work. Private
+              workspaces, Ghost Task detection, and voice-matched drafts.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:col-span-8">
+            {FOOTER_COLUMNS.map((col) => (
+              <div key={col.title} className="flex flex-col gap-3">
+                <h4 className="text-xs font-medium text-foreground">
+                  {col.title}
+                </h4>
+                <div className="flex flex-col gap-2.5 text-xs">
+                  {col.links.map((link) => {
+                    const cls = cn(
+                      "w-fit transition-colors duration-150",
+                      link.highlight
+                        ? "font-medium text-foreground hover:text-primary"
+                        : "text-muted-foreground hover:text-foreground"
+                    );
+                    if (link.external) {
+                      return (
+                        <a
+                          key={link.label}
+                          href={link.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={cls}
+                        >
+                          {link.label}
+                        </a>
+                      );
+                    }
+                    return (
+                      <Link key={link.label} href={link.href} className={cls}>
+                        {link.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Bottom Tier: Copyright & Operational Status */}
+        <div className="flex flex-col items-center justify-between gap-3 py-6 text-xs text-muted-foreground sm:flex-row">
+          <p>&copy; 2026 Omnex Labs. All rights reserved.</p>
+          <div className="inline-flex items-center gap-2 font-mono text-[11px]">
+            <span className="size-1.5 rounded-full bg-[#4cc38a]" />
+            <span>All systems operational</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}

@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import {
   AlertTriangle,
   Check,
   Lock,
-  ShieldCheck,
   UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -146,7 +146,13 @@ export function FigNeverTrainsAi() {
           <span className="inline-flex items-center gap-1.5 font-medium">
             {protectedMode ? (
               <>
-                <ShieldCheck className="size-3" strokeWidth={1.75} />
+                <Image
+                  src="/brand/theomnex-mark.png"
+                  alt="TheOmnexOS"
+                  width={12}
+                  height={12}
+                  className="size-3 shrink-0 object-contain"
+                />
                 <span>
                   <span className="text-primary">TheOmnexOS</span> · Protected
                 </span>
