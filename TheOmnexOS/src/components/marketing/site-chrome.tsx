@@ -58,19 +58,19 @@ const FOOTER_COLUMNS: {
 export function SiteHeader() {
   return (
     <header className="glass-chrome sticky top-0 z-40 border-b border-border">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-8 px-6 lg:gap-12">
-        <div className="flex shrink-0 items-center">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-6">
+        <div className="flex shrink-0 items-center justify-self-start">
           <SmoothLogoLink className="focus-visible:outline-none">
             <BrandLogo />
           </SmoothLogoLink>
         </div>
 
-        <div className="hidden flex-1 justify-center md:flex">
+        <div className="hidden justify-self-center md:flex">
           <HeaderNav />
         </div>
 
-        <div className="flex shrink-0 items-center gap-4">
-          <MarketingCommand />
+        <div className="flex shrink-0 items-center justify-self-end gap-5">
+          <MarketingCommand hideTrigger />
           <Link
             href="/login"
             className="text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground"

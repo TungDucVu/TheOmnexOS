@@ -16,7 +16,11 @@ import {
 } from "@/components/command-palette";
 import { Kbd } from "@/components/ui/kbd";
 
-export function MarketingCommand() {
+export function MarketingCommand({
+  hideTrigger = false,
+}: {
+  hideTrigger?: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
@@ -88,19 +92,21 @@ export function MarketingCommand() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-secondary/50 px-3 text-xs text-muted-foreground transition-colors duration-150 hover:border-white/15 hover:text-foreground sm:inline-flex"
-        aria-label="Open command palette"
-      >
-        <Search className="size-3.5" strokeWidth={1.5} />
-        <span>Search</span>
-        <span className="flex items-center gap-1">
-          <Kbd>⌘</Kbd>
-          <Kbd>K</Kbd>
-        </span>
-      </button>
+      {!hideTrigger ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-secondary/50 px-3 text-xs text-muted-foreground transition-colors duration-150 hover:border-white/15 hover:text-foreground sm:inline-flex"
+          aria-label="Open command palette"
+        >
+          <Search className="size-3.5" strokeWidth={1.5} />
+          <span>Search</span>
+          <span className="flex items-center gap-1">
+            <Kbd>⌘</Kbd>
+            <Kbd>K</Kbd>
+          </span>
+        </button>
+      ) : null}
 
       <CommandPalette
         open={open}
