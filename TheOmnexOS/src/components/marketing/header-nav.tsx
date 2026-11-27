@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -166,9 +167,14 @@ const NAV_GROUPS: NavGroup[] = [
       href: "/security",
     },
   },
+  {
+    label: "Investors",
+    href: "/investors",
+  },
 ];
 
 export function HeaderNav() {
+  const pathname = usePathname();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
 
@@ -197,12 +203,16 @@ export function HeaderNav() {
     >
       {NAV_GROUPS.map((group) => {
         if (group.href && !group.items) {
+          const isActiveDirect = pathname === group.href;
           return (
             <Link
               key={group.label}
               href={group.href}
               onMouseEnter={() => setOpenMenu(null)}
-              className="rounded-md px-2.5 py-1.5 transition-colors duration-150 hover:bg-white/[0.06] hover:text-foreground"
+              className={cn(
+                "rounded-md px-2.5 py-1.5 transition-colors duration-150 hover:bg-white/[0.06] hover:text-foreground",
+                isActiveDirect && "font-medium text-foreground"
+              )}
             >
               {group.label}
             </Link>
@@ -212,6 +222,13 @@ export function HeaderNav() {
         const isOpen = openMenu === group.label;
         const items = group.items ?? [];
         const hasOddTrailingItem = items.length % 2 === 1;
+        const activeChild = items.find((item) => item.href === pathname);
+        const activeSubLabel =
+          activeChild?.label ??
+          (group.label === "Solutions" && pathname === "/founders"
+            ? "Founders & Ops"
+            : null);
+        const isGroupActive = Boolean(activeSubLabel);
 
         return (
           <div
@@ -225,18 +242,25 @@ export function HeaderNav() {
               aria-expanded={isOpen}
               onClick={() => setOpenMenu(isOpen ? null : group.label)}
               className={cn(
-                "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 transition-colors duration-150 hover:bg-white/[0.06] hover:text-foreground",
-                isOpen && "bg-white/[0.08] text-foreground"
+                "relative inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 transition-colors duration-150 hover:bg-white/[0.06] hover:text-foreground",
+                isOpen && "bg-white/[0.08] text-foreground",
+                isGroupActive && "font-medium text-foreground"
               )}
             >
               <span>{group.label}</span>
               <ChevronDown
                 className={cn(
                   "size-3.5 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                  isOpen && "rotate-180 text-foreground"
+                  isOpen && "rotate-180 text-foreground",
+                  isGroupActive && "text-foreground"
                 )}
                 strokeWidth={1.6}
               />
+              {activeSubLabel ? (
+                <span className="pointer-events-none absolute top-[calc(100%-3px)] left-2.5 whitespace-nowrap font-mono text-[10px] leading-none font-normal text-primary">
+                  {activeSubLabel}
+                </span>
+              ) : null}
             </button>
 
             {isOpen && items.length > 0 ? (
@@ -249,6 +273,7 @@ export function HeaderNav() {
                       {items.map((item, idx) => {
                         const isSpanningLast =
                           hasOddTrailingItem && idx === items.length - 1;
+                        const isCurrentItem = pathname === item.href;
 
                         return (
                           <Link
@@ -256,12 +281,16 @@ export function HeaderNav() {
                             href={item.href}
                             onClick={() => setOpenMenu(null)}
                             className={cn(
-                              "flex flex-col gap-1 rounded-none border-r border-b border-border bg-card/30 px-3.5 py-2.5 transition-colors duration-150 hover:bg-card/60",
+                              "flex flex-col gap-1 rounded-none border-r border-b border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-card/60",
+                              isCurrentItem ? "bg-card/60" : "bg-card/30",
                               isSpanningLast && "col-span-2"
                             )}
                           >
-                            <span className="text-[13px] font-medium text-foreground">
-                              {item.label}
+                            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+                              <span>{item.label}</span>
+                              {isCurrentItem ? (
+                                <span className="size-1.5 rounded-full bg-primary" />
+                              ) : null}
                             </span>
                             <span className="text-[11px] leading-snug text-muted-foreground">
                               {item.description}

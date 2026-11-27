@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -30,13 +29,7 @@ export function MarketingPlaceholderPage({
           />
           <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 pt-20 pb-20 lg:pt-28 lg:pb-24">
             <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
-              <Link
-                href={spec.sectionHref}
-                className="inline-flex items-center gap-1.5 text-primary transition-opacity hover:opacity-80"
-              >
-                <ArrowLeft className="size-3.5" strokeWidth={1.75} />
-                <span>{spec.section}</span>
-              </Link>
+              <span className="text-primary">{spec.section}</span>
               <span className="text-muted-foreground/50">/</span>
               <span className="rounded border border-border bg-card/60 px-2 py-0.5 text-[11px] text-muted-foreground">
                 {spec.statusLabel ?? "Page preview"}

@@ -32,6 +32,7 @@ const FOOTER_COLUMNS: {
     title: "Company",
     links: [
       { label: "About Us", href: "/about" },
+      { label: "Investors", href: "/investors" },
       { label: "Careers", href: "/careers" },
       { label: "Privacy Policy", href: "/privacy" },
       { label: "Terms of Service", href: "/terms" },
@@ -57,14 +58,18 @@ const FOOTER_COLUMNS: {
 export function SiteHeader() {
   return (
     <header className="glass-chrome sticky top-0 z-40 border-b border-border">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
-        <SmoothLogoLink className="focus-visible:outline-none">
-          <BrandLogo />
-        </SmoothLogoLink>
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-8 px-6 lg:gap-12">
+        <div className="flex shrink-0 items-center">
+          <SmoothLogoLink className="focus-visible:outline-none">
+            <BrandLogo />
+          </SmoothLogoLink>
+        </div>
 
-        <HeaderNav />
+        <div className="hidden flex-1 justify-center md:flex">
+          <HeaderNav />
+        </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-4">
           <MarketingCommand />
           <Link
             href="/login"
