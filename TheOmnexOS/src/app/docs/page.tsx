@@ -92,13 +92,19 @@ export default function DocsPage() {
       <main className="flex-1">
         <section className="border-b border-border">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-6 py-20 lg:py-24">
-            <span className="font-mono text-xs text-primary">
+            <span className="animate-hero-enter font-mono text-xs text-primary">
               Documentation
             </span>
-            <h1 className="max-w-3xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl">
+            <h1
+              style={{ animationDelay: "100ms" }}
+              className="animate-hero-enter max-w-3xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl"
+            >
               Architecture &amp; security reference
             </h1>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            <p
+              style={{ animationDelay: "200ms" }}
+              className="animate-hero-enter max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+            >
               How TheOmnexOS enforces tenant isolation, handles AI context, and
               deploys on your own infrastructure.
             </p>

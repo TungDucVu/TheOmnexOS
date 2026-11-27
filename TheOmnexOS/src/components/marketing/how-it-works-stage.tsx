@@ -33,7 +33,7 @@ const STEPS: readonly WorkflowStep[] = [
     tag: "Setup",
     title: "Bring your tools together.",
     description:
-      "Connect email, calendar, and docs—Omnex maps your active clients automatically.",
+      "Connect email, calendar, and docs. Omnex maps your active clients automatically.",
   },
   {
     id: "organize",
@@ -60,7 +60,7 @@ const STEPS: readonly WorkflowStep[] = [
     tag: "Action",
     title: "Move work forward in your voice.",
     description:
-      "Review workspace-grounded drafts—nothing sends until you approve.",
+      "Review workspace-grounded drafts. Nothing sends until you approve.",
   },
 ];
 
@@ -439,7 +439,7 @@ export function HowItWorksStage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-foreground/90">
-                  Hi Marcus — the revised CPA plan will be in your inbox before
+                  Hi Marcus, the revised CPA plan will be in your inbox before
                   Thu 3 PM. Logo v2.4 is cleared for the Q4 banners per our
                   latest brief.
                 </p>

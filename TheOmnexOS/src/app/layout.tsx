@@ -21,33 +21,33 @@ const SITE_URL =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "TheOmnexOS — One proactive brain. Zero missed work.",
+    default: "TheOmnexOS: One proactive brain. Zero missed work.",
     template: "%s | TheOmnexOS",
   },
   description:
-    "Turn scattered docs and emails into private workspaces—catch forgotten promises and draft replies in your voice, solo or as a team.",
+    "Turn scattered docs and emails into private workspaces. Catch forgotten promises and draft replies in your voice, solo or as a team.",
   openGraph: {
     type: "website",
     locale: "en_US",
     url: SITE_URL,
     siteName: "TheOmnexOS",
-    title: "TheOmnexOS — One proactive brain. Zero missed work.",
+    title: "TheOmnexOS: One proactive brain. Zero missed work.",
     description:
-      "Turn scattered docs and emails into private workspaces—catch forgotten promises and draft replies in your voice, solo or as a team.",
+      "Turn scattered docs and emails into private workspaces. Catch forgotten promises and draft replies in your voice, solo or as a team.",
     images: [
       {
         url: "/brand/companies/theomnex-labs-dark.png",
         width: 715,
         height: 176,
-        alt: "The Omnex Labs — TheOmnexOS",
+        alt: "The Omnex Labs: TheOmnexOS",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "TheOmnexOS — One proactive brain. Zero missed work.",
+    title: "TheOmnexOS: One proactive brain. Zero missed work.",
     description:
-      "Turn scattered docs and emails into private workspaces—catch forgotten promises and draft replies in your voice, solo or as a team.",
+      "Turn scattered docs and emails into private workspaces. Catch forgotten promises and draft replies in your voice, solo or as a team.",
     images: ["/brand/companies/theomnex-labs-dark.png"],
   },
 };

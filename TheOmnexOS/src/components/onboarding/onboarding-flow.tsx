@@ -24,7 +24,7 @@ const STARTER_TEMPLATES = [
   {
     id: "agency",
     title: "Agency",
-    workspaceName: "Agency — First Client",
+    workspaceName: "Agency: First Client",
     tone: TONE_PRESETS[3],
     noteTitle: "Reporting cadence",
     noteContent:
@@ -33,7 +33,7 @@ const STARTER_TEMPLATES = [
   {
     id: "sales",
     title: "B2B Sales",
-    workspaceName: "Sales — Key Accounts",
+    workspaceName: "Sales: Key Accounts",
     tone: TONE_PRESETS[2],
     noteTitle: "Pricing & security",
     noteContent:

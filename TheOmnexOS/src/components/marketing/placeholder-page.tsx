@@ -28,7 +28,7 @@ export function MarketingPlaceholderPage({
             className="hero-violet-stage pointer-events-none absolute inset-0"
           />
           <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 pt-20 pb-20 lg:pt-28 lg:pb-24">
-            <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+            <div className="animate-hero-enter flex flex-wrap items-center gap-3 font-mono text-xs">
               <span className="text-primary">{spec.section}</span>
               <span className="text-muted-foreground/50">/</span>
               <span className="rounded border border-border bg-card/60 px-2 py-0.5 text-[11px] text-muted-foreground">
@@ -36,15 +36,24 @@ export function MarketingPlaceholderPage({
               </span>
             </div>
 
-            <h1 className="max-w-3xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl">
+            <h1
+              style={{ animationDelay: "100ms" }}
+              className="animate-hero-enter max-w-3xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl"
+            >
               {spec.title}
             </h1>
 
-            <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            <p
+              style={{ animationDelay: "200ms" }}
+              className="animate-hero-enter max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+            >
               {spec.summary}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div
+              style={{ animationDelay: "300ms" }}
+              className="animate-hero-enter flex flex-wrap items-center gap-3 pt-2"
+            >
               <Link
                 href="/onboarding"
                 className={cn(

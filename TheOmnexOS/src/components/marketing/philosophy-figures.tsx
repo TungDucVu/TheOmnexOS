@@ -396,7 +396,7 @@ const VOICE_PROFILES = [
     label: "Warm",
     bars: [0.7, 0.6, 0.85, 0.75],
     quote:
-      "Hi Marcus — I'll send the CPA plan by Thu 3 PM and confirm logo v2.4 for you.",
+      "Hi Marcus, I'll send the CPA plan by Thu 3 PM and confirm logo v2.4 for you.",
     meta: "Peer-to-peer · Friendly",
   },
   {

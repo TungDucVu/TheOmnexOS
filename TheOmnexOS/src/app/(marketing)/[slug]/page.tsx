@@ -36,7 +36,7 @@ const MARKETING_PAGES: Record<string, PlaceholderPageSpec> = {
     sectionHref: "/",
     title: "Brain Vault",
     summary:
-      "Each client or team gets its own private Brain Vault—holding briefs, pricing sheets, history, and writing tone without cross-workspace bleed.",
+      "Each client or team gets its own private Brain Vault, holding briefs, pricing sheets, history, and writing tone without cross-workspace bleed.",
     highlights: [
       {
         title: "Workspace-scoped memory",
@@ -84,7 +84,7 @@ const MARKETING_PAGES: Record<string, PlaceholderPageSpec> = {
     sectionHref: "/",
     title: "Workflows",
     summary:
-      "Follow work from incoming client message to tracked deadline and approved reply—without rebuilding your existing tool stack.",
+      "Follow work from incoming client message to tracked deadline and approved reply, without rebuilding your existing tool stack.",
     highlights: [
       {
         title: "Connect → Organize → Detect → Approve",
@@ -331,12 +331,12 @@ const MARKETING_PAGES: Record<string, PlaceholderPageSpec> = {
       "How freelancers, agencies, and B2B sales teams organize isolated client workspaces on TheOmnexOS.",
     highlights: [
       {
-        title: "Agency — Nova Retail",
+        title: "Agency: Nova Retail",
         detail:
           "Surfaces client email deliverables automatically and drafts weekly updates in minutes.",
       },
       {
-        title: "B2B Sales — Acme Corp",
+        title: "B2B Sales: Acme Corp",
         detail:
           "Keeps 25-seat quotes, security briefs, and follow-ups grounded in one deal workspace.",
       },

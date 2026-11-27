@@ -31,7 +31,7 @@ export function IsolationVisual() {
     <div className="surface-rim rounded-lg border border-border bg-background p-4">
       <div className="grid grid-cols-11 items-center gap-2 text-xs">
         <div className="col-span-5 flex flex-col gap-1 rounded-md border border-primary/40 bg-secondary p-3">
-          <span className="font-medium text-foreground">Agency — Nova</span>
+          <span className="font-medium text-foreground">Agency: Nova</span>
           <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
             ws_id: 1111...
           </span>
@@ -47,7 +47,7 @@ export function IsolationVisual() {
 
         <div className="col-span-5 flex flex-col gap-1 rounded-md border border-border bg-muted/60 p-3 opacity-65">
           <span className="font-medium text-muted-foreground">
-            Sales — Acme Corp
+            Sales: Acme Corp
           </span>
           <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
             ws_id: 2222...

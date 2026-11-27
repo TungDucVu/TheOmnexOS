@@ -73,11 +73,19 @@ export default function PricingPage() {
             className="hero-violet-stage pointer-events-none absolute inset-0"
           />
           <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-20 lg:py-24">
-            <span className="font-mono text-xs text-primary">Pricing</span>
-            <h1 className="max-w-2xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl">
+            <span className="animate-hero-enter font-mono text-xs text-primary">
+              Pricing
+            </span>
+            <h1
+              style={{ animationDelay: "100ms" }}
+              className="animate-hero-enter max-w-2xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl"
+            >
               Start free. Scale when your work grows.
             </h1>
-            <p className="max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
+            <p
+              style={{ animationDelay: "200ms" }}
+              className="animate-hero-enter max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg"
+            >
               No sales gate required to begin. Upgrade when you need unlimited
               workspaces or private cloud self-hosting.
             </p>

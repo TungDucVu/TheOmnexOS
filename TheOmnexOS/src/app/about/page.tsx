@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Company",
   description:
-    "About Omnex Labs — building the proactive AI operating system for private, calm work.",
+    "About Omnex Labs: building the proactive AI operating system for private, calm work.",
 };
 
 const PRINCIPLES = [
@@ -24,7 +24,7 @@ const PRINCIPLES = [
   {
     title: "Calm, fast interfaces",
     detail:
-      "Zero clutter, keyboard-first speed, and drafts that sound like you—not generic AI output.",
+      "Zero clutter, keyboard-first speed, and drafts that sound like you instead of generic AI output.",
   },
 ] as const;
 
@@ -40,12 +40,20 @@ export default function AboutPage() {
             className="hero-violet-stage pointer-events-none absolute inset-0"
           />
           <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-20 lg:py-24">
-            <span className="font-mono text-xs text-primary">Company</span>
-            <h1 className="max-w-3xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl">
+            <span className="animate-hero-enter font-mono text-xs text-primary">
+              Company
+            </span>
+            <h1
+              style={{ animationDelay: "100ms" }}
+              className="animate-hero-enter max-w-3xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl"
+            >
               Building a calmer way to work with AI
             </h1>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Omnex Labs builds TheOmnexOS—one proactive work brain that keeps
+            <p
+              style={{ animationDelay: "200ms" }}
+              className="animate-hero-enter max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+            >
+              Omnex Labs builds TheOmnexOS, one proactive work brain that keeps
               every client, project, and team strictly separated and private.
             </p>
           </div>

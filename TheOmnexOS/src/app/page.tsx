@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { HowItWorksStage } from "@/components/marketing/how-it-works-stage";
 import { IntegrationEcosystem } from "@/components/marketing/integration-ecosystem";
@@ -20,7 +21,7 @@ import { cn } from "@/lib/utils";
 const PILLARS = [
   {
     title: "Private per workspace",
-    detail: "Each client or team stays sealed—zero mixed context or leaks.",
+    detail: "Each client or team stays sealed, with zero mixed context or leaks.",
     Figure: FigIsolationWireframe,
   },
   {
@@ -76,8 +77,8 @@ export default function HomePage() {
                 className="animate-hero-enter flex flex-col justify-between gap-6 lg:flex-row lg:items-end"
               >
                 <p className="max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
-                  Keep every client or team in a private workspace—catch missed
-                  promises and draft replies in your voice.
+                  Keep every client or team in a private workspace, catch missed
+                  promises, and draft replies in your voice.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3">
@@ -234,8 +235,22 @@ export default function HomePage() {
         </section>
 
         {/* 5. Closing CTA — Centered Hero-Scale Finale */}
-        <section className="mx-auto w-full max-w-6xl px-6 py-20 lg:py-24">
-          <div className="flex flex-col items-center gap-6 text-center">
+        <section className="relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-50"
+          >
+            <Image
+              src="/brand/omnex-investor-beam.jpg"
+              alt=""
+              fill
+              className="object-cover object-center mix-blend-screen"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-background via-transparent to-background" />
+          </div>
+
+          <div className="relative mx-auto w-full max-w-6xl px-6 py-24 lg:py-28">
+            <div className="flex flex-col items-center gap-6 text-center">
             <h2 className="max-w-3xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[56px] lg:leading-[1.06]">
               Your work, in one calm place.
               <br />
@@ -267,6 +282,7 @@ export default function HomePage() {
                 Open workspace
               </Link>
             </div>
+          </div>
           </div>
         </section>
       </main>

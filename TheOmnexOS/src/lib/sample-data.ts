@@ -39,7 +39,7 @@ export const SANDBOX_SCENARIOS = [
   {
     id: "agency",
     label: "Agency client email",
-    workspaceName: "Agency — Q4 Campaign",
+    workspaceName: "Agency: Q4 Campaign",
     tone: "Structured, bullet-first",
     rawInput:
       "Hi team, October remarketing CPA crept up. Please send a budget optimization plan by Thursday 3 PM. Also verify the new logo v2.4 is on the landing page banners before next week's launch.",
@@ -65,7 +65,7 @@ export const SANDBOX_SCENARIOS = [
   {
     id: "sales",
     label: "B2B sales call notes",
-    workspaceName: "Sales — Acme Corp",
+    workspaceName: "Sales: Acme Corp",
     tone: "Sharp, data-driven",
     rawInput:
       "Demo went well. Clara (Ops Manager) wants the 25-seat Team quote with security terms by tomorrow afternoon. David (CTO) asked for our PostgreSQL RLS architecture doc before Monday.",
@@ -151,7 +151,7 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
   {
     id: "agency",
     wsCode: "ws_1111",
-    name: "Agency — Nova",
+    name: "Agency: Nova",
     shortName: "Agency",
     tone: "Structured, bullet-first",
     docs: [
@@ -217,16 +217,16 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
           },
         ],
         roughDraft:
-          "hey Marcus, saw CPA went up — will send over a budget plan by Thu 3pm and double check logo v2.4 on the banners...",
+          "hey Marcus, saw CPA went up, will send over a budget plan by Thu 3pm and double check logo v2.4 on the banners...",
         aiDraft:
-          "Hi Marcus — we'll send the remarketing CPA reallocation plan before Thursday 3 PM, targeting under $4 CPA per the Q4 brief. We're also verifying logo v2.4 across all landing page banners ahead of launch.",
+          "Hi Marcus, we'll send the remarketing CPA reallocation plan before Thursday 3 PM, targeting under $4 CPA per the Q4 brief. We're also verifying logo v2.4 across all landing page banners ahead of launch.",
         voiceDrafts: {
           direct:
-            "Hi Marcus — we'll send the remarketing CPA reallocation plan before Thursday 3 PM, targeting under $4 CPA per the Q4 brief. We're also verifying logo v2.4 across all landing page banners ahead of launch.",
+            "Hi Marcus, we'll send the remarketing CPA reallocation plan before Thursday 3 PM, targeting under $4 CPA per the Q4 brief. We're also verifying logo v2.4 across all landing page banners ahead of launch.",
           warm:
-            "Hey Marcus — thanks for flagging the CPA bump! We're putting together the reallocation plan now and will get it to you before Thursday at 3 PM, keeping our under-$4 target in mind. We'll also double-check logo v2.4 on every launch banner.",
+            "Hey Marcus, thanks for flagging the CPA bump! We're putting together the reallocation plan now and will get it to you before Thursday at 3 PM, keeping our under-$4 target in mind. We'll also double-check logo v2.4 on every launch banner.",
           executive:
-            "Marcus — two updates per Q4_Campaign_Brief.md: (1) Remarketing CPA reallocation plan (<$4 target) will arrive by Thu 15:00. (2) Logo v2.4 banner verification is underway prior to next week's launch.",
+            "Marcus: two updates per Q4_Campaign_Brief.md: (1) Remarketing CPA reallocation plan (<$4 target) will arrive by Thu 15:00. (2) Logo v2.4 banner verification is underway prior to next week's launch.",
         },
         activity: [
           { text: "Ghost Task Detector scanned email from Marcus", time: "5m ago" },
@@ -263,16 +263,16 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
           },
         ],
         roughDraft:
-          "hey Elena, glad u liked the cut — exporting the 9:16 clips now, will drop the link before Fri noon...",
+          "hey Elena, glad u liked the cut, exporting the 9:16 clips now, will drop the link before Fri noon...",
         aiDraft:
-          "Thanks Elena — exporting the 9:16 social variants with logo v2.4 now. We'll drop the Drive link before Friday noon.",
+          "Thanks Elena, exporting the 9:16 social variants with logo v2.4 now. We'll drop the Drive link before Friday noon.",
         voiceDrafts: {
           direct:
-            "Thanks Elena — exporting the 9:16 social variants with logo v2.4 now. We'll drop the Drive link before Friday noon.",
+            "Thanks Elena, exporting the 9:16 social variants with logo v2.4 now. We'll drop the Drive link before Friday noon.",
           warm:
-            "So glad the hero cut landed well, Elena! Exporting the 9:16 variants with logo v2.4 now—I'll share the Drive folder link well before Friday noon.",
+            "So glad the hero cut landed well, Elena! Exporting the 9:16 variants with logo v2.4 now, and I'll share the Drive folder link well before Friday noon.",
           executive:
-            "Elena — confirmed. 9:16 social masters (logo v2.4 dark lockup) are rendering and will be delivered via shared Drive before Fri 12:00.",
+            "Elena: confirmed. 9:16 social masters (logo v2.4 dark lockup) are rendering and will be delivered via shared Drive before Fri 12:00.",
         },
         activity: [
           { text: "Ghost Task Detector scanned thread from Elena", time: "18m ago" },
@@ -316,7 +316,7 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
           direct:
             "Logged and scheduled. Broad search is paused and $1.2k shifts into retargeting Monday morning within the $14k cap.",
           warm:
-            "All set on our side—broad search is paused and we'll move the $1.2k over to retargeting for November, staying comfortably inside the $14k cap.",
+            "All set on our side: broad search is paused and we'll move the $1.2k over to retargeting for November, staying comfortably inside the $14k cap.",
           executive:
             "Action logged: broad search paused; $1.2k reallocated to November retargeting within the $14,000 monthly budget cap.",
         },
@@ -329,7 +329,7 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
   {
     id: "sales",
     wsCode: "ws_2222",
-    name: "Sales — Acme Corp",
+    name: "Sales: Acme Corp",
     shortName: "Sales",
     tone: "Sharp, data-driven",
     docs: [
@@ -396,16 +396,16 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
           },
         ],
         roughDraft:
-          "hey Clara, good chat earlier — will send the 25-seat quote tomorrow pm and get David the RLS doc before Mon...",
+          "hey Clara, good chat earlier, will send the 25-seat quote tomorrow pm and get David the RLS doc before Mon...",
         aiDraft:
-          "Hi Clara — attaching the 25-seat Team quote with our zero-training security addendum. I'll send David the PostgreSQL RLS isolation brief before Monday.",
+          "Hi Clara, attaching the 25-seat Team quote with our zero-training security addendum. I'll send David the PostgreSQL RLS isolation brief before Monday.",
         voiceDrafts: {
           direct:
-            "Hi Clara — attaching the 25-seat Team quote with our zero-training security addendum. I'll send David the PostgreSQL RLS isolation brief before Monday.",
+            "Hi Clara, attaching the 25-seat Team quote with our zero-training security addendum. I'll send David the PostgreSQL RLS isolation brief before Monday.",
           warm:
             "Great speaking with you and David today, Clara! I'll have the 25-seat Team quote and security terms over to you by tomorrow afternoon, and I'll send David the RLS architecture doc ahead of Monday.",
           executive:
-            "Clara — following up from today's demo: (1) 25-seat Team quote + zero-training addendum by tomorrow afternoon; (2) PostgreSQL RLS isolation architecture brief to David before Monday.",
+            "Clara: following up from today's demo: (1) 25-seat Team quote + zero-training addendum by tomorrow afternoon; (2) PostgreSQL RLS isolation architecture brief to David before Monday.",
         },
         activity: [
           { text: "Ghost Task Detector scanned call notes", time: "8m ago" },
@@ -441,16 +441,16 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
           },
         ],
         roughDraft:
-          "hey David, yep Docker works on EU VPC — sending over the specs for your infra review soon...",
+          "hey David, yep Docker works on EU VPC, sending over the specs for your infra review soon...",
         aiDraft:
-          "Hi David — yes, TheOmnexOS ships as a standalone Docker image for your EU VPC. Sending the deployment spec and RLS checklist now.",
+          "Hi David, yes, TheOmnexOS ships as a standalone Docker image for your EU VPC. Sending the deployment spec and RLS checklist now.",
         voiceDrafts: {
           direct:
-            "Hi David — yes, TheOmnexOS ships as a standalone Docker image for your EU VPC. Sending the deployment spec and RLS checklist now.",
+            "Hi David, yes, TheOmnexOS ships as a standalone Docker image for your EU VPC. Sending the deployment spec and RLS checklist now.",
           warm:
-            "Hi David — yes, you can absolutely self-host in your EU VPC via standalone Docker! I'm sending over the deployment specs and PostgreSQL setup notes for your infra review.",
+            "Hi David, yes, you can absolutely self-host in your EU VPC via standalone Docker! I'm sending over the deployment specs and PostgreSQL setup notes for your infra review.",
           executive:
-            "David — confirmed. Standalone Docker deployment supports EU VPC hosting with your own PostgreSQL instance. Deployment specification attached for infra review.",
+            "David: confirmed. Standalone Docker deployment supports EU VPC hosting with your own PostgreSQL instance. Deployment specification attached for infra review.",
         },
         activity: [
           { text: "Ghost Task Detector scanned email from David", time: "1h ago" },
@@ -488,10 +488,10 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
         roughDraft:
           "sounds good, will set up the 6 pilot seats before Nov 3 and share links...",
         aiDraft:
-          "Confirmed — we'll provision 6 isolated pilot seats ahead of Nov 3 and share onboarding links.",
+          "Confirmed: we'll provision 6 isolated pilot seats ahead of Nov 3 and share onboarding links.",
         voiceDrafts: {
           direct:
-            "Confirmed — we'll provision 6 isolated pilot seats ahead of Nov 3 and share onboarding links.",
+            "Confirmed: we'll provision 6 isolated pilot seats ahead of Nov 3 and share onboarding links.",
           warm:
             "Excited to kick off the 2-week pilot on Nov 3! I'll get the 6 workspaces set up for your ops leads ahead of time and send over their invites.",
           executive:
@@ -506,7 +506,7 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
   {
     id: "solo",
     wsCode: "ws_3333",
-    name: "Solo — Consulting",
+    name: "Solo: Consulting",
     shortName: "Solo",
     tone: "Direct, concise",
     docs: [
@@ -551,14 +551,14 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
         roughDraft:
           "hey Liam, sure I can look at the caching setup and send a quick 1-pager by Wed...",
         aiDraft:
-          "Hi Liam — confirmed. I'll audit the App Router caching layer and send the 1-page findings memo by Wednesday.",
+          "Hi Liam, confirmed. I'll audit the App Router caching layer and send the 1-page findings memo by Wednesday.",
         voiceDrafts: {
           direct:
-            "Hi Liam — confirmed. I'll audit the App Router caching layer and send the 1-page findings memo by Wednesday.",
+            "Hi Liam, confirmed. I'll audit the App Router caching layer and send the 1-page findings memo by Wednesday.",
           warm:
-            "Hey Liam — happy to take a look at the App Router caching setup! I'll put together a crisp 1-page findings memo and send it over by Wednesday.",
+            "Hey Liam, happy to take a look at the App Router caching setup! I'll put together a crisp 1-page findings memo and send it over by Wednesday.",
           executive:
-            "Liam — scoped and confirmed. App Router caching audit will be delivered as a 1-page findings memo by Wednesday.",
+            "Liam: scoped and confirmed. App Router caching audit will be delivered as a 1-page findings memo by Wednesday.",
         },
         activity: [
           { text: "Ghost Task Detector scanned email from Liam", time: "14m ago" },
@@ -594,16 +594,16 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
           },
         ],
         roughDraft:
-          "hey Maya, can do the OAuth swap but it's outside this sprint — will send a quick estimate today...",
+          "hey Maya, can do the OAuth swap but it's outside this sprint, will send a quick estimate today...",
         aiDraft:
           "Happy to handle the Supabase OAuth swap. Since it's outside this sprint, I'll send a quick add-on estimate today.",
         voiceDrafts: {
           direct:
             "Happy to handle the Supabase OAuth swap. Since it's outside this sprint, I'll send a quick add-on estimate today.",
           warm:
-            "Hey Maya — I'd be glad to help migrate OAuth over to Supabase! Because it sits outside our current sprint scope, I'll send a quick add-on estimate so we can slot it in cleanly.",
+            "Hey Maya, I'd be glad to help migrate OAuth over to Supabase! Because it sits outside our current sprint scope, I'll send a quick add-on estimate so we can slot it in cleanly.",
           executive:
-            "Maya — Supabase OAuth migration is outside current sprint scope per Engagement_Rules.md. Sending a fixed-scope add-on estimate for sign-off before implementation.",
+            "Maya: Supabase OAuth migration is outside current sprint scope per Engagement_Rules.md. Sending a fixed-scope add-on estimate for sign-off before implementation.",
         },
         activity: [
           { text: "Ghost Task Detector flagged scope addition", time: "3h ago" },
@@ -617,14 +617,14 @@ export const PREVIEW_WORKSPACES: WorkspaceRecord[] = [
   {
     id: "11111111-1111-4111-8111-111111111111",
     user_id: "00000000-0000-4000-8000-000000000001",
-    name: "Agency — Nova",
+    name: "Agency: Nova",
     tone_of_voice: "Structured, bullet-first agency",
     created_at: new Date().toISOString(),
   },
   {
     id: "22222222-2222-4222-8222-222222222222",
     user_id: "00000000-0000-4000-8000-000000000001",
-    name: "Sales — Q4 Pipeline",
+    name: "Sales: Q4 Pipeline",
     tone_of_voice: "Sharp, data-driven B2B sales",
     created_at: new Date().toISOString(),
   },
@@ -634,7 +634,7 @@ export const PREVIEW_KNOWLEDGE: KnowledgeRecord[] = [
   {
     id: "aaaa1111-1111-4111-8111-111111111111",
     workspace_id: "11111111-1111-4111-8111-111111111111",
-    title: "Q4 Campaign Brief — Nova Retail",
+    title: "Q4 Campaign Brief: Nova Retail",
     content:
       "Q4 goal: +35% online orders with CPA under $4. Brand assets use logo v2.4 (dark). Weekly performance reports go out Thursdays at 3 PM.",
     source_type: "note",

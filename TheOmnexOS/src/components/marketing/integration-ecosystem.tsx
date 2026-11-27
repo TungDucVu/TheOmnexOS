@@ -159,7 +159,7 @@ export function IntegrationEcosystem() {
         {/* Subtle Bottom Action Row */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-x border-b border-border bg-card/20 px-5 py-3 text-xs">
           <span className="text-muted-foreground">
-            Start with Brain Vault today—native tool connectors roll out progressively.
+            Start with Brain Vault today. Native tool connectors roll out progressively.
           </span>
           <Link
             href="/workspace"
