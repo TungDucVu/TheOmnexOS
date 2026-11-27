@@ -30,10 +30,10 @@ export default async function WorkspaceSectionPage({
   params,
   searchParams,
 }: {
-  params: Promise<{ workspaceSlug: string; section: string }>;
+  params: Promise<{ slug: string; section: string }>;
   searchParams: Promise<{ preview?: string }>;
 }) {
-  const [{ workspaceSlug, section }, query, auth] = await Promise.all([
+  const [{ slug: workspaceSlug, section }, query, auth] = await Promise.all([
     params,
     searchParams,
     getAuthenticatedUser(),

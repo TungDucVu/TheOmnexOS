@@ -26,9 +26,11 @@ export function slugifyWorkspaceName(name: string): string {
 
 export function workspacePath(
   workspaceName: string,
-  section: WorkspaceRouteSection = "workspace"
+  section: WorkspaceRouteSection = "workspace",
+  prefix = ""
 ): string {
-  return `/${slugifyWorkspaceName(workspaceName)}/${section}`;
+  const cleanPrefix = prefix ? `/${prefix.replace(/^\/+|\/+$/g, "")}` : "";
+  return `${cleanPrefix}/${slugifyWorkspaceName(workspaceName)}/${section}`;
 }
 
 export function sectionToView(section: WorkspaceRouteSection): OmnexAppView {

@@ -57,19 +57,44 @@ export const extractTasksRequestSchema = z.object({
     .string()
     .trim()
     .min(10, "Paste at least 10 characters")
-    .max(15000),
+    .max(20000, "Maximum 20,000 characters per capture"),
+  contentType: z
+    .enum(["email", "meeting_notes", "message", "other"])
+    .optional(),
+  sourceTitle: z.string().trim().max(160).optional(),
 });
 
 export const ghostTaskItemSchema = z.object({
   title: z.string().describe("Short, specific task starting with an action verb"),
+  owner: z
+    .string()
+    .nullable()
+    .describe(
+      "Responsible person ONLY if explicitly identifiable in the text, otherwise null. Never invent an owner."
+    ),
   dueDate: z
     .string()
     .nullable()
-    .describe("Extracted deadline from the text, or null if none"),
+    .describe(
+      "Extracted deadline exactly as stated in the text, or null if none. Never invent a deadline."
+    ),
+  deadlineCertainty: z
+    .enum(["explicit_datetime", "date_only", "ambiguous", "none"])
+    .describe(
+      "explicit_datetime if both day and exact clock time are stated; date_only if only a day/date is stated; ambiguous if relative/vague like tomorrow afternoon or next week; none if no deadline."
+    ),
+  confidence: z
+    .enum(["high", "medium", "needs_review"])
+    .describe(
+      "high if explicit action and commitment; medium if action implied without clear owner/intent; needs_review if inferred from context."
+    ),
+  confidenceReason: z
+    .string()
+    .describe("One short sentence explaining why Omnex detected this task."),
   priority: z.enum(["low", "medium", "high"]).describe("Priority based on urgency"),
   sourceSnippet: z
     .string()
-    .describe("Exact quote from the text showing the commitment or request"),
+    .describe("Exact verbatim quote from the text showing the commitment or request"),
 });
 
 export const extractTasksOutputSchema = z.object({
@@ -84,8 +109,12 @@ export const draftRequestSchema = z.object({
   instruction: z
     .string()
     .trim()
-    .min(5, "Enter at least 5 characters")
-    .max(4000),
+    .max(4000)
+    .default("Draft a clear, grounded reply."),
+  tone: z.enum(["professional", "friendly", "concise"]).default("professional"),
+  threadContext: z.string().trim().max(12000).optional(),
+  userEdits: z.string().trim().max(8000).optional(),
+  commitments: z.array(z.string().trim().max(240)).max(12).optional(),
 });
 
 export type GhostTaskItem = z.infer<typeof ghostTaskItemSchema>;

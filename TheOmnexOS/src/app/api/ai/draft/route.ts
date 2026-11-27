@@ -68,15 +68,35 @@ export async function POST(request: Request) {
     }
   }
 
+  const toneGuidance =
+    parsed.data.tone === "friendly"
+      ? "Warm, approachable, and clear."
+      : parsed.data.tone === "concise"
+        ? "Ultra-concise, 2 to 3 short sentences, zero fluff."
+        : "Professional, direct, and executive-ready.";
+
+  const promptParts = [
+    parsed.data.threadContext
+      ? `ORIGINAL THREAD CONTEXT:\n${parsed.data.threadContext}`
+      : null,
+    parsed.data.commitments && parsed.data.commitments.length > 0
+      ? `DETECTED COMMITMENTS TO PRESERVE:\n${parsed.data.commitments.map((c) => `- ${c}`).join("\n")}`
+      : null,
+    parsed.data.userEdits
+      ? `USER'S CURRENT DRAFT / EDITS (preserve their intent and manual wording where possible):\n${parsed.data.userEdits}`
+      : null,
+    `INSTRUCTION:\n${parsed.data.instruction || "Write a grounded reply."}`,
+  ].filter(Boolean);
+
   const result = streamText({
     model: getGeminiModel(),
     system: [
       `You are the drafting assistant for TheOmnexOS, strictly scoped to workspace "${workspaceName}".`,
-      `Required tone of voice: ${toneOfVoice}.`,
-      "Use only the Brain Vault context below to write a clear, concise English response with no filler.",
+      `Workspace voice: ${toneOfVoice}. Requested tone: ${toneGuidance}`,
+      "Preserve all facts from the original thread, detected commitments, Brain Vault references, and any manual edits the user already made. Never invent facts or claim an email has been sent.",
       `---\nWORKSPACE BRAIN VAULT:\n${knowledgeContext}\n---`,
     ].join("\n"),
-    prompt: parsed.data.instruction,
+    prompt: promptParts.join("\n\n"),
   });
 
   return result.toTextStreamResponse();
