@@ -19,12 +19,12 @@ import {
  */
 export function PersonaCardsGrid() {
   return (
-    <div className="grid grid-cols-1 border-t border-l border-border sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 border-t border-l border-border lg:grid-cols-4">
       {/* CARD 1: FREELANCERS */}
       <Link
         href="/freelancers"
         aria-label="Freelancers solution"
-        className="group relative flex min-h-[360px] flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-6 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)]"
+        className="group relative flex min-h-[260px] min-w-0 flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-3.5 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)] sm:min-h-[340px] sm:p-5 lg:min-h-[360px] lg:p-6"
       >
         <div
           aria-hidden="true"
@@ -63,7 +63,7 @@ export function PersonaCardsGrid() {
         </div>
 
         {/* Bottom Visual: Stacked Isolated Client Pills (uniform h-[132px] baseline) */}
-        <div className="relative mt-8 flex h-[132px] flex-col justify-end gap-2 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 motion-reduce:transition-none">
+        <div className="relative mt-5 flex h-[132px] flex-col justify-end gap-2 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 max-sm:[zoom:0.78] sm:mt-8 motion-reduce:transition-none">
           {[
             { name: "Nova Retail", meta: "Active", active: true },
             { name: "Studio K", meta: "Sealed", active: false },
@@ -107,7 +107,7 @@ export function PersonaCardsGrid() {
       <Link
         href="/agencies"
         aria-label="Agencies solution"
-        className="group relative flex min-h-[360px] flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-6 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)]"
+        className="group relative flex min-h-[260px] min-w-0 flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-3.5 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)] sm:min-h-[340px] sm:p-5 lg:min-h-[360px] lg:p-6"
       >
         <div
           aria-hidden="true"
@@ -144,7 +144,7 @@ export function PersonaCardsGrid() {
         </div>
 
         {/* Bottom Visual: Layered Deliverable Cards (uniform h-[132px] baseline) */}
-        <div className="relative mt-8 flex h-[132px] flex-col justify-end gap-2 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 motion-reduce:transition-none">
+        <div className="relative mt-5 flex h-[132px] flex-col justify-end gap-2 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 max-sm:[zoom:0.78] sm:mt-8 motion-reduce:transition-none">
           <div className="flex flex-col gap-1 rounded-lg border border-white/[0.09] bg-[#15161c] px-3 py-2.5 transition-[border-color,background-color] duration-350 group-hover:border-primary/45 group-hover:bg-[#191727]">
             <div className="flex items-center justify-between text-[11px]">
               <span className="flex items-center gap-1.5 font-medium text-foreground/90">
@@ -187,7 +187,7 @@ export function PersonaCardsGrid() {
       <Link
         href="/sales-ops"
         aria-label="B2B Sales solution"
-        className="group relative flex min-h-[360px] flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-6 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)]"
+        className="group relative flex min-h-[260px] min-w-0 flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-3.5 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)] sm:min-h-[340px] sm:p-5 lg:min-h-[360px] lg:p-6"
       >
         <div
           aria-hidden="true"
@@ -223,7 +223,7 @@ export function PersonaCardsGrid() {
         </div>
 
         {/* Bottom Visual: Active Deal Card & Follow-up Rail (uniform h-[132px] & rounded-lg) */}
-        <div className="relative mt-8 flex h-[132px] flex-col justify-between rounded-lg border border-white/[0.09] bg-[#15161c] p-3 transition-[transform,border-color,background-color] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:border-primary/45 group-hover:bg-[#191727] motion-reduce:transition-none">
+        <div className="relative mt-5 flex h-[132px] flex-col justify-between rounded-lg border border-white/[0.09] bg-[#15161c] p-3 transition-[transform,border-color,background-color] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:border-primary/45 group-hover:bg-[#191727] max-sm:[zoom:0.78] sm:mt-8 motion-reduce:transition-none">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-foreground/90">
               Acme Corp
@@ -260,7 +260,7 @@ export function PersonaCardsGrid() {
       <Link
         href="/founders"
         aria-label="Founders and Ops solution"
-        className="group relative flex min-h-[360px] flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-6 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)]"
+        className="group relative flex min-h-[260px] min-w-0 flex-col justify-between overflow-hidden border-r border-b border-border bg-card/30 p-3.5 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-card/60 hover:shadow-[inset_0_-1px_0_0_rgba(124,107,240,0.65)] sm:min-h-[340px] sm:p-5 lg:min-h-[360px] lg:p-6"
       >
         <div
           aria-hidden="true"
@@ -298,7 +298,7 @@ export function PersonaCardsGrid() {
         </div>
 
         {/* Bottom Visual: Instant Company Brain Query (uniform h-[132px] & rounded-lg) */}
-        <div className="relative mt-8 flex h-[132px] flex-col justify-end gap-2 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 motion-reduce:transition-none">
+        <div className="relative mt-5 flex h-[132px] flex-col justify-end gap-2 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 max-sm:[zoom:0.78] sm:mt-8 motion-reduce:transition-none">
           <div className="flex items-center gap-2 rounded-lg border border-white/[0.09] bg-[#15161c] px-3 py-2.5 text-[11px] text-foreground/90 transition-[border-color,background-color] duration-350 group-hover:border-primary/45 group-hover:bg-[#191727]">
             <Search
               className="size-3.5 shrink-0 text-muted-foreground transition-colors duration-300 group-hover:text-primary"

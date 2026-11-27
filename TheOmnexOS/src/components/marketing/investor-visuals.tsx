@@ -34,7 +34,7 @@ export function FragmentationDiagram() {
   ] as const;
 
   return (
-    <div className="grid grid-cols-1 items-center gap-6 border border-border bg-card/30 p-6 lg:grid-cols-12 lg:p-8">
+    <div className="grid grid-cols-1 items-center gap-5 border border-border bg-card/30 p-4 sm:gap-6 sm:p-6 lg:grid-cols-12 lg:p-8">
       <div className="flex flex-col gap-3 lg:col-span-5">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-muted-foreground">
@@ -50,7 +50,7 @@ export function FragmentationDiagram() {
             return (
               <div
                 key={tool.label}
-                className="flex items-center gap-2.5 rounded-lg border border-dashed border-white/[0.1] bg-[#0b0c0f] px-3 py-2.5"
+                className="flex min-w-0 items-center gap-2 rounded-lg border border-dashed border-white/[0.1] bg-[#0b0c0f] px-2.5 py-2 sm:gap-2.5 sm:px-3 sm:py-2.5"
               >
                 <Icon
                   className="size-3.5 shrink-0 text-muted-foreground"
@@ -71,6 +71,7 @@ export function FragmentationDiagram() {
       </div>
 
       <div className="flex flex-col items-center justify-center gap-2 lg:col-span-2">
+        <div className="h-4 w-px bg-gradient-to-b from-white/15 to-primary/70 lg:hidden" />
         <div className="hidden h-px w-full bg-gradient-to-r from-white/10 via-primary/70 to-primary lg:block" />
         <div className="flex items-center gap-2 rounded-lg border border-primary/45 bg-[#161522] px-3.5 py-2 shadow-[0_0_24px_rgba(124,107,240,0.16)]">
           <Image
@@ -80,13 +81,14 @@ export function FragmentationDiagram() {
             height={16}
             className="size-4 shrink-0 object-contain"
           />
-          <span className="font-mono text-xs font-medium text-foreground">
+          <span className="whitespace-nowrap font-mono text-xs font-medium text-foreground">
             Omnex OS
           </span>
         </div>
-        <span className="font-mono text-[10px] text-primary">
+        <span className="whitespace-nowrap font-mono text-[10px] text-primary">
           Intelligence layer
         </span>
+        <div className="h-4 w-px bg-gradient-to-b from-primary/70 to-white/15 lg:hidden" />
       </div>
 
       <div className="flex flex-col gap-3 lg:col-span-5">
@@ -102,7 +104,7 @@ export function FragmentationDiagram() {
           {outcomes.map((item, idx) => (
             <div
               key={item.label}
-              className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.09] bg-[#121318] px-3.5 py-3"
+              className="flex flex-col gap-0.5 rounded-lg border border-white/[0.09] bg-[#121318] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-3"
             >
               <div className="flex items-center gap-2.5">
                 <span className="font-mono text-[10px] text-primary">
@@ -112,7 +114,7 @@ export function FragmentationDiagram() {
                   {item.label}
                 </span>
               </div>
-              <span className="font-mono text-[10px] text-muted-foreground">
+              <span className="pl-6 font-mono text-[10px] text-muted-foreground sm:pl-0">
                 {item.detail}
               </span>
             </div>
@@ -159,7 +161,7 @@ export function OmnexArchitectureDiagram() {
 
   return (
     <div
-      className="relative flex flex-col gap-6 overflow-hidden border border-border bg-[#0a0b0e] p-6 lg:p-10"
+      className="relative flex flex-col gap-5 overflow-hidden border border-border bg-[#0a0b0e] p-4 sm:gap-6 sm:p-6 lg:p-10"
       style={{
         backgroundImage:
           "radial-gradient(rgba(242,242,245,0.09) 1px, transparent 1px)",
@@ -168,7 +170,7 @@ export function OmnexArchitectureDiagram() {
     >
       {/* Tier 1: Omnex OS Unified Intelligence Layer */}
       <div className="flex flex-col items-center gap-2">
-        <div className="flex w-full max-w-xl items-center justify-between gap-4 rounded-xl border border-primary/55 bg-[#161522] px-5 py-4 shadow-[0_0_36px_rgba(124,107,240,0.16)]">
+        <div className="flex w-full max-w-xl items-center justify-between gap-3 rounded-xl border border-primary/55 bg-[#161522] px-4 py-3.5 shadow-[0_0_36px_rgba(124,107,240,0.16)] sm:px-5 sm:py-4">
           <div className="flex items-center gap-3">
             <Image
               src="/brand/theomnex-mark.png"
@@ -192,37 +194,37 @@ export function OmnexArchitectureDiagram() {
         </div>
         <div
           aria-hidden="true"
-          className="h-5 w-px bg-gradient-to-b from-primary/70 to-white/15"
+          className="h-4 w-px bg-gradient-to-b from-primary/70 to-white/15 sm:h-5"
         />
       </div>
 
       {/* Tier 2: Two Operating Contexts (Personal Brain & Company Brain) */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-2.5 rounded-xl border border-white/[0.1] bg-[#111218]/95 p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-medium text-foreground">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+        <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-white/[0.1] bg-[#111218]/95 p-3.5 sm:gap-2.5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <h3 className="text-sm font-medium text-foreground sm:text-base">
               Personal Brain
             </h3>
-            <span className="rounded border border-border bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-              Individual context
+            <span className="rounded border border-border bg-white/[0.03] px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground sm:px-2 sm:text-[10px]">
+              Individual
             </span>
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
+          <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
             Isolated client workspaces, personal knowledge, and individual
             writing voice for freelancers, creators, and independent builders.
           </p>
         </div>
 
-        <div className="flex flex-col gap-2.5 rounded-xl border border-white/[0.1] bg-[#111218]/95 p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-medium text-foreground">
+        <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-white/[0.1] bg-[#111218]/95 p-3.5 sm:gap-2.5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <h3 className="text-sm font-medium text-foreground sm:text-base">
               Company Brain
             </h3>
-            <span className="rounded border border-border bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-              Organizational context
+            <span className="rounded border border-border bg-white/[0.03] px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground sm:px-2 sm:text-[10px]">
+              Organization
             </span>
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
+          <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
             Shared internal knowledge, team coordination, adaptive workflows,
             and operational visibility across departments.
           </p>
@@ -230,37 +232,37 @@ export function OmnexArchitectureDiagram() {
       </div>
 
       {/* Connector to Enterprise Capability Layer */}
-      <div className="flex flex-col items-center gap-2 pt-1">
+      <div className="flex flex-col items-center gap-2 pt-0.5">
         <div
           aria-hidden="true"
-          className="h-5 w-px bg-gradient-to-b from-white/15 to-primary/50"
+          className="h-4 w-px bg-gradient-to-b from-white/15 to-primary/50 sm:h-5"
         />
         <span className="rounded border border-border bg-[#111217] px-3 py-1 font-mono text-[10px] text-muted-foreground">
           Enterprise capability layer
         </span>
       </div>
 
-      {/* Tier 3: 4 Enterprise Capability Modules */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Tier 3: 4 Enterprise Capability Modules (2x2 mobile, 4-col desktop) */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {enterpriseCapabilities.map((cap) => {
           const Icon = cap.icon;
           return (
             <div
               key={cap.name}
-              className="flex flex-col gap-2 rounded-lg border border-border bg-[#111217]/95 p-4 transition-colors duration-150 hover:border-primary/40 sm:p-5"
+              className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-[#111217]/95 p-3.5 transition-colors duration-150 hover:border-primary/40 sm:p-5"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex size-7 items-center justify-center rounded-md border border-border bg-secondary/70 text-primary">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-secondary/70 text-primary">
                   <Icon className="size-3.5" strokeWidth={1.6} />
                 </span>
-                <span className="truncate font-mono text-[10px] text-muted-foreground">
+                <span className="truncate font-mono text-[9px] text-muted-foreground sm:text-[10px]">
                   {cap.role}
                 </span>
               </div>
-              <h4 className="text-sm font-medium text-foreground">
+              <h4 className="text-xs font-medium text-foreground sm:text-sm">
                 {cap.name}
               </h4>
-              <p className="text-xs leading-relaxed text-muted-foreground">
+              <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
                 {cap.detail}
               </p>
             </div>
@@ -278,7 +280,7 @@ export function IntelligenceAdvantageGrid() {
   return (
     <div className="grid grid-cols-1 border-t border-l border-border md:grid-cols-3">
       {/* 01: Persistent Context */}
-      <div className="flex flex-col justify-between gap-6 border-r border-b border-border bg-card/30 p-6 transition-colors duration-150 hover:bg-card/60 sm:p-7">
+      <div className="flex min-w-0 flex-col justify-between gap-5 border-r border-b border-border bg-card/30 p-5 transition-colors duration-150 hover:bg-card/60 sm:gap-6 sm:p-7">
         <div className="flex flex-col gap-2 rounded-lg border border-border bg-[#0b0c0f] p-3.5 font-mono text-[10px]">
           <div className="flex items-center gap-1.5 text-muted-foreground">
             <span className="rounded border border-border bg-white/[0.03] px-2 py-0.5">
@@ -310,7 +312,7 @@ export function IntelligenceAdvantageGrid() {
       </div>
 
       {/* 02: Proactive Intelligence */}
-      <div className="flex flex-col justify-between gap-6 border-r border-b border-border bg-card/30 p-6 transition-colors duration-150 hover:bg-card/60 sm:p-7">
+      <div className="flex min-w-0 flex-col justify-between gap-5 border-r border-b border-border bg-card/30 p-5 transition-colors duration-150 hover:bg-card/60 sm:gap-6 sm:p-7">
         <div className="flex flex-col gap-2 rounded-lg border border-border bg-[#0b0c0f] p-3.5 text-[11px]">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
@@ -337,7 +339,7 @@ export function IntelligenceAdvantageGrid() {
       </div>
 
       {/* 03: Adaptive Execution */}
-      <div className="flex flex-col justify-between gap-6 border-r border-b border-border bg-card/30 p-6 transition-colors duration-150 hover:bg-card/60 sm:p-7">
+      <div className="flex min-w-0 flex-col justify-between gap-5 border-r border-b border-border bg-card/30 p-5 transition-colors duration-150 hover:bg-card/60 sm:gap-6 sm:p-7">
         <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-[#0b0c0f] px-3.5 py-4 font-mono text-[10px]">
           <span className="text-muted-foreground">Context</span>
           <span className="h-px flex-1 bg-white/15" />
@@ -370,16 +372,16 @@ export function DifferentiationVisualGrid() {
   return (
     <div className="grid grid-cols-1 border-t border-l border-border md:grid-cols-2">
       {/* 01: Multi-Workspace Isolation */}
-      <div className="flex flex-col justify-between gap-6 border-r border-b border-border bg-card/30 p-6 transition-colors duration-150 hover:bg-card/60 sm:p-7">
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-[#0b0c0f] p-3 text-[11px]">
-          <span className="flex-1 truncate rounded border border-primary/40 bg-[#161522] px-2.5 py-1.5 font-mono text-foreground">
+      <div className="flex min-w-0 flex-col justify-between gap-5 border-r border-b border-border bg-card/30 p-5 transition-colors duration-150 hover:bg-card/60 sm:gap-6 sm:p-7">
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-[#0b0c0f] p-2.5 text-[10px] sm:p-3 sm:text-[11px]">
+          <span className="min-w-0 flex-1 truncate rounded border border-primary/40 bg-[#161522] px-2 py-1.5 font-mono text-foreground sm:px-2.5">
             Client A · Context
           </span>
           <Lock
             className="size-3.5 shrink-0 text-primary"
             strokeWidth={1.6}
           />
-          <span className="flex-1 truncate rounded border border-border bg-white/[0.02] px-2.5 py-1.5 font-mono text-muted-foreground">
+          <span className="min-w-0 flex-1 truncate rounded border border-border bg-white/[0.02] px-2 py-1.5 font-mono text-muted-foreground sm:px-2.5">
             Client B · Separate
           </span>
         </div>
@@ -396,8 +398,8 @@ export function DifferentiationVisualGrid() {
       </div>
 
       {/* 02: Proactive Intelligence */}
-      <div className="flex flex-col justify-between gap-6 border-r border-b border-border bg-card/30 p-6 transition-colors duration-150 hover:bg-card/60 sm:p-7">
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-[#0b0c0f] px-3.5 py-3 text-xs">
+      <div className="flex min-w-0 flex-col justify-between gap-5 border-r border-b border-border bg-card/30 p-5 transition-colors duration-150 hover:bg-card/60 sm:gap-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-[#0b0c0f] px-3.5 py-3 text-xs">
           <span className="inline-flex items-center gap-2 text-foreground/90">
             <ScanText className="size-3.5 text-primary" strokeWidth={1.6} />
             Commitment &amp; nudge surfaced
@@ -419,7 +421,7 @@ export function DifferentiationVisualGrid() {
       </div>
 
       {/* 03: Adaptive Workflow Automation */}
-      <div className="flex flex-col justify-between gap-6 border-r border-b border-border bg-card/30 p-6 transition-colors duration-150 hover:bg-card/60 sm:p-7">
+      <div className="flex min-w-0 flex-col justify-between gap-5 border-r border-b border-border bg-card/30 p-5 transition-colors duration-150 hover:bg-card/60 sm:gap-6 sm:p-7">
         <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-[#0b0c0f] px-3.5 py-3 font-mono text-[11px]">
           <span className="text-muted-foreground">Context</span>
           <span className="h-px flex-1 bg-white/15" />
@@ -442,7 +444,7 @@ export function DifferentiationVisualGrid() {
       </div>
 
       {/* 04: Enterprise Security Architecture (honest status, Local-First moved to Roadmap) */}
-      <div className="flex flex-col justify-between gap-6 border-r border-b border-border bg-card/30 p-6 transition-colors duration-150 hover:bg-card/60 sm:p-7">
+      <div className="flex min-w-0 flex-col justify-between gap-5 border-r border-b border-border bg-card/30 p-5 transition-colors duration-150 hover:bg-card/60 sm:gap-6 sm:p-7">
         <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-[#0b0c0f] px-3.5 py-3 font-mono text-[11px]">
           <span className="inline-flex items-center gap-1.5 text-foreground">
             <Shield className="size-3.5 text-primary" strokeWidth={1.6} />
@@ -493,12 +495,12 @@ export function GtmExpansionMap() {
   ] as const;
 
   return (
-    <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-3 lg:gap-4">
       {stages.map((st, idx) => (
         <div
           key={st.phase}
           className={cn(
-            "flex h-full flex-col justify-between gap-6 border border-border bg-card/35 p-6 transition-colors duration-150 hover:bg-card/60",
+            "flex h-full min-w-0 flex-col justify-between gap-5 border border-border bg-card/35 p-5 transition-colors duration-150 hover:bg-card/60 sm:gap-6 sm:p-6",
             idx === 0 && "border-primary/45 bg-[#141320]/75"
           )}
         >

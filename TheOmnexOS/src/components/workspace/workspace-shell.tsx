@@ -787,8 +787,9 @@ export function WorkspaceShell({
 
       {/* Main Precision Dark Workbench */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass-chrome sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border px-6">
-          <div className="flex items-center gap-2 text-sm">
+        <header className="glass-chrome sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4 sm:px-6">
+          {/* Desktop breadcrumb */}
+          <div className="hidden min-w-0 items-center gap-2 text-sm md:flex">
             <span className="truncate font-medium text-foreground">
               {activeWorkspace?.name ?? "TheOmnexOS"}
             </span>
@@ -798,7 +799,60 @@ export function WorkspaceShell({
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          {/* Mobile workspace switcher (< md, where left sidebar is hidden) */}
+          <div className="flex min-w-0 items-center gap-2 md:hidden">
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 max-w-[190px] justify-between gap-1.5 bg-card/70 px-2.5 text-xs font-medium"
+                  />
+                }
+              >
+                <span className="truncate">
+                  {activeWorkspace?.name ?? "No workspace"}
+                </span>
+                <ChevronsUpDown data-icon="inline-end" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-60">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Workspaces (RLS)</DropdownMenuLabel>
+                  {workspaces.map((ws) => (
+                    <DropdownMenuItem
+                      key={ws.id}
+                      onClick={() => handleSelectWorkspace(ws)}
+                    >
+                      <span className="flex-1 truncate">{ws.name}</span>
+                      {ws.id === activeWorkspace?.id ? <Check /> : null}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={() => setCreateOpen(true)}>
+                    <Plus />
+                    New workspace
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleSignOut}>
+                    <LogOut />
+                    {userEmail ? "Sign out" : "Sign in"}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-secondary/50 text-muted-foreground transition-colors duration-150 hover:border-white/15 hover:text-foreground sm:hidden"
+              aria-label="Open command palette"
+            >
+              <Search className="size-3.5" strokeWidth={1.5} />
+            </button>
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
@@ -812,20 +866,25 @@ export function WorkspaceShell({
                 <Kbd>K</Kbd>
               </span>
             </button>
-            <span className="inline-flex items-center gap-2 font-mono text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground sm:gap-2 sm:text-xs">
               <span
                 className={cn(
                   "inline-block size-1.5 rounded-full",
                   geminiConfigured ? "bg-[#4cc38a]" : "bg-amber-400"
                 )}
               />
-              {geminiConfigured ? "Gemini" : "No Gemini key"}
+              <span className="hidden sm:inline">
+                {geminiConfigured ? "Gemini" : "No Gemini key"}
+              </span>
+              <span className="sm:hidden">
+                {geminiConfigured ? "AI" : "Demo"}
+              </span>
             </span>
           </div>
         </header>
 
         <ScrollArea className="flex-1">
-          <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-6">
+          <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 sm:p-6">
             {!supabaseConfigured || !geminiConfigured ? (
               <Alert>
                 <AlertCircle />
@@ -847,7 +906,7 @@ export function WorkspaceShell({
               className="w-full"
             >
               {/* Mobile-only tab bar (desktop uses left sidebar) */}
-              <TabsList className="md:hidden">
+              <TabsList className="grid w-full grid-cols-3 md:hidden">
                 <TabsTrigger value="command">Command</TabsTrigger>
                 <TabsTrigger value="vault">
                   Vault ({activeKnowledge.length})

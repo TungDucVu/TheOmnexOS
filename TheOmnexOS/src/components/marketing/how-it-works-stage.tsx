@@ -101,11 +101,64 @@ export function HowItWorksStage() {
 
   return (
     <div className="grid grid-cols-1 border border-border bg-card/30 lg:grid-cols-12">
-      {/* Left Column (5/12): Interactive Step Rail (WAI-ARIA Tablist) */}
+      {/* Mobile Compact Step Switcher (< lg): keeps active step + preview visible together */}
+      <div className="flex flex-col border-b border-border lg:hidden">
+        <div
+          role="tablist"
+          aria-label="How Omnex works steps"
+          className="grid grid-cols-4 border-b border-border bg-[#090a0d]"
+        >
+          {STEPS.map((step, idx) => {
+            const isActive = idx === activeIndex;
+            return (
+              <button
+                key={step.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => selectStep(idx)}
+                className={cn(
+                  "relative flex cursor-pointer flex-col items-center gap-0.5 border-r border-border px-2 py-2.5 text-center transition-colors duration-150 last:border-r-0",
+                  isActive
+                    ? "bg-card/70 text-foreground"
+                    : "text-muted-foreground hover:bg-card/40 hover:text-foreground"
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute right-0 bottom-0 left-0 h-0.5 transition-colors duration-150",
+                    isActive ? "bg-primary" : "bg-transparent"
+                  )}
+                />
+                <span
+                  className={cn(
+                    "font-mono text-[10px] tabular-nums",
+                    isActive ? "text-primary" : "text-muted-foreground"
+                  )}
+                >
+                  {step.number}
+                </span>
+                <span className="text-xs font-medium">{step.name}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-col gap-1 bg-card/40 px-4 py-3.5">
+          <span className="text-sm font-medium text-foreground">
+            {activeStep.title}
+          </span>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {activeStep.description}
+          </p>
+        </div>
+      </div>
+
+      {/* Desktop Left Column (5/12): Interactive Step Rail (WAI-ARIA Tablist) */}
       <div
         role="tablist"
         aria-label="How Omnex works steps"
-        className="flex flex-col border-b border-border lg:col-span-5 lg:border-r lg:border-b-0"
+        className="hidden flex-col border-r border-border lg:col-span-5 lg:flex"
       >
         {STEPS.map((step, idx) => {
           const isActive = idx === activeIndex;
@@ -197,8 +250,8 @@ export function HowItWorksStage() {
         className="flex min-h-[340px] flex-col justify-between bg-[#0b0c0f] lg:col-span-7 lg:h-full"
       >
         {/* Top Stage Chrome */}
-        <div className="flex items-center justify-between gap-3 border-b border-border bg-card/40 px-5 py-3">
-          <div className="flex items-center gap-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-card/40 px-4 py-2.5 sm:px-5 sm:py-3">
+          <div className="flex items-center gap-2">
             <Image
               src="/brand/theomnex-mark.png"
               alt="TheOmnexOS"
@@ -209,7 +262,7 @@ export function HowItWorksStage() {
             <span className="text-xs font-medium text-foreground">
               Nova Retail
             </span>
-            <span className="rounded border border-border bg-background/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+            <span className="hidden rounded border border-border bg-background/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-block">
               Demo workspace
             </span>
           </div>
@@ -221,7 +274,7 @@ export function HowItWorksStage() {
         {/* Stage Canvas (morphs per active step) */}
         <div
           key={activeStep.id}
-          className="animate-pane-enter flex flex-1 flex-col justify-center gap-4 px-5 py-6 sm:px-7 motion-reduce:animate-none"
+          className="animate-pane-enter flex flex-1 flex-col justify-center gap-4 px-4 py-5 sm:px-7 sm:py-6 motion-reduce:animate-none"
         >
           {activeStep.id === "connect" ? (
             <>
@@ -251,7 +304,7 @@ export function HowItWorksStage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {[
                   { icon: Mail, label: "Email thread", meta: "Captured" },
                   { icon: Calendar, label: "Thu review", meta: "Linked" },

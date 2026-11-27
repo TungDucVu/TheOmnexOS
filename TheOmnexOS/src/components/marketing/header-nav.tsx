@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface NavDropdownItem {
@@ -329,5 +332,187 @@ export function HeaderNav() {
         );
       })}
     </nav>
+  );
+}
+
+const MOBILE_NAV_SECTIONS: readonly {
+  title: string;
+  links: readonly { label: string; href: string }[];
+}[] = [
+  {
+    title: "Product",
+    links: [
+      { label: "Features", href: "/features" },
+      { label: "Brain", href: "/brain" },
+      { label: "AI", href: "/ai" },
+      { label: "Workflows", href: "/workflows" },
+      { label: "Security", href: "/security" },
+      { label: "Pricing", href: "/pricing" },
+    ],
+  },
+  {
+    title: "Solutions",
+    links: [
+      { label: "Freelancers", href: "/freelancers" },
+      { label: "Agencies", href: "/agencies" },
+      { label: "Sales & Ops", href: "/sales-ops" },
+      { label: "Enterprise", href: "/enterprise" },
+    ],
+  },
+  {
+    title: "Resources",
+    links: [
+      { label: "Docs", href: "/docs" },
+      { label: "API", href: "/api" },
+      { label: "Guides", href: "/guides" },
+      { label: "Blog", href: "/blog" },
+      { label: "Changelog", href: "/changelog" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "Team", href: "/team" },
+      { label: "Careers", href: "/careers" },
+      { label: "Contact", href: "/contact" },
+      { label: "Investors", href: "/investors" },
+    ],
+  },
+];
+
+export function MobileNavMenu() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="md:hidden">
+      <button
+        type="button"
+        aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      >
+        {open ? (
+          <X className="size-5" strokeWidth={1.6} />
+        ) : (
+          <Menu className="size-5" strokeWidth={1.6} />
+        )}
+      </button>
+
+      {open && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile navigation"
+              className="fixed inset-0 z-50 flex justify-end md:hidden"
+            >
+              {/* Dimmed backdrop (click to close) */}
+              <div
+                aria-hidden="true"
+                onClick={() => setOpen(false)}
+                className="animate-page-reveal fixed inset-0 bg-black/65 backdrop-blur-xs"
+              />
+
+              {/* Slide-over right drawer */}
+              <div className="animate-drawer-slide-in relative z-10 flex h-full w-[84vw] max-w-[340px] flex-col border-l border-border bg-[#09090b] text-foreground shadow-[-16px_0_48px_rgba(0,0,0,0.75)]">
+                {/* Drawer top bar */}
+                <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-5">
+                  <Link
+                    href="/"
+                    onClick={() => setOpen(false)}
+                    className="focus-visible:outline-none"
+                  >
+                    <BrandLogo />
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label="Close navigation menu"
+                    onClick={() => setOpen(false)}
+                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                  >
+                    <X className="size-5" strokeWidth={1.6} />
+                  </button>
+                </div>
+
+                {/* Scrollable Linear-style nav list */}
+                <nav
+                  aria-label="Mobile navigation links"
+                  className="flex flex-1 flex-col gap-7 overflow-y-auto px-5 pt-6 pb-8"
+                >
+                  {MOBILE_NAV_SECTIONS.map((section) => (
+                    <div key={section.title} className="flex flex-col gap-2.5">
+                      <span className="text-xs text-muted-foreground">
+                        {section.title}
+                      </span>
+                      <div className="flex flex-col gap-1.5">
+                        {section.links.map((item) => {
+                          const isCurrent = pathname === item.href;
+                          return (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              onClick={() => setOpen(false)}
+                              className={cn(
+                                "inline-flex w-fit items-center gap-2 text-lg leading-snug font-medium tracking-[-0.02em] transition-colors duration-150",
+                                isCurrent
+                                  ? "text-primary"
+                                  : "text-foreground hover:text-foreground/80"
+                              )}
+                            >
+                              <span>{item.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </nav>
+
+                {/* Bottom actions */}
+                <div className="flex shrink-0 items-center gap-2.5 border-t border-border px-5 py-4">
+                  <Link
+                    href="/login"
+                    onClick={() => setOpen(false)}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "h-9 flex-1 justify-center text-xs font-medium"
+                    )}
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    href="/onboarding"
+                    onClick={() => setOpen(false)}
+                    className={cn(
+                      buttonVariants({ size: "sm" }),
+                      "cta-bone h-9 flex-1 justify-center text-xs font-medium"
+                    )}
+                  >
+                    Get started
+                  </Link>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
+    </div>
   );
 }

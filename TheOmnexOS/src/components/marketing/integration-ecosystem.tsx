@@ -133,23 +133,23 @@ export function IntegrationEcosystem() {
 
       {/* Unified Hairline Container: Integration Grid + 3-Pillar Strip Below */}
       <div className="flex flex-col">
-        <div className="grid grid-cols-1 border-t border-l border-border sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-3 border-t border-l border-border">
           {visibleItems.map((item) => (
             <IntegrationCard key={item.id} item={item} />
           ))}
         </div>
 
         {/* 3-Pillar No-Migration Strip (placed after grid) */}
-        <div className="grid grid-cols-1 border-l border-border md:grid-cols-3">
+        <div className="grid grid-cols-3 border-l border-border">
           {NO_MIGRATION_PILLARS.map((pillar) => (
             <div
               key={pillar.title}
-              className="flex flex-col gap-1.5 border-r border-b border-border bg-background px-5 py-5"
+              className="flex min-w-0 flex-col gap-1 border-r border-b border-border bg-background p-3 sm:gap-1.5 sm:px-5 sm:py-5"
             >
-              <h3 className="text-sm font-medium text-foreground">
+              <h3 className="text-[11px] leading-tight font-medium text-foreground sm:text-sm">
                 {pillar.title}
               </h3>
-              <p className="text-xs leading-relaxed text-muted-foreground">
+              <p className="text-[10px] leading-snug text-muted-foreground sm:text-xs sm:leading-relaxed">
                 {pillar.detail}
               </p>
             </div>

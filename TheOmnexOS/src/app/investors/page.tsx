@@ -165,21 +165,14 @@ export default function InvestorsPage() {
             <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/45 to-background" />
           </div>
 
-          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 pt-24 pb-16 lg:pt-32 lg:pb-20">
+          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-16 pb-14 sm:gap-12 sm:px-6 sm:pt-24 sm:pb-16 lg:pt-32 lg:pb-20">
             <div className="mx-auto flex max-w-3xl flex-col items-center gap-5 text-center">
-              <span className="animate-hero-enter font-mono text-xs text-primary">
-                The Omnex · Investor Overview · Pre-Seed
-              </span>
-
-              <h1
-                style={{ animationDelay: "100ms" }}
-                className="animate-hero-enter text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[54px] lg:leading-[1.06]"
-              >
+              <h1 className="animate-hero-enter text-balance text-[34px] leading-[1.08] font-medium tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[54px] lg:leading-[1.06]">
                 Building the Proactive AI Operating System for Modern Work.
               </h1>
 
               <p
-                style={{ animationDelay: "200ms" }}
+                style={{ animationDelay: "100ms" }}
                 className="animate-hero-enter max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base"
               >
                 The Omnex connects fragmented tools, conversations, and
@@ -189,14 +182,14 @@ export default function InvestorsPage() {
               </p>
 
               <div
-                style={{ animationDelay: "300ms" }}
-                className="animate-hero-enter flex flex-wrap items-center justify-center gap-3 pt-1"
+                style={{ animationDelay: "200ms" }}
+                className="animate-hero-enter flex w-full max-w-xs flex-col items-center justify-center gap-3 pt-1 sm:w-auto sm:max-w-none sm:flex-row"
               >
                 <a
                   href="#investor-access"
                   className={cn(
                     buttonVariants({ size: "lg" }),
-                    "cta-bone h-10 px-5 text-sm font-medium"
+                    "cta-bone h-10 w-full px-5 text-sm font-medium sm:w-auto"
                   )}
                 >
                   Request Investor Deck
@@ -207,7 +200,7 @@ export default function InvestorsPage() {
                     buttonVariants({
                       variant: "outline",
                       size: "lg",
-                      className: "h-10 px-5 text-sm font-medium",
+                      className: "h-10 w-full px-5 text-sm font-medium sm:w-auto",
                     }),
                     "press-tactile"
                   )}
@@ -219,13 +212,13 @@ export default function InvestorsPage() {
 
             {/* Compact Secondary Investor Snapshot Bar */}
             <dl
-              style={{ animationDelay: "400ms" }}
+              style={{ animationDelay: "300ms" }}
               className="animate-hero-enter grid grid-cols-2 border-t border-l border-border sm:grid-cols-3 lg:grid-cols-5"
             >
               {SNAPSHOT_ITEMS.map((item) => (
                 <div
                   key={item.label}
-                  className="flex flex-col gap-0.5 border-r border-b border-border bg-card/30 px-4 py-3"
+                  className="flex flex-col gap-0.5 border-r border-b border-border bg-card/30 px-4 py-3 last:col-span-2 sm:last:col-span-1"
                 >
                   <dt className="font-mono text-[10px] text-muted-foreground">
                     {item.label}
@@ -241,11 +234,8 @@ export default function InvestorsPage() {
 
         {/* 02. PROBLEM & WHY NOW — VISUALIZE FRAGMENTATION */}
         <section id="problem" className="scroll-mt-28 border-b border-border">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-16 lg:py-20">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-14 sm:gap-10 sm:px-6 sm:py-16 lg:py-20">
             <div className="flex max-w-2xl flex-col gap-2">
-              <span className="font-mono text-xs text-primary">
-                02 · Problem &amp; Why Now
-              </span>
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 Work has evolved. The way we manage it hasn&rsquo;t.
               </h2>
@@ -297,11 +287,8 @@ export default function InvestorsPage() {
 
         {/* 03. PRODUCT — OMNEX ARCHITECTURE (CENTERPIECE SECTION) */}
         <section id="product" className="scroll-mt-28 border-b border-border">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-24 lg:py-28">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-16 sm:gap-10 sm:px-6 sm:py-24 lg:py-28">
             <div className="flex max-w-2xl flex-col gap-2">
-              <span className="font-mono text-xs text-primary">
-                03 · Product Architecture
-              </span>
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 One intelligent operating system. Every way of working.
               </h2>
@@ -317,11 +304,8 @@ export default function InvestorsPage() {
 
         {/* 04. THE INTELLIGENCE ADVANTAGE — FROM CONTEXT TO COMPETITIVE EDGE */}
         <section className="border-b border-border">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-20 lg:py-24">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-14 sm:gap-10 sm:px-6 sm:py-20 lg:py-24">
             <div className="flex max-w-2xl flex-col gap-2">
-              <span className="font-mono text-xs text-primary">
-                04 · The Intelligence Advantage
-              </span>
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 From context to competitive edge.
               </h2>
@@ -339,9 +323,6 @@ export default function InvestorsPage() {
         <section className="border-b border-border">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-16 lg:py-20">
             <div className="flex max-w-2xl flex-col gap-2">
-              <span className="font-mono text-xs text-primary">
-                05 · Differentiation
-              </span>
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 Intelligence should understand the workspace, not just the
                 prompt.
@@ -356,9 +337,6 @@ export default function InvestorsPage() {
         <section id="market" className="scroll-mt-28 border-b border-border">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-16 lg:py-20">
             <div className="flex max-w-2xl flex-col gap-2">
-              <span className="font-mono text-xs text-primary">
-                06 · Market &amp; Go-To-Market
-              </span>
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 Start with the individual. Expand into the organization.
               </h2>
@@ -372,19 +350,16 @@ export default function InvestorsPage() {
         <section className="border-b border-border">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-16 lg:py-20">
             <div className="flex max-w-2xl flex-col gap-2">
-              <span className="font-mono text-xs text-primary">
-                07 · Revenue Architecture
-              </span>
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 A scalable model built around how people work.
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 border-t border-l border-border sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 border-t border-l border-border lg:grid-cols-4">
               {SAAS_PROGRESSION.map((item) => (
                 <div
                   key={item.tier}
-                  className="flex flex-col justify-between gap-5 border-r border-b border-border bg-card/30 p-6 transition-colors duration-150 hover:bg-card/60"
+                  className="flex min-w-0 flex-col justify-between gap-4 border-r border-b border-border bg-card/30 p-4 transition-colors duration-150 hover:bg-card/60 sm:gap-5 sm:p-6"
                 >
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
@@ -457,9 +432,6 @@ export default function InvestorsPage() {
         <section id="roadmap" className="scroll-mt-28 border-b border-border">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-16 lg:py-20">
             <div className="flex max-w-2xl flex-col gap-2">
-              <span className="font-mono text-xs text-primary">
-                08 · Progress &amp; Roadmap
-              </span>
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 Building toward a new operating layer for work.
               </h2>
@@ -529,11 +501,8 @@ export default function InvestorsPage() {
 
         {/* 09. FOUNDING TEAM — EDITORIAL TYPOGRAPHIC PROFILES */}
         <section id="team" className="scroll-mt-28 border-b border-border">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-16 lg:py-20">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-14 sm:gap-10 sm:px-6 sm:py-16 lg:py-20">
             <div className="flex max-w-2xl flex-col gap-2">
-              <span className="font-mono text-xs text-primary">
-                09 · Founding Team
-              </span>
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 Built by hands-on builders.
               </h2>
@@ -544,12 +513,12 @@ export default function InvestorsPage() {
                 {FOUNDERS.map((founder) => (
                   <div
                     key={founder.role}
-                    className="flex items-start gap-5 border-r border-b border-border bg-card/30 p-7"
+                    className="flex items-start gap-4 border-r border-b border-border bg-card/30 p-5 sm:gap-5 sm:p-7"
                   >
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border bg-[#121318] font-mono text-xs font-medium text-primary">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-[#121318] font-mono text-xs font-medium text-primary sm:size-12">
                       {founder.monogram}
                     </span>
-                    <div className="flex flex-col gap-2">
+                    <div className="flex min-w-0 flex-col gap-2">
                       <div className="flex flex-col gap-0.5">
                         <h3 className="text-base font-medium text-foreground">
                           {founder.name}
@@ -566,7 +535,7 @@ export default function InvestorsPage() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-2 border-l border-border lg:grid-cols-4">
+              <div className="grid grid-cols-1 border-l border-border sm:grid-cols-2 lg:grid-cols-4">
                 {APPROACH_STRIP.map((item) => (
                   <div
                     key={item}
@@ -598,12 +567,9 @@ export default function InvestorsPage() {
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background" />
           </div>
 
-          <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 px-6 py-24 lg:grid-cols-12">
+          <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-4 py-16 sm:gap-12 sm:px-6 sm:py-24 lg:grid-cols-12">
             <div className="flex flex-col justify-between gap-8 lg:col-span-5">
               <div className="flex flex-col gap-4">
-                <span className="font-mono text-xs text-primary">
-                  10 · Investor Access
-                </span>
                 <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                   Backing the next evolution of work.
                 </h2>

@@ -178,10 +178,30 @@ export function InteractiveSandbox() {
   const [isApproved, setIsApproved] = useState<boolean>(false);
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const [regenNonce, setRegenNonce] = useState<number>(0);
+  const [mobileZoom, setMobileZoom] = useState<number>(1);
 
+  const outerFrameRef = useRef<HTMLDivElement | null>(null);
   const streamTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const highlightRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const voiceMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = outerFrameRef.current;
+    if (!el) return;
+    const DESKTOP_CANVAS_WIDTH = 980;
+    const updateZoom = () => {
+      const width = el.clientWidth;
+      if (width > 0 && width < DESKTOP_CANVAS_WIDTH) {
+        setMobileZoom(width / DESKTOP_CANVAS_WIDTH);
+      } else {
+        setMobileZoom(1);
+      }
+    };
+    updateZoom();
+    const observer = new ResizeObserver(updateZoom);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const workspace: PreviewAppWorkspace =
     PREVIEW_APP_WORKSPACES.find((w) => w.id === workspaceId) ??
@@ -383,90 +403,68 @@ export function InteractiveSandbox() {
   ];
 
   return (
-    <div className="surface-float overflow-hidden rounded-xl border border-white/[0.09] bg-[#0b0c0f]">
-      {/* TOP SEALED WORKSPACE DOCK (Omnex Signature Bar) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-[#090a0d] px-4 py-2.5 sm:px-5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Image
-            src="/brand/theomnex-mark.png"
-            alt="TheOmnexOS"
-            width={16}
-            height={16}
-            className="size-4 shrink-0 object-contain"
-          />
+    <div ref={outerFrameRef} className="w-full overflow-hidden">
+      <div
+        style={mobileZoom < 1 ? { zoom: mobileZoom } : undefined}
+        className={cn(
+          "surface-float overflow-hidden rounded-xl border border-white/[0.09] bg-[#0b0c0f]",
+          mobileZoom < 1 ? "w-[980px]" : "w-full"
+        )}
+      >
+        {/* TOP SEALED WORKSPACE DOCK (Omnex Signature Bar) */}
+        <div className="flex items-center justify-between gap-3 border-b border-border bg-[#090a0d] px-5 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <Image
+              src="/brand/theomnex-mark.png"
+              alt="TheOmnexOS"
+              width={16}
+              height={16}
+              className="size-4 shrink-0 object-contain"
+            />
 
-          <div
-            role="group"
-            aria-label="Switch isolated workspace"
-            className="flex flex-wrap items-center gap-1"
-          >
-            {PREVIEW_APP_WORKSPACES.map((ws) => {
-              const isActive = ws.id === workspace.id;
-              return (
-                <button
-                  key={ws.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => handleSwitchWorkspace(ws)}
-                  className={cn(
-                    "cursor-pointer rounded-md border px-2.5 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
-                    isActive
-                      ? "border-white/[0.12] bg-card font-medium text-foreground"
-                      : "border-transparent bg-transparent text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
-                  )}
-                >
-                  {ws.name}
-                </button>
-              );
-            })}
+            <div
+              role="group"
+              aria-label="Switch isolated workspace"
+              className="flex items-center gap-1"
+            >
+              {PREVIEW_APP_WORKSPACES.map((ws) => {
+                const isActive = ws.id === workspace.id;
+                return (
+                  <button
+                    key={ws.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => handleSwitchWorkspace(ws)}
+                    className={cn(
+                      "shrink-0 cursor-pointer whitespace-nowrap rounded-md border px-2.5 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
+                      isActive
+                        ? "border-white/[0.12] bg-card font-medium text-foreground"
+                        : "border-transparent bg-transparent text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
+                    )}
+                  >
+                    {ws.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="size-3 text-[#4cc38a]" strokeWidth={1.6} />
+              <span>Private</span>
+            </span>
+            <span className="text-border">·</span>
+            <span className="rounded border border-border bg-white/[0.02] px-1.5 py-0.5 text-[10px]">
+              Demo
+            </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <Lock className="size-3 text-[#4cc38a]" strokeWidth={1.6} />
-            <span>Private</span>
-          </span>
-          <span className="text-border">·</span>
-          <span className="rounded border border-border bg-white/[0.02] px-1.5 py-0.5 text-[10px]">
-            Demo
-          </span>
-        </div>
-      </div>
-
-      {/* MOBILE VIEW NAV (wraps cleanly below Top Dock on < lg) */}
-      <div
-        role="group"
-        aria-label="Workspace views"
-        className="flex flex-wrap items-center gap-1.5 border-b border-border bg-[#090a0d] px-4 py-2 lg:hidden"
-      >
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={isActive}
-              onClick={() => setActiveView(item.id)}
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
-                isActive
-                  ? "border-white/[0.12] bg-card font-medium text-foreground"
-                  : "border-transparent text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
-              )}
-            >
-              <Icon className="size-3.5" strokeWidth={1.5} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* 3-PANE OMNEX ARCHITECTURE: Slim Menu Rail (196px) | Main Split Workspace (45/55) */}
-      <div className="grid min-h-[480px] grid-cols-1 lg:grid-cols-[196px_1fr]">
-        {/* PANE 1: Slim Left Menu Rail (compact & quiet) */}
-        <aside className="hidden flex-col justify-between border-r border-border bg-[#090a0d] p-3 lg:flex">
+        {/* 3-PANE OMNEX ARCHITECTURE: Slim Menu Rail (196px) | Main Split Workspace (45/55) */}
+        <div className="grid min-h-[480px] grid-cols-[196px_1fr]">
+          {/* PANE 1: Slim Left Menu Rail (compact & quiet) */}
+          <aside className="flex flex-col justify-between border-r border-border bg-[#090a0d] p-3">
           <nav
             aria-label="Workspace navigation"
             className="flex flex-col gap-1"
@@ -582,9 +580,9 @@ export function InteractiveSandbox() {
 
         {/* PANE 2 + PANE 3: Active Workspace Surface */}
         {activeView === "threads" ? (
-          <div className="grid grid-cols-1 lg:grid-cols-[45fr_55fr]">
+          <div className="grid grid-cols-[45fr_55fr]">
             {/* PANE 2 (45%): Pure Source Content + Compact Workspace Context */}
-            <div className="flex flex-col justify-between gap-6 border-b border-border bg-[#0b0c0f] p-5 lg:border-r lg:border-b-0">
+            <div className="flex flex-col justify-between gap-6 border-r border-border bg-[#0b0c0f] p-5">
               <div className="flex flex-col gap-4">
                 {/* Top Source Channel Bar (Source Icon + Source Name) */}
                 <div className="flex items-center justify-between gap-2">
@@ -598,33 +596,6 @@ export function InteractiveSandbox() {
                   <span className="font-mono text-[10px] text-muted-foreground">
                     Click highlight to trace
                   </span>
-                </div>
-
-                {/* Mobile-only compact thread switcher (desktop uses Left Rail dropdown) */}
-                <div
-                  role="group"
-                  aria-label="Select conversation"
-                  className="flex flex-wrap items-center gap-1.5 lg:hidden"
-                >
-                  {workspace.threads.map((thread) => {
-                    const isSelected = thread.id === activeThread.id;
-                    return (
-                      <button
-                        key={thread.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => handleSelectThread(thread)}
-                        className={cn(
-                          "cursor-pointer rounded-md border px-2 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
-                          isSelected
-                            ? "border-white/[0.12] bg-card/80 font-medium text-foreground"
-                            : "border-border bg-white/[0.02] text-muted-foreground hover:bg-white/[0.05] hover:text-foreground"
-                        )}
-                      >
-                        {thread.sender} · {thread.title}
-                      </button>
-                    );
-                  })}
                 </div>
 
                 {/* Client Message with Bi-Directional Commitment Highlights */}
@@ -728,7 +699,7 @@ export function InteractiveSandbox() {
             </div>
 
             {/* PANE 3 (55%): Structured Omnex Output */}
-            <div className="flex flex-col justify-between gap-5 bg-[#111216] p-5">
+            <div className="flex flex-col justify-between gap-5 bg-[#111216] p-4 sm:p-5">
               {/* Ghost Tasks */}
               <div className="flex flex-col gap-3">
                 <div className="flex h-5 items-center justify-between gap-2">
@@ -898,12 +869,12 @@ export function InteractiveSandbox() {
                     className="w-full resize-none bg-transparent text-[13px] leading-relaxed text-foreground/90 placeholder:text-muted-foreground focus:outline-none"
                   />
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2.5">
+                  <div className="flex flex-col items-start gap-2.5 border-t border-border/70 pt-2.5">
                     <span className="font-mono text-[10px] text-muted-foreground">
                       Demo preview · does not send email
                     </span>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {/* Split Regenerate Button + Voice Dropdown (Direct / Warm / Executive) */}
                       <div ref={voiceMenuRef} className="relative">
                         <div className="inline-flex items-stretch overflow-hidden rounded-md border border-border bg-white/[0.02]">
@@ -1013,8 +984,8 @@ export function InteractiveSandbox() {
 
         {/* VIEW 2: BRAIN VAULT (45/55 Doc List -> Private Document Reader) */}
         {activeView === "vault" ? (
-          <div className="animate-pane-enter grid grid-cols-1 lg:grid-cols-[45fr_55fr] motion-reduce:animate-none">
-            <div className="flex flex-col gap-3 border-b border-border bg-[#0b0c0f] p-5 lg:border-r lg:border-b-0">
+          <div className="animate-pane-enter grid grid-cols-[45fr_55fr] motion-reduce:animate-none">
+            <div className="flex flex-col gap-3 border-r border-border bg-[#0b0c0f] p-5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-foreground">
                   Brain Vault documents
@@ -1103,9 +1074,9 @@ export function InteractiveSandbox() {
 
         {/* VIEW 3: CALENDAR (Real Weekly Timeline Grid + Hover Time Reveal -> Briefing) */}
         {activeView === "calendar" ? (
-          <div className="animate-pane-enter grid grid-cols-1 lg:grid-cols-[60fr_40fr] motion-reduce:animate-none">
+          <div className="animate-pane-enter grid grid-cols-[60fr_40fr] motion-reduce:animate-none">
             {/* Left (60%): Real 5-Day Calendar Grid with Spanning Task Blocks */}
-            <div className="flex flex-col gap-4 border-b border-border bg-[#0b0c0f] p-5 lg:border-r lg:border-b-0">
+            <div className="flex flex-col gap-4 border-r border-border bg-[#0b0c0f] p-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-foreground">
@@ -1122,6 +1093,7 @@ export function InteractiveSandbox() {
 
               {/* Real Calendar Frame */}
               <div className="overflow-hidden rounded-lg border border-border bg-[#090a0d]">
+                <div>
                 {/* Day Columns Header */}
                 <div className="grid grid-cols-5 border-b border-border bg-card/30">
                   {CALENDAR_DAYS.map((d) => (
@@ -1230,12 +1202,13 @@ export function InteractiveSandbox() {
                     })}
                   </div>
                 </div>
+                </div>
               </div>
             </div>
 
             {/* Right (40%): Selected Commitment Briefing */}
             {activeCalendarEntry ? (
-              <div className="flex flex-col justify-between gap-6 bg-[#111216] p-5">
+              <div className="flex flex-col justify-between gap-6 bg-[#111216] p-4 sm:p-5">
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1 border-b border-border pb-3">
                     <div className="flex items-center justify-between gap-2">
@@ -1305,9 +1278,9 @@ export function InteractiveSandbox() {
 
         {/* VIEW 4: TO-DO (Clean Scannable Checklist + Concise Task Control) */}
         {activeView === "todo" ? (
-          <div className="animate-pane-enter grid grid-cols-1 lg:grid-cols-[56fr_44fr] motion-reduce:animate-none">
+          <div className="animate-pane-enter grid grid-cols-[56fr_44fr] motion-reduce:animate-none">
             {/* Left (56%): Scannable To-do List */}
-            <div className="flex flex-col gap-4 border-b border-border bg-[#0b0c0f] p-5 lg:border-r lg:border-b-0">
+            <div className="flex flex-col gap-4 border-r border-border bg-[#0b0c0f] p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-foreground">
@@ -1531,6 +1504,7 @@ export function InteractiveSandbox() {
             ) : null}
           </div>
         ) : null}
+        </div>
       </div>
     </div>
   );

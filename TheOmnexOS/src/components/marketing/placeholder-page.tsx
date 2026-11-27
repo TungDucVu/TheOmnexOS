@@ -27,7 +27,7 @@ export function MarketingPlaceholderPage({
             aria-hidden="true"
             className="hero-violet-stage pointer-events-none absolute inset-0"
           />
-          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 pt-20 pb-20 lg:pt-28 lg:pb-24">
+          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-16 pb-14 sm:gap-6 sm:px-6 sm:pt-20 sm:pb-20 lg:pt-28 lg:pb-24">
             <div className="animate-hero-enter flex flex-wrap items-center gap-3 font-mono text-xs">
               <span className="text-primary">{spec.section}</span>
               <span className="text-muted-foreground/50">/</span>
@@ -81,7 +81,7 @@ export function MarketingPlaceholderPage({
         </section>
 
         <section className="border-b border-border">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-20">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-14 sm:px-6 sm:py-20">
             <div className="grid grid-cols-1 border-t border-l border-border md:grid-cols-3">
               {spec.highlights.map((item) => (
                 <div

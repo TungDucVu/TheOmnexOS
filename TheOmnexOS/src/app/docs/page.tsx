@@ -91,7 +91,7 @@ export default function DocsPage() {
 
       <main className="flex-1">
         <section className="border-b border-border">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-6 py-20 lg:py-24">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
             <span className="animate-hero-enter font-mono text-xs text-primary">
               Documentation
             </span>
@@ -111,7 +111,7 @@ export default function DocsPage() {
           </div>
         </section>
 
-        <section className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-20">
+        <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-14 sm:gap-12 sm:px-6 sm:py-20">
           <div className="grid grid-cols-1 border-t border-l border-border md:grid-cols-3">
             {DOC_SECTIONS.map((spec) => (
               <div

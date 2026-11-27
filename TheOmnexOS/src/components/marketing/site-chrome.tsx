@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
-import { HeaderNav } from "@/components/marketing/header-nav";
+import { HeaderNav, MobileNavMenu } from "@/components/marketing/header-nav";
 import { MarketingCommand } from "@/components/marketing/marketing-command";
 import { SmoothLogoLink } from "@/components/marketing/smooth-nav-link";
 import { buttonVariants } from "@/components/ui/button";
@@ -58,7 +58,7 @@ const FOOTER_COLUMNS: {
 export function SiteHeader() {
   return (
     <header className="glass-chrome sticky top-0 z-40 border-b border-border">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-6">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-6">
         <div className="flex shrink-0 items-center justify-self-start">
           <SmoothLogoLink className="focus-visible:outline-none">
             <BrandLogo />
@@ -69,11 +69,11 @@ export function SiteHeader() {
           <HeaderNav />
         </div>
 
-        <div className="flex shrink-0 items-center justify-self-end gap-5">
+        <div className="flex shrink-0 items-center justify-self-end gap-3 sm:gap-5">
           <MarketingCommand hideTrigger />
           <Link
             href="/login"
-            className="text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground"
+            className="text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground sm:text-sm"
           >
             Log in
           </Link>
@@ -81,11 +81,12 @@ export function SiteHeader() {
             href="/onboarding"
             className={cn(
               buttonVariants({ size: "sm" }),
-              "cta-bone h-9 px-4 text-sm font-medium"
+              "cta-bone h-8 px-3.5 text-xs font-medium sm:h-9 sm:px-4 sm:text-sm"
             )}
           >
             Get started
           </Link>
+          <MobileNavMenu />
         </div>
       </div>
     </header>
@@ -95,9 +96,9 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-[#09090b]">
-      <div className="mx-auto w-full max-w-6xl px-6">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         {/* Top Tier: Brand + 4 Sitemap Columns */}
-        <div className="grid grid-cols-1 gap-10 border-b border-border py-14 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-10 border-b border-border py-10 sm:py-14 lg:grid-cols-12">
           <div className="flex flex-col gap-4 lg:col-span-4">
             <SmoothLogoLink className="w-fit focus-visible:outline-none">
               <BrandLogo />

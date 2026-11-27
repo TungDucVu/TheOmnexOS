@@ -66,9 +66,9 @@ export default function HomePage() {
             aria-hidden="true"
             className="hero-violet-stage pointer-events-none absolute inset-0"
           />
-          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 pt-40 pb-24 lg:pt-60 lg:pb-28">
-            <div className="flex flex-col gap-6">
-              <h1 className="animate-hero-enter max-w-3xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[56px] lg:leading-[1.06]">
+          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-20 pb-16 sm:gap-12 sm:px-6 sm:pt-28 sm:pb-20 lg:pt-60 lg:pb-28">
+            <div className="flex flex-col gap-5 sm:gap-6">
+              <h1 className="animate-hero-enter max-w-3xl text-balance text-[34px] leading-[1.08] font-medium tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[56px] lg:leading-[1.06]">
                 One proactive brain. Zero missed work.
               </h1>
 
@@ -76,7 +76,7 @@ export default function HomePage() {
                 style={{ animationDelay: "100ms" }}
                 className="animate-hero-enter flex flex-col justify-between gap-6 lg:flex-row lg:items-end"
               >
-                <p className="max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
+                <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-lg">
                   Keep every client or team in a private workspace, catch missed
                   promises, and draft replies in your voice.
                 </p>
@@ -86,7 +86,7 @@ export default function HomePage() {
                     href="/onboarding"
                     className={cn(
                       buttonVariants({ size: "lg" }),
-                      "cta-bone h-10 px-5 text-sm font-medium"
+                      "cta-bone h-10 flex-1 px-5 text-sm font-medium sm:flex-none"
                     )}
                   >
                     Start free
@@ -97,7 +97,8 @@ export default function HomePage() {
                       buttonVariants({
                         variant: "outline",
                         size: "lg",
-                        className: "h-10 px-5 text-sm font-medium",
+                        className:
+                          "h-10 flex-1 px-5 text-sm font-medium sm:flex-none",
                       }),
                       "press-tactile"
                     )}
@@ -119,7 +120,7 @@ export default function HomePage() {
 
         {/* 2. Core Principles — 3 Quiet Isometric Columns */}
         <section id="three-ideas" className="scroll-mt-16 border-b border-border">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-24">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-14 sm:gap-12 sm:px-6 sm:py-20 lg:py-24">
             <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
               Three ideas. One calm workspace.
             </h2>
@@ -130,7 +131,7 @@ export default function HomePage() {
                 return (
                   <div
                     key={item.title}
-                    className="group flex flex-col justify-between gap-8 border-r border-b border-border bg-card/30 p-8 transition-colors duration-150 hover:bg-card/60"
+                    className="group flex flex-col justify-between gap-6 border-r border-b border-border bg-card/30 p-6 transition-colors duration-150 hover:bg-card/60 sm:gap-8 sm:p-8"
                   >
                     <Figure />
                     <div className="flex flex-col gap-1.5">
@@ -150,7 +151,7 @@ export default function HomePage() {
 
         {/* 3. How Omnex Works — 5:7 Split-Screen Interactive Walkthrough */}
         <section id="how-it-works" className="scroll-mt-16 border-b border-border">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-24">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-14 sm:gap-12 sm:px-6 sm:py-20 lg:py-24">
             <div className="flex max-w-xl flex-col gap-2">
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 How Omnex works
@@ -166,7 +167,7 @@ export default function HomePage() {
 
         {/* 3. Use Cases — 4 Vertical Persona Cards */}
         <section id="use-cases" className="scroll-mt-16 border-b border-border">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-24">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-14 sm:gap-12 sm:px-6 sm:py-20 lg:py-24">
             <div className="flex max-w-xl flex-col gap-2">
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 One brain. Different ways of working.
@@ -182,7 +183,7 @@ export default function HomePage() {
 
         {/* 5. Integration Ecosystem — Connected Workspace Without Migration */}
         <section id="integrations" className="scroll-mt-16 border-b border-border">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-24">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-14 sm:gap-12 sm:px-6 sm:py-20 lg:py-24">
             <div className="flex max-w-xl flex-col gap-2">
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 Keep your tools. Add the brain.
@@ -200,7 +201,7 @@ export default function HomePage() {
 
         {/* 6. Privacy by Default — 3 Adjacent Bespoke Figures */}
         <section id="privacy" className="scroll-mt-16 border-b border-border">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-24">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-14 sm:gap-12 sm:px-6 sm:py-20 lg:py-24">
             <div className="flex max-w-xl flex-col gap-2">
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
                 Intelligent by design. Private by default
@@ -216,7 +217,7 @@ export default function HomePage() {
                 return (
                   <div
                     key={item.title}
-                    className="group flex flex-col justify-between gap-8 border-r border-b border-border bg-card/30 p-8 transition-colors duration-150 hover:bg-card/60"
+                    className="group flex flex-col justify-between gap-6 border-r border-b border-border bg-card/30 p-6 transition-colors duration-150 hover:bg-card/60 sm:gap-8 sm:p-8"
                   >
                     <Figure />
                     <div className="flex flex-col gap-1.5">
@@ -249,40 +250,40 @@ export default function HomePage() {
             <div className="absolute inset-0 bg-gradient-to-b from-background via-transparent to-background" />
           </div>
 
-          <div className="relative mx-auto w-full max-w-6xl px-6 py-24 lg:py-28">
+          <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:py-28">
             <div className="flex flex-col items-center gap-6 text-center">
-            <h2 className="max-w-3xl text-balance text-4xl font-medium tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[56px] lg:leading-[1.06]">
-              Your work, in one calm place.
-              <br />
-              <span className="text-muted-foreground">
-                Ready in 60 seconds.
-              </span>
-            </h2>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/onboarding"
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "cta-bone h-11 px-6 text-sm font-medium"
-                )}
-              >
-                Start free
-              </Link>
-              <Link
-                href="/workspace"
-                className={cn(
-                  buttonVariants({
-                    variant: "outline",
-                    size: "lg",
-                    className: "h-11 px-6 text-sm font-medium",
-                  }),
-                  "press-tactile"
-                )}
-              >
-                Open workspace
-              </Link>
+              <h2 className="max-w-3xl text-balance text-[32px] leading-[1.1] font-medium tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[56px] lg:leading-[1.06]">
+                Your work, in one calm place.
+                <br />
+                <span className="text-muted-foreground">
+                  Ready in 60 seconds.
+                </span>
+              </h2>
+              <div className="flex w-full max-w-xs flex-col items-center justify-center gap-3 sm:w-auto sm:max-w-none sm:flex-row">
+                <Link
+                  href="/onboarding"
+                  className={cn(
+                    buttonVariants({ size: "lg" }),
+                    "cta-bone h-11 w-full px-6 text-sm font-medium sm:w-auto"
+                  )}
+                >
+                  Start free
+                </Link>
+                <Link
+                  href="/workspace"
+                  className={cn(
+                    buttonVariants({
+                      variant: "outline",
+                      size: "lg",
+                      className: "h-11 w-full px-6 text-sm font-medium sm:w-auto",
+                    }),
+                    "press-tactile"
+                  )}
+                >
+                  Open workspace
+                </Link>
+              </div>
             </div>
-          </div>
           </div>
         </section>
       </main>

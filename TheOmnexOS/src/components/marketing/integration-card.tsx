@@ -112,15 +112,17 @@ export function IntegrationCard({ item }: { item: IntegrationItem }) {
   const isAvailable = item.status === "Available";
 
   return (
-    <div className="flex flex-col justify-between gap-4 border-r border-b border-border bg-card/30 p-5 transition-colors duration-150 hover:bg-card/60">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/70">
+    <div className="flex min-w-0 flex-col justify-between gap-2.5 border-r border-b border-border bg-card/30 p-2.5 transition-colors duration-150 hover:bg-card/60 sm:gap-4 sm:p-4 lg:p-5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/70 sm:size-8">
             <IntegrationBrandIcon id={item.id} />
           </span>
-          <div className="flex flex-col">
-            <h3 className="text-sm font-medium text-foreground">{item.name}</h3>
-            <span className="font-mono text-[10px] text-muted-foreground">
+          <div className="flex min-w-0 flex-col">
+            <h3 className="truncate text-[11px] leading-tight font-medium text-foreground sm:text-sm">
+              {item.name}
+            </h3>
+            <span className="truncate font-mono text-[9px] text-muted-foreground sm:text-[10px]">
               {item.scope}
             </span>
           </div>
@@ -128,7 +130,7 @@ export function IntegrationCard({ item }: { item: IntegrationItem }) {
 
         <span
           className={cn(
-            "shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px]",
+            "w-fit shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9px] sm:text-[10px]",
             isAvailable
               ? "border-[#4cc38a]/35 bg-[#4cc38a]/10 text-[#4cc38a]"
               : "border-border bg-white/[0.02] text-muted-foreground"
@@ -138,7 +140,7 @@ export function IntegrationCard({ item }: { item: IntegrationItem }) {
         </span>
       </div>
 
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <p className="text-[10px] leading-snug text-muted-foreground sm:text-xs sm:leading-relaxed">
         {item.description}
       </p>
     </div>
