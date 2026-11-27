@@ -94,8 +94,18 @@ export interface PreviewGhostTask {
   id: string;
   title: string;
   due: string;
+  dueType: "explicit" | "relative";
   priority: "high" | "medium" | "low";
+  sourcePhrase: string;
+  calendar: {
+    startCol: number; // 1 = Mon .. 5 = Fri
+    endCol: number;
+    keywords: string;
+    exactTime: string;
+  };
 }
+
+export type DraftVoice = "direct" | "warm" | "executive";
 
 export interface PreviewThread {
   id: string;
@@ -105,11 +115,17 @@ export interface PreviewThread {
   initials: string;
   time: string;
   unread: boolean;
+  sourceChannel: {
+    type: "email" | "slack" | "notes";
+    label: string;
+  };
   body: string;
   vaultDoc: string;
   vaultExcerpt: string;
   tasks: PreviewGhostTask[];
+  roughDraft: string;
   aiDraft: string;
+  voiceDrafts: Record<DraftVoice, string>;
   activity: { text: string; time: string }[];
 }
 
@@ -165,25 +181,53 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
         initials: "M",
         time: "5m",
         unread: true,
+        sourceChannel: { type: "email", label: "Email · Inbox" },
         body: "October remarketing CPA climbed 18%. Send a budget reallocation plan by Thursday 3 PM, and confirm logo v2.4 is on the landing page banners before next week's launch.",
         vaultDoc: "Q4_Campaign_Brief.md",
         vaultExcerpt: "Target CPA < $4 · Weekly report Thu 3 PM",
         tasks: [
           {
             id: "t-nv-1",
-            title: "Send remarketing CPA plan",
-            due: "Thu 15:00",
+            title: "Send remarketing CPA reallocation plan",
+            due: "Due Thursday, 3 PM",
+            dueType: "explicit",
             priority: "high",
+            sourcePhrase: "Send a budget reallocation plan by Thursday 3 PM",
+            calendar: {
+              startCol: 1,
+              endCol: 4,
+              keywords: "CPA plan",
+              exactTime: "Thu 15:00",
+            },
           },
           {
             id: "t-nv-2",
-            title: "Verify logo v2.4 on banners",
-            due: "Next week",
+            title: "Verify logo v2.4 on landing page banners",
+            due: "Before launch",
+            dueType: "relative",
             priority: "medium",
+            sourcePhrase:
+              "confirm logo v2.4 is on the landing page banners before next week's launch",
+            calendar: {
+              startCol: 1,
+              endCol: 5,
+              keywords: "Logo v2.4",
+              exactTime: "Fri · Before launch",
+            },
           },
         ],
+        roughDraft:
+          "hey Marcus, saw CPA went up — will send over a budget plan by Thu 3pm and double check logo v2.4 on the banners...",
         aiDraft:
           "Hi Marcus — we'll send the remarketing CPA reallocation plan before Thursday 3 PM, targeting under $4 CPA per the Q4 brief. We're also verifying logo v2.4 across all landing page banners ahead of launch.",
+        voiceDrafts: {
+          direct:
+            "Hi Marcus — we'll send the remarketing CPA reallocation plan before Thursday 3 PM, targeting under $4 CPA per the Q4 brief. We're also verifying logo v2.4 across all landing page banners ahead of launch.",
+          warm:
+            "Hey Marcus — thanks for flagging the CPA bump! We're putting together the reallocation plan now and will get it to you before Thursday at 3 PM, keeping our under-$4 target in mind. We'll also double-check logo v2.4 on every launch banner.",
+          executive:
+            "Marcus — two updates per Q4_Campaign_Brief.md: (1) Remarketing CPA reallocation plan (<$4 target) will arrive by Thu 15:00. (2) Logo v2.4 banner verification is underway prior to next week's launch.",
+        },
         activity: [
           { text: "Ghost Task Detector scanned email from Marcus", time: "5m ago" },
           { text: "Brain Vault matched Q4_Campaign_Brief.md", time: "5m ago" },
@@ -197,19 +241,39 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
         initials: "E",
         time: "18m",
         unread: true,
+        sourceChannel: { type: "slack", label: "Slack · #nova-creative" },
         body: "Hero video cut looks sharp. Please export the 9:16 social variants and share the Drive link before Friday noon.",
         vaultDoc: "Brand_Assets_v2.4.txt",
         vaultExcerpt: "Deliver 9:16 vertical cuts via shared Drive",
         tasks: [
           {
             id: "t-nv-3",
-            title: "Export 9:16 social video cuts",
-            due: "Fri 12:00",
+            title: "Export 9:16 social video cuts & share Drive link",
+            due: "Due Friday, 12 PM",
+            dueType: "explicit",
             priority: "medium",
+            sourcePhrase:
+              "export the 9:16 social variants and share the Drive link before Friday noon",
+            calendar: {
+              startCol: 2,
+              endCol: 5,
+              keywords: "9:16 cuts",
+              exactTime: "Fri 12:00",
+            },
           },
         ],
+        roughDraft:
+          "hey Elena, glad u liked the cut — exporting the 9:16 clips now, will drop the link before Fri noon...",
         aiDraft:
           "Thanks Elena — exporting the 9:16 social variants with logo v2.4 now. We'll drop the Drive link before Friday noon.",
+        voiceDrafts: {
+          direct:
+            "Thanks Elena — exporting the 9:16 social variants with logo v2.4 now. We'll drop the Drive link before Friday noon.",
+          warm:
+            "So glad the hero cut landed well, Elena! Exporting the 9:16 variants with logo v2.4 now—I'll share the Drive folder link well before Friday noon.",
+          executive:
+            "Elena — confirmed. 9:16 social masters (logo v2.4 dark lockup) are rendering and will be delivered via shared Drive before Fri 12:00.",
+        },
         activity: [
           { text: "Ghost Task Detector scanned thread from Elena", time: "18m ago" },
           { text: "Brain Vault matched Brand_Assets_v2.4.txt", time: "18m ago" },
@@ -223,19 +287,39 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
         initials: "N",
         time: "2h",
         unread: false,
+        sourceChannel: { type: "notes", label: "Meeting notes · Sync" },
         body: "Agreed to pause broad search ad group and shift $1.2k into retargeting for November.",
         vaultDoc: "Q4_Campaign_Brief.md",
         vaultExcerpt: "November budget cap $14,000",
         tasks: [
           {
             id: "t-nv-4",
-            title: "Shift $1.2k budget to retargeting",
-            due: "Mon 10:00",
+            title: "Shift $1.2k budget from broad search to retargeting",
+            due: "For November",
+            dueType: "relative",
             priority: "low",
+            sourcePhrase:
+              "pause broad search ad group and shift $1.2k into retargeting for November",
+            calendar: {
+              startCol: 3,
+              endCol: 5,
+              keywords: "Shift $1.2k",
+              exactTime: "Nov · Budget",
+            },
           },
         ],
+        roughDraft:
+          "cool, paused broad search and moving the $1.2k into retargeting for Nov...",
         aiDraft:
           "Logged and scheduled. Broad search is paused and $1.2k shifts into retargeting Monday morning within the $14k cap.",
+        voiceDrafts: {
+          direct:
+            "Logged and scheduled. Broad search is paused and $1.2k shifts into retargeting Monday morning within the $14k cap.",
+          warm:
+            "All set on our side—broad search is paused and we'll move the $1.2k over to retargeting for November, staying comfortably inside the $14k cap.",
+          executive:
+            "Action logged: broad search paused; $1.2k reallocated to November retargeting within the $14,000 monthly budget cap.",
+        },
         activity: [
           { text: "Ghost Task Detector parsed meeting notes", time: "2h ago" },
         ],
@@ -275,25 +359,54 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
         initials: "C",
         time: "8m",
         unread: true,
+        sourceChannel: { type: "notes", label: "Demo call notes" },
         body: "Demo landed well. Please send the 25-seat Team quote with security terms by tomorrow afternoon. David (CTO) also wants the PostgreSQL RLS architecture doc before Monday.",
         vaultDoc: "Team_Pricing_2026.txt",
         vaultExcerpt: "25+ seats · PostgreSQL RLS · Zero training",
         tasks: [
           {
             id: "t-ac-1",
-            title: "Send 25-seat Team quote to Clara",
-            due: "Tomorrow PM",
+            title: "Send 25-seat Team quote & security terms to Clara",
+            due: "Due tomorrow afternoon",
+            dueType: "explicit",
             priority: "high",
+            sourcePhrase:
+              "send the 25-seat Team quote with security terms by tomorrow afternoon",
+            calendar: {
+              startCol: 1,
+              endCol: 2,
+              keywords: "25-seat quote",
+              exactTime: "Tue 15:00",
+            },
           },
           {
             id: "t-ac-2",
-            title: "Share RLS architecture doc with David",
-            due: "Before Mon",
+            title: "Share PostgreSQL RLS architecture doc with David",
+            due: "Before Monday",
+            dueType: "relative",
             priority: "high",
+            sourcePhrase:
+              "wants the PostgreSQL RLS architecture doc before Monday",
+            calendar: {
+              startCol: 1,
+              endCol: 5,
+              keywords: "RLS doc",
+              exactTime: "Fri · Before Mon",
+            },
           },
         ],
+        roughDraft:
+          "hey Clara, good chat earlier — will send the 25-seat quote tomorrow pm and get David the RLS doc before Mon...",
         aiDraft:
           "Hi Clara — attaching the 25-seat Team quote with our zero-training security addendum. I'll send David the PostgreSQL RLS isolation brief before Monday.",
+        voiceDrafts: {
+          direct:
+            "Hi Clara — attaching the 25-seat Team quote with our zero-training security addendum. I'll send David the PostgreSQL RLS isolation brief before Monday.",
+          warm:
+            "Great speaking with you and David today, Clara! I'll have the 25-seat Team quote and security terms over to you by tomorrow afternoon, and I'll send David the RLS architecture doc ahead of Monday.",
+          executive:
+            "Clara — following up from today's demo: (1) 25-seat Team quote + zero-training addendum by tomorrow afternoon; (2) PostgreSQL RLS isolation architecture brief to David before Monday.",
+        },
         activity: [
           { text: "Ghost Task Detector scanned call notes", time: "8m ago" },
           { text: "Brain Vault matched Team_Pricing_2026.txt", time: "8m ago" },
@@ -307,6 +420,7 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
         initials: "D",
         time: "1h",
         unread: true,
+        sourceChannel: { type: "email", label: "Email · Security review" },
         body: "Can we deploy on our own EU VPC with standalone Docker? Send deployment specs for our infra review.",
         vaultDoc: "Self_Host_Guide.md",
         vaultExcerpt: "Standalone Docker image for private VPC",
@@ -314,12 +428,30 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
           {
             id: "t-ac-3",
             title: "Send Docker & EU VPC deployment specs",
-            due: "Wed 17:00",
+            due: "For infra review",
+            dueType: "relative",
             priority: "medium",
+            sourcePhrase: "Send deployment specs for our infra review",
+            calendar: {
+              startCol: 2,
+              endCol: 4,
+              keywords: "EU VPC specs",
+              exactTime: "Thu 17:00",
+            },
           },
         ],
+        roughDraft:
+          "hey David, yep Docker works on EU VPC — sending over the specs for your infra review soon...",
         aiDraft:
           "Hi David — yes, TheOmnexOS ships as a standalone Docker image for your EU VPC. Sending the deployment spec and RLS checklist now.",
+        voiceDrafts: {
+          direct:
+            "Hi David — yes, TheOmnexOS ships as a standalone Docker image for your EU VPC. Sending the deployment spec and RLS checklist now.",
+          warm:
+            "Hi David — yes, you can absolutely self-host in your EU VPC via standalone Docker! I'm sending over the deployment specs and PostgreSQL setup notes for your infra review.",
+          executive:
+            "David — confirmed. Standalone Docker deployment supports EU VPC hosting with your own PostgreSQL instance. Deployment specification attached for infra review.",
+        },
         activity: [
           { text: "Ghost Task Detector scanned email from David", time: "1h ago" },
           { text: "Brain Vault matched Self_Host_Guide.md", time: "1h ago" },
@@ -333,19 +465,38 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
         initials: "C",
         time: "4h",
         unread: false,
+        sourceChannel: { type: "email", label: "Email · Pilot thread" },
         body: "Targeting a 2-week pilot with 6 ops leads starting Nov 3.",
         vaultDoc: "Team_Pricing_2026.txt",
         vaultExcerpt: "14-day guided pilot included",
         tasks: [
           {
             id: "t-ac-4",
-            title: "Provision 6 pilot workspaces for Nov 3",
-            due: "Nov 2",
+            title: "Provision 6 pilot workspaces for ops leads",
+            due: "Before Nov 3",
+            dueType: "explicit",
             priority: "low",
+            sourcePhrase: "2-week pilot with 6 ops leads starting Nov 3",
+            calendar: {
+              startCol: 3,
+              endCol: 5,
+              keywords: "6 pilot seats",
+              exactTime: "Fri · Pre-Nov 3",
+            },
           },
         ],
+        roughDraft:
+          "sounds good, will set up the 6 pilot seats before Nov 3 and share links...",
         aiDraft:
           "Confirmed — we'll provision 6 isolated pilot seats ahead of Nov 3 and share onboarding links.",
+        voiceDrafts: {
+          direct:
+            "Confirmed — we'll provision 6 isolated pilot seats ahead of Nov 3 and share onboarding links.",
+          warm:
+            "Excited to kick off the 2-week pilot on Nov 3! I'll get the 6 workspaces set up for your ops leads ahead of time and send over their invites.",
+          executive:
+            "Nov 3 pilot confirmed: 6 isolated seats for ops leads will be provisioned prior to kickoff under the 14-day guided pilot.",
+        },
         activity: [
           { text: "Ghost Task Detector scanned email from Clara", time: "4h ago" },
         ],
@@ -377,19 +528,38 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
         initials: "L",
         time: "14m",
         unread: true,
+        sourceChannel: { type: "email", label: "Email · Client thread" },
         body: "Can you review our Next.js App Router caching and send a 1-page findings memo by Wednesday?",
         vaultDoc: "Engagement_Rules.md",
         vaultExcerpt: "Fixed-scope sprint · 4h reply SLA",
         tasks: [
           {
             id: "t-sl-1",
-            title: "Deliver Next.js caching audit memo",
-            due: "Wed 18:00",
+            title: "Deliver 1-page Next.js caching audit memo",
+            due: "Due Wednesday",
+            dueType: "explicit",
             priority: "high",
+            sourcePhrase: "send a 1-page findings memo by Wednesday",
+            calendar: {
+              startCol: 1,
+              endCol: 3,
+              keywords: "Caching memo",
+              exactTime: "Wed 18:00",
+            },
           },
         ],
+        roughDraft:
+          "hey Liam, sure I can look at the caching setup and send a quick 1-pager by Wed...",
         aiDraft:
-          "Hi Liam — confirmed. I'll audit the App Router caching layer and send the 1-page findings memo by Wednesday 6 PM.",
+          "Hi Liam — confirmed. I'll audit the App Router caching layer and send the 1-page findings memo by Wednesday.",
+        voiceDrafts: {
+          direct:
+            "Hi Liam — confirmed. I'll audit the App Router caching layer and send the 1-page findings memo by Wednesday.",
+          warm:
+            "Hey Liam — happy to take a look at the App Router caching setup! I'll put together a crisp 1-page findings memo and send it over by Wednesday.",
+          executive:
+            "Liam — scoped and confirmed. App Router caching audit will be delivered as a 1-page findings memo by Wednesday.",
+        },
         activity: [
           { text: "Ghost Task Detector scanned email from Liam", time: "14m ago" },
           { text: "Brain Vault matched Engagement_Rules.md", time: "14m ago" },
@@ -403,19 +573,38 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
         initials: "M",
         time: "3h",
         unread: false,
+        sourceChannel: { type: "slack", label: "Slack · Direct message" },
         body: "While you're in the repo, could we also swap our OAuth provider to Supabase?",
         vaultDoc: "Engagement_Rules.md",
         vaultExcerpt: "Confirm out-of-scope requests as add-on",
         tasks: [
           {
             id: "t-sl-2",
-            title: "Send add-on estimate for OAuth swap",
-            due: "Thu 12:00",
+            title: "Confirm add-on scope & estimate for OAuth swap",
+            due: "Before starting",
+            dueType: "relative",
             priority: "medium",
+            sourcePhrase: "swap our OAuth provider to Supabase",
+            calendar: {
+              startCol: 2,
+              endCol: 4,
+              keywords: "OAuth estimate",
+              exactTime: "Thu 12:00",
+            },
           },
         ],
+        roughDraft:
+          "hey Maya, can do the OAuth swap but it's outside this sprint — will send a quick estimate today...",
         aiDraft:
           "Happy to handle the Supabase OAuth swap. Since it's outside this sprint, I'll send a quick add-on estimate today.",
+        voiceDrafts: {
+          direct:
+            "Happy to handle the Supabase OAuth swap. Since it's outside this sprint, I'll send a quick add-on estimate today.",
+          warm:
+            "Hey Maya — I'd be glad to help migrate OAuth over to Supabase! Because it sits outside our current sprint scope, I'll send a quick add-on estimate so we can slot it in cleanly.",
+          executive:
+            "Maya — Supabase OAuth migration is outside current sprint scope per Engagement_Rules.md. Sending a fixed-scope add-on estimate for sign-off before implementation.",
+        },
         activity: [
           { text: "Ghost Task Detector flagged scope addition", time: "3h ago" },
         ],
