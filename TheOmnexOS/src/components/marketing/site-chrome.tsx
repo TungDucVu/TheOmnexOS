@@ -58,7 +58,7 @@ const FOOTER_COLUMNS: {
 export function SiteHeader() {
   return (
     <header className="glass-chrome sticky top-0 z-40 border-b border-border">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-6">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-6">
         <div className="flex shrink-0 items-center justify-self-start">
           <SmoothLogoLink className="focus-visible:outline-none">
             <BrandLogo />
