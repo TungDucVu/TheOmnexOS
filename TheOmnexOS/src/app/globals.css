@@ -256,6 +256,55 @@
   }
 }
 
+@keyframes pane-fade-only {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes horizon-beam-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-2%, -1.5%, 0) scaleX(1);
+    opacity: 0.82;
+  }
+
+  50% {
+    transform: translate3d(2.5%, 1.5%, 0) scaleX(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes horizon-beam-drift-b {
+  0%,
+  100% {
+    transform: translate3d(2.5%, -1%, 0) scaleX(1.03);
+    opacity: 0.72;
+  }
+
+  50% {
+    transform: translate3d(-2%, 2%, 0) scaleX(0.98);
+    opacity: 0.96;
+  }
+}
+
+@keyframes horizon-beam-drift-c {
+  0%,
+  100% {
+    transform: translate3d(0, -2%, 0);
+    opacity: 0.65;
+  }
+
+  50% {
+    transform: translate3d(-1.5%, 1.5%, 0);
+    opacity: 0.92;
+  }
+}
+
 .animate-hero-enter {
   animation: hero-enter 680ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
@@ -280,8 +329,27 @@
   animation: row-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+.animate-pane-fade-only {
+  animation: pane-fade-only 680ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 .animate-spin-once {
   animation: spin-once 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-horizon-beam-a {
+  animation: horizon-beam-drift-a 19s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-horizon-beam-b {
+  animation: horizon-beam-drift-b 24s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-horizon-beam-c {
+  animation: horizon-beam-drift-c 29s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .press-tactile {
@@ -304,7 +372,11 @@
   .animate-drawer-slide-in,
   .animate-row-enter,
   .animate-pane-enter,
-  .animate-spin-once {
+  .animate-pane-fade-only,
+  .animate-spin-once,
+  .animate-horizon-beam-a,
+  .animate-horizon-beam-b,
+  .animate-horizon-beam-c {
     animation: none !important;
   }
 

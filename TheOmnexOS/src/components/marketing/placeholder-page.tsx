@@ -55,13 +55,13 @@ export function MarketingPlaceholderPage({
               className="animate-hero-enter flex flex-wrap items-center gap-3 pt-2"
             >
               <Link
-                href="/onboarding"
+                href="/signup"
                 className={cn(
                   buttonVariants({ size: "lg" }),
                   "cta-bone h-10 px-5 text-sm font-medium"
                 )}
               >
-                Start free
+                Sign up
               </Link>
               <Link
                 href="/workspace"

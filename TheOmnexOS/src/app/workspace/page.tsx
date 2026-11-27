@@ -1,17 +1,9 @@
 import { redirect } from "next/navigation";
-import { WorkspaceShell } from "@/components/workspace/workspace-shell";
-import { isGeminiConfigured } from "@/lib/env";
-import {
-  PREVIEW_KNOWLEDGE,
-  PREVIEW_TASKS,
-  PREVIEW_WORKSPACES,
-  type KnowledgeRecord,
-  type TaskRecord,
-  type WorkspaceRecord,
-} from "@/lib/sample-data";
+import { PREVIEW_APP_WORKSPACES, type WorkspaceRecord } from "@/lib/sample-data";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { workspacePath } from "@/lib/workspace-routing";
 
-export default async function WorkspacePage({
+export default async function WorkspaceEntryRedirect({
   searchParams,
 }: {
   searchParams: Promise<{ id?: string }>;
@@ -20,58 +12,28 @@ export default async function WorkspacePage({
     getAuthenticatedUser(),
     searchParams,
   ]);
-  const geminiConfigured = isGeminiConfigured();
 
   if (!configured) {
-    return (
-      <WorkspaceShell
-        initialWorkspaces={PREVIEW_WORKSPACES}
-        initialKnowledge={PREVIEW_KNOWLEDGE}
-        initialTasks={PREVIEW_TASKS}
-        initialSelectedId={params.id}
-        userEmail={null}
-        supabaseConfigured={false}
-        geminiConfigured={geminiConfigured}
-      />
-    );
+    const target =
+      PREVIEW_APP_WORKSPACES.find((w) => w.id === params.id) ??
+      PREVIEW_APP_WORKSPACES[0];
+    redirect(workspacePath(target.name, "workspace"));
   }
 
   if (!user || !supabase) {
     redirect("/login?next=/workspace");
   }
 
-  // All queries execute under the authenticated user's JWT so PostgreSQL RLS enforces isolation.
-  const [wsRes, knRes, taskRes] = await Promise.all([
-    supabase
-      .from("workspaces")
-      .select("id, user_id, name, tone_of_voice, created_at, updated_at")
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("knowledge_items")
-      .select("id, workspace_id, title, content, source_type, created_at")
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("tasks")
-      .select(
-        "id, workspace_id, title, due_date, priority, status, source_snippet, is_ai_suggested, created_at"
-      )
-      .order("created_at", { ascending: false }),
-  ]);
+  const { data } = await supabase
+    .from("workspaces")
+    .select("id, name")
+    .order("created_at", { ascending: true });
 
-  const workspaces = (wsRes.data ?? []) as WorkspaceRecord[];
+  const workspaces = (data ?? []) as Pick<WorkspaceRecord, "id" | "name">[];
   if (workspaces.length === 0) {
-    redirect("/onboarding");
+    redirect("/signup");
   }
 
-  return (
-    <WorkspaceShell
-      initialWorkspaces={workspaces}
-      initialKnowledge={(knRes.data ?? []) as KnowledgeRecord[]}
-      initialTasks={(taskRes.data ?? []) as TaskRecord[]}
-      initialSelectedId={params.id}
-      userEmail={user.email ?? null}
-      supabaseConfigured={true}
-      geminiConfigured={geminiConfigured}
-    />
-  );
+  const target = workspaces.find((w) => w.id === params.id) ?? workspaces[0];
+  redirect(workspacePath(target.name, "workspace"));
 }

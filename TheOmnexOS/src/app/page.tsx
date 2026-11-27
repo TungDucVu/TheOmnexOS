@@ -56,16 +56,28 @@ const TRUST_POINTS = [
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-full flex-col bg-background text-foreground">
+    <div className="relative flex min-h-full flex-col bg-background text-foreground">
+      {/* Volumetric Omnex Violet Hero Beam starting from top: 0 behind the frosted header */}
+      <div
+        aria-hidden="true"
+        className="animate-beam-reveal pointer-events-none absolute inset-x-0 top-0 z-0 h-[624px] overflow-hidden opacity-65"
+      >
+        <Image
+          src="/brand/omnex-investor-beam.gif"
+          alt=""
+          fill
+          priority
+          unoptimized
+          className="object-cover object-top mix-blend-screen"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/35 to-background" />
+      </div>
+
       <SiteHeader />
 
-      <main className="flex-1">
+      <main className="relative z-10 flex-1">
         {/* 1. Hero + The Single Interactive Showcase */}
         <section className="relative overflow-hidden border-b border-border">
-          <div
-            aria-hidden="true"
-            className="hero-violet-stage pointer-events-none absolute inset-0"
-          />
           <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-20 pb-16 sm:gap-12 sm:px-6 sm:pt-28 sm:pb-20 lg:pt-60 lg:pb-28">
             <div className="flex flex-col gap-5 sm:gap-6">
               <h1 className="animate-hero-enter max-w-3xl text-balance text-[34px] leading-[1.08] font-medium tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[56px] lg:leading-[1.06]">
@@ -83,13 +95,13 @@ export default function HomePage() {
 
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
-                    href="/onboarding"
+                    href="/signup"
                     className={cn(
                       buttonVariants({ size: "lg" }),
                       "cta-bone h-10 flex-1 px-5 text-sm font-medium sm:flex-none"
                     )}
                   >
-                    Start free
+                    Sign up
                   </Link>
                   <Link
                     href="/workspace"
@@ -200,7 +212,7 @@ export default function HomePage() {
         </section>
 
         {/* 6. Privacy by Default — 3 Adjacent Bespoke Figures */}
-        <section id="privacy" className="scroll-mt-16 border-b border-border">
+        <section id="privacy" className="scroll-mt-16">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-14 sm:gap-12 sm:px-6 sm:py-20 lg:py-24">
             <div className="flex max-w-xl flex-col gap-2">
               <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
@@ -239,15 +251,16 @@ export default function HomePage() {
         <section className="relative overflow-hidden">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-50"
+            className="pointer-events-none absolute inset-0 opacity-60"
           >
             <Image
-              src="/brand/omnex-investor-beam.jpg"
+              src="/brand/omnex-investor-beam.gif"
               alt=""
               fill
+              unoptimized
               className="object-cover object-center mix-blend-screen"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-background via-transparent to-background" />
+            <div className="absolute inset-0 bg-[linear-gradient(to_bottom,var(--background)_0%,transparent_30%,transparent_70%,var(--background)_100%)]" />
           </div>
 
           <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:py-28">
@@ -261,13 +274,13 @@ export default function HomePage() {
               </h2>
               <div className="flex w-full max-w-xs flex-col items-center justify-center gap-3 sm:w-auto sm:max-w-none sm:flex-row">
                 <Link
-                  href="/onboarding"
+                  href="/signup"
                   className={cn(
                     buttonVariants({ size: "lg" }),
                     "cta-bone h-11 w-full px-6 text-sm font-medium sm:w-auto"
                   )}
                 >
-                  Start free
+                  Sign up
                 </Link>
                 <Link
                   href="/workspace"
@@ -288,7 +301,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter hideTopBorder />
     </div>
   );
 }

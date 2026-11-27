@@ -17,8 +17,8 @@ const PLANS = [
     price: "$0",
     cadence: "forever",
     summary: "For individuals trying isolated AI workspaces.",
-    cta: "Start free",
-    href: "/onboarding",
+    cta: "Sign up",
+    href: "/signup",
     featured: false,
     features: [
       "Up to 3 isolated workspaces",
@@ -32,8 +32,8 @@ const PLANS = [
     price: "$19",
     cadence: "per month",
     summary: "For freelancers, consultants, and solo operators.",
-    cta: "Get started",
-    href: "/onboarding",
+    cta: "Sign up",
+    href: "/signup",
     featured: true,
     features: [
       "Unlimited private workspaces",

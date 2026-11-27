@@ -141,29 +141,31 @@ const APPROACH_STRIP = [
 
 export default function InvestorsPage() {
   return (
-    <div className="flex min-h-full flex-col bg-background text-foreground">
+    <div className="relative flex min-h-full flex-col bg-background text-foreground">
+      {/* Volumetric Animated Omnex Violet Beam starting from top: 0 behind the frosted header */}
+      <div
+        aria-hidden="true"
+        className="animate-beam-reveal pointer-events-none absolute inset-x-0 top-0 z-0 h-[624px] overflow-hidden opacity-65"
+      >
+        <Image
+          src="/brand/omnex-investor-beam.gif"
+          alt=""
+          fill
+          priority
+          unoptimized
+          className="object-cover object-top mix-blend-screen"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/35 to-background" />
+      </div>
+
       <SiteHeader />
 
-      <main className="flex-1">
+      <main className="relative z-10 flex-1">
         {/* 01. HERO — VISUAL PRODUCT SHOWCASE */}
         <section
           id="overview"
           className="relative scroll-mt-20 overflow-hidden border-b border-border"
         >
-          {/* Volumetric Diagonal Omnex Violet Light Beam Backdrop (one-time slow top-down fade) */}
-          <div
-            aria-hidden="true"
-            className="animate-beam-reveal pointer-events-none absolute inset-x-0 top-0 h-[560px] overflow-hidden opacity-65"
-          >
-            <Image
-              src="/brand/omnex-investor-beam.jpg"
-              alt=""
-              fill
-              priority
-              className="object-cover object-top mix-blend-screen"
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/45 to-background" />
-          </div>
 
           <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-16 pb-14 sm:gap-12 sm:px-6 sm:pt-24 sm:pb-16 lg:pt-32 lg:pb-20">
             <div className="mx-auto flex max-w-3xl flex-col items-center gap-5 text-center">
@@ -559,9 +561,10 @@ export default function InvestorsPage() {
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[440px] opacity-40"
           >
             <Image
-              src="/brand/omnex-investor-beam.jpg"
+              src="/brand/omnex-investor-beam.gif"
               alt=""
               fill
+              unoptimized
               className="object-cover object-center mix-blend-screen"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background" />

@@ -1,17 +1,47 @@
-import Link from "next/link";
-import { BrandLogo } from "@/components/brand-logo";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
-import { isSupabaseConfigured } from "@/lib/env";
+import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { workspacePath } from "@/lib/workspace-routing";
 
-export default function OnboardingPage() {
-  const supabaseConfigured = isSupabaseConfigured();
+const NEW_SIGNUP_COOKIE = "omnex_new_signup";
+
+export default async function OnboardingPage() {
+  const [{ user, supabase, configured }, cookieStore] = await Promise.all([
+    getAuthenticatedUser(),
+    cookies(),
+  ]);
+
+  // Onboarding is strictly gated to newly signed-up accounts coming from /signup -> OAuth callback.
+  if (!configured || !user || !supabase) {
+    redirect("/signup");
+  }
+
+  const { data: workspaces } = await supabase
+    .from("workspaces")
+    .select("id, name")
+    .order("created_at", { ascending: true })
+    .limit(1);
+
+  if (workspaces && workspaces.length > 0) {
+    redirect(workspacePath(workspaces[0].name, "workspace"));
+  }
+
+  const hasNewSignupGate = cookieStore.get(NEW_SIGNUP_COOKIE)?.value === "1";
+  if (!hasNewSignupGate) {
+    redirect("/signup");
+  }
+
+  const initialUserName =
+    (user.user_metadata?.full_name as string | undefined) ||
+    (user.user_metadata?.name as string | undefined) ||
+    "";
 
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center justify-center gap-8 bg-background px-6 py-12">
-      <Link href="/">
-        <BrandLogo />
-      </Link>
-      <OnboardingFlow supabaseConfigured={supabaseConfigured} />
-    </div>
+    <OnboardingFlow
+      supabaseConfigured={true}
+      isAuthenticated={true}
+      initialUserName={initialUserName}
+    />
   );
 }

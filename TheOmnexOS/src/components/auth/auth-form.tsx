@@ -1,79 +1,74 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { AlertCircle, KeyRound, Mail } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, CheckCircle2, Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
-export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }) {
-  const router = useRouter();
+export type AuthScreenMode = "login" | "signup";
+
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 shrink-0">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.09A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.62H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.09Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.62l4 3.09C6.23 6.87 8.88 4.76 12 4.76Z"
+      />
+    </svg>
+  );
+}
+
+export function AuthForm({
+  supabaseConfigured,
+  mode = "login",
+}: {
+  supabaseConfigured: boolean;
+  mode?: AuthScreenMode;
+}) {
+  const searchParams = useSearchParams();
+  const [emailOpen, setEmailOpen] = useState(false);
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [emailSent, setEmailSent] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const isSignUp = mode === "signup";
 
-  function handleEmailAuth(mode: "login" | "signup") {
-    startTransition(async () => {
-      const supabase = createClient();
-      if (!supabase) {
-        toast.error("Supabase keys missing in .env.local");
-        return;
-      }
+  function buildCallbackUrl() {
+    const requestedNext = searchParams.get("next");
+    const safeNext =
+      requestedNext &&
+      requestedNext.startsWith("/") &&
+      !requestedNext.startsWith("//")
+        ? requestedNext
+        : "";
 
-      if (!email.trim() || password.length < 6) {
-        toast.error("Enter a valid email and 6+ character password");
-        return;
-      }
-
-      if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-        if (error) {
-          toast.error(error.message);
-          return;
-        }
-        toast.success("Signed in");
-        router.push("/workspace");
-        router.refresh();
-      } else {
-        const { error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
-          },
-        });
-        if (error) {
-          toast.error(error.message);
-          return;
-        }
-        toast.success("Account created. Check email or continue setup.");
-        router.push("/onboarding");
-        router.refresh();
-      }
-    });
+    const callbackUrl = new URL("/auth/callback", window.location.origin);
+    callbackUrl.searchParams.set("intent", mode);
+    if (safeNext && mode === "login") {
+      callbackUrl.searchParams.set("next", safeNext);
+    }
+    return callbackUrl.toString();
   }
 
-  function handleGoogleLogin() {
+  function handleGoogleAuth() {
     startTransition(async () => {
       const supabase = createClient();
       if (!supabase) {
@@ -84,7 +79,7 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+          redirectTo: buildCallbackUrl(),
         },
       });
       if (error) {
@@ -93,172 +88,211 @@ export function AuthForm({ supabaseConfigured }: { supabaseConfigured: boolean }
     });
   }
 
+  function handleEmailAuth() {
+    const trimmed = email.trim();
+    if (!trimmed) {
+      toast.error("Enter a valid email address");
+      return;
+    }
+
+    startTransition(async () => {
+      const supabase = createClient();
+      if (!supabase) {
+        toast.error("Supabase keys missing in .env.local");
+        return;
+      }
+
+      const { error } = await supabase.auth.signInWithOtp({
+        email: trimmed,
+        options: {
+          shouldCreateUser: isSignUp,
+          emailRedirectTo: buildCallbackUrl(),
+        },
+      });
+
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+
+      setEmailSent(true);
+      toast.success("Check your email for your sign-in link");
+    });
+  }
+
   return (
-    <Card className="surface-float w-full max-w-md border-white/10 bg-card">
-      <CardHeader className="gap-1.5">
-        <CardTitle className="text-lg font-medium tracking-[-0.02em]">
-          Sign in to TheOmnexOS
-        </CardTitle>
-        <CardDescription className="text-[13px]">
-          Open your RLS-isolated workspaces
-        </CardDescription>
-      </CardHeader>
+    <div className="flex w-full max-w-[332px] flex-col items-center gap-6 text-center">
+      {/* Omnex Mark */}
+      <Link
+        href="/"
+        aria-label="Back to TheOmnexOS home"
+        className="flex size-12 items-center justify-center rounded-xl border border-white/[0.1] bg-[#13141a] transition-colors duration-150 hover:border-primary/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      >
+        <Image
+          src="/brand/theomnex-mark.png"
+          alt="TheOmnexOS"
+          width={24}
+          height={24}
+          className="size-6 object-contain"
+        />
+      </Link>
 
-      <CardContent className="flex flex-col gap-5">
-        {!supabaseConfigured ? (
-          <Alert>
-            <AlertCircle />
-            <AlertTitle>Supabase not configured</AlertTitle>
-            <AlertDescription>
-              Add <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-              <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
-              <code className="font-mono text-xs">.env.local</code> to enable auth.
-            </AlertDescription>
-          </Alert>
-        ) : null}
+      {/* Heading */}
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-xl font-medium tracking-[-0.02em] text-foreground">
+          {isSignUp ? "Create your Omnex account" : "Log in to TheOmnexOS"}
+        </h1>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {isSignUp
+            ? "Start with your own private workspace."
+            : "Continue to your isolated workspaces."}
+        </p>
+      </div>
 
+      {/* Actions */}
+      <div className="flex w-full flex-col gap-2.5">
         <Button
           type="button"
-          variant="outline"
-          className="h-9 w-full text-[13px]"
+          className="cta-bone h-10 w-full gap-2.5 rounded-lg text-sm font-medium"
           disabled={isPending || !supabaseConfigured}
-          onClick={handleGoogleLogin}
+          onClick={handleGoogleAuth}
         >
-          {isPending ? (
+          {isPending && !emailOpen ? (
             <Spinner data-icon="inline-start" />
           ) : (
-            <KeyRound data-icon="inline-start" />
+            <GoogleMark />
           )}
-          Continue with Google
+          <span>
+            {isSignUp ? "Sign up with Google" : "Continue with Google"}
+          </span>
         </Button>
 
-        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-          <Separator className="flex-1" />
-          <span>or email</span>
-          <Separator className="flex-1" />
-        </div>
-
-        <Tabs defaultValue="login" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="login" className="text-[13px]">
-              Sign in
-            </TabsTrigger>
-            <TabsTrigger value="signup" className="text-[13px]">
-              Sign up
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="login" className="pt-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleEmailAuth("login");
+        {!emailOpen ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isPending || !supabaseConfigured}
+            onClick={() => setEmailOpen(true)}
+            className="press-tactile h-10 w-full gap-2 rounded-lg border-white/[0.1] bg-[#13141a] text-sm font-medium text-foreground hover:bg-[#1a1b23]"
+          >
+            <Mail className="size-4 text-muted-foreground" strokeWidth={1.6} />
+            <span>
+              {isSignUp ? "Sign up with email" : "Continue with email"}
+            </span>
+          </Button>
+        ) : emailSent ? (
+          <div className="animate-pane-enter flex flex-col items-center gap-2 rounded-lg border border-[#4cc38a]/35 bg-[#4cc38a]/10 p-3.5 text-center">
+            <CheckCircle2
+              className="size-4 text-[#4cc38a]"
+              strokeWidth={1.75}
+            />
+            <span className="text-xs font-medium text-foreground">
+              Check your inbox
+            </span>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              We sent a magic link to{" "}
+              <span className="text-foreground">{email.trim()}</span>.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setEmailSent(false);
+                setEmail("");
               }}
-              className="flex flex-col gap-4"
+              className="cursor-pointer font-mono text-[10px] text-muted-foreground transition-colors hover:text-foreground"
             >
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor="login-email">Email</FieldLabel>
-                  <Input
-                    id="login-email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="you@company.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="login-password">Password</FieldLabel>
-                  <Input
-                    id="login-password"
-                    type="password"
-                    autoComplete="current-password"
-                    placeholder="Min. 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </Field>
-              </FieldGroup>
-
-              <Button
-                type="submit"
-                className={cn("cta-bone h-9 w-full text-[13px] font-medium")}
-                disabled={isPending || !supabaseConfigured}
-              >
-                {isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <Mail data-icon="inline-start" />
-                )}
-                Sign in
-              </Button>
-            </form>
-          </TabsContent>
-
-          <TabsContent value="signup" className="pt-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleEmailAuth("signup");
-              }}
-              className="flex flex-col gap-4"
+              Use another email
+            </button>
+          </div>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleEmailAuth();
+            }}
+            className="animate-pane-enter flex w-full flex-col gap-2"
+          >
+            <Input
+              type="email"
+              autoFocus
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-10 rounded-lg border-white/[0.12] bg-[#13141a] text-xs"
+              required
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={isPending || !email.trim()}
+              className="press-tactile h-10 w-full gap-2 rounded-lg border-white/[0.12] bg-[#181922] text-xs font-medium text-foreground hover:bg-[#1f202b]"
             >
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor="signup-email">Email</FieldLabel>
-                  <Input
-                    id="signup-email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="you@company.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="signup-password">Password</FieldLabel>
-                  <Input
-                    id="signup-password"
-                    type="password"
-                    autoComplete="new-password"
-                    placeholder="Min. 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </Field>
-              </FieldGroup>
+              {isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Mail className="size-3.5" strokeWidth={1.6} />
+              )}
+              <span>
+                {isSignUp ? "Send sign-up link" : "Send sign-in link"}
+              </span>
+            </Button>
+          </form>
+        )}
 
-              <Button
-                type="submit"
-                className={cn("cta-bone h-9 w-full text-[13px] font-medium")}
-                disabled={isPending || !supabaseConfigured}
-              >
-                {isPending ? <Spinner data-icon="inline-start" /> : null}
-                Create account
-              </Button>
-            </form>
-          </TabsContent>
-        </Tabs>
-      </CardContent>
-
-      {!supabaseConfigured ? (
-        <CardFooter className="border-t border-border pt-4">
+        {!supabaseConfigured ? (
           <Link
             href="/workspace"
-            className={buttonVariants({
-              variant: "secondary",
-              className: "w-full text-[13px]",
-            })}
+            className={cn(
+              buttonVariants({ variant: "ghost" }),
+              "h-9 w-full rounded-lg text-xs text-muted-foreground hover:text-foreground"
+            )}
           >
             Open workspace preview
           </Link>
-        </CardFooter>
-      ) : null}
-    </Card>
+        ) : null}
+      </div>
+
+      {/* Mode Switch Reminder */}
+      <p className="text-xs text-muted-foreground">
+        {isSignUp ? (
+          <>
+            Already have an account?{" "}
+            <Link
+              href="/login"
+              className="font-medium text-foreground underline-offset-4 transition-colors duration-150 hover:text-primary hover:underline"
+            >
+              Log in
+            </Link>
+          </>
+        ) : (
+          <>
+            Don&rsquo;t have an account?{" "}
+            <Link
+              href="/signup"
+              className="font-medium text-foreground underline-offset-4 transition-colors duration-150 hover:text-primary hover:underline"
+            >
+              Sign up
+            </Link>
+          </>
+        )}
+      </p>
+
+      {/* Quiet Omnex Footer */}
+      <div className="flex items-center gap-4 pt-2 text-[11px] text-muted-foreground/80">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1 transition-colors duration-150 hover:text-foreground"
+        >
+          <ArrowLeft className="size-3" strokeWidth={1.6} />
+          <span>Back</span>
+        </Link>
+        <span className="text-border">·</span>
+        <span className="inline-flex items-center gap-1 font-mono text-[10px]">
+          <Lock className="size-2.5 text-[#4cc38a]" strokeWidth={1.7} />
+          <span>Private by default</span>
+        </span>
+      </div>
+    </div>
   );
 }

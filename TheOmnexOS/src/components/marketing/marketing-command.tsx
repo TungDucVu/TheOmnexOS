@@ -27,12 +27,12 @@ export function MarketingCommand({
   const actions = useMemo<CommandAction[]>(
     () => [
       {
-        id: "onboarding",
+        id: "signup",
         group: "Quick start",
-        label: "60s workspace setup",
-        hint: "/onboarding",
+        label: "Sign up",
+        hint: "/signup",
         icon: Zap,
-        onSelect: () => router.push("/onboarding"),
+        onSelect: () => router.push("/signup"),
       },
       {
         id: "workspace",
@@ -45,7 +45,7 @@ export function MarketingCommand({
       {
         id: "login",
         group: "Quick start",
-        label: "Sign in or sign up",
+        label: "Sign in",
         hint: "/login",
         icon: KeyRound,
         onSelect: () => router.push("/login"),

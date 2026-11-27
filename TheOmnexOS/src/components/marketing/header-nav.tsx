@@ -94,8 +94,8 @@ const NAV_GROUPS: NavGroup[] = [
     footer: {
       badge: "New",
       text: "Launch your first isolated workspace in 60 seconds",
-      ctaLabel: "Start free",
-      href: "/onboarding",
+      ctaLabel: "Sign up",
+      href: "/signup",
     },
   },
   {
@@ -498,14 +498,14 @@ export function MobileNavMenu() {
                     Log in
                   </Link>
                   <Link
-                    href="/onboarding"
+                    href="/signup"
                     onClick={() => setOpen(false)}
                     className={cn(
                       buttonVariants({ size: "sm" }),
                       "cta-bone h-9 flex-1 justify-center text-xs font-medium"
                     )}
                   >
-                    Get started
+                    Sign up
                   </Link>
                 </div>
               </div>

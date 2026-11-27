@@ -78,13 +78,13 @@ export function SiteHeader() {
             Log in
           </Link>
           <Link
-            href="/onboarding"
+            href="/signup"
             className={cn(
               buttonVariants({ size: "sm" }),
               "cta-bone h-8 px-3.5 text-xs font-medium sm:h-9 sm:px-4 sm:text-sm"
             )}
           >
-            Get started
+            Sign up
           </Link>
           <MobileNavMenu />
         </div>
@@ -93,9 +93,18 @@ export function SiteHeader() {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({
+  hideTopBorder = false,
+}: {
+  hideTopBorder?: boolean;
+}) {
   return (
-    <footer className="border-t border-border bg-[#09090b]">
+    <footer
+      className={cn(
+        "bg-[#09090b]",
+        !hideTopBorder && "border-t border-border"
+      )}
+    >
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         {/* Top Tier: Brand + 4 Sitemap Columns */}
         <div className="grid grid-cols-1 gap-10 border-b border-border py-10 sm:py-14 lg:grid-cols-12">

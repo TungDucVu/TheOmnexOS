@@ -65,7 +65,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ workspace: data }, { status: 201 });
+  const response = NextResponse.json({ workspace: data }, { status: 201 });
+  response.cookies.delete("omnex_new_signup");
+  return response;
 }
 
 export async function PATCH(request: Request) {
