@@ -108,7 +108,7 @@ const MIN_RAIL_WIDTH = 180;
 const MAX_RAIL_WIDTH = 340;
 
 const DEFAULT_SPLIT_PCT: Record<OmnexAppView, number> = {
-  threads: 45,
+  threads: 52,
   vault: 45,
   todo: 56,
 };
@@ -2838,7 +2838,7 @@ export function OmnexAppShell({
 
             {/* PANE 3: Flex Column (2/3 Scrollable Ghost Tasks + Activity on top | 1/3 Bottom-docked Draft Composer) */}
             <div className="flex flex-col bg-[#111216] lg:h-full lg:min-h-0 lg:overflow-hidden">
-              <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-3 p-5 lg:basis-2/3 lg:overflow-y-auto lg:p-6">
+              <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2.5 p-4 lg:basis-2/3 lg:overflow-y-auto lg:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
                     <ScanText
@@ -2939,7 +2939,7 @@ export function OmnexAppShell({
                     ) : (
                       <div
                         key={`${workspace.id}-${activeThread?.id ?? "empty"}-tasks`}
-                        className="animate-pane-enter flex flex-col gap-2.5"
+                        className="animate-pane-enter flex flex-col gap-2"
                       >
                         {visibleThreadTasks.map((task) => {
                           const dup = findDuplicateTask(

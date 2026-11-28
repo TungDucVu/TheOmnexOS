@@ -180,7 +180,7 @@ export function GhostTaskCard({
       onMouseEnter={() => onHighlight(task.id)}
       onMouseLeave={() => onHighlight(null)}
       className={cn(
-        "flex flex-col gap-3 rounded-lg border p-3.5 transition-[border-color,background-color] duration-150",
+        "flex flex-col gap-2 rounded-lg border p-2.5 transition-[border-color,background-color] duration-150",
         isDismissed
           ? "border-border/60 bg-white/[0.01] opacity-75"
           : isLinked
@@ -189,7 +189,7 @@ export function GhostTaskCard({
       )}
     >
       {/* Top Row: Title + Separated Task Confidence Badge */}
-      <div className="flex items-start justify-between gap-2.5">
+      <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-start gap-2">
           <span
             aria-hidden="true"
@@ -204,7 +204,7 @@ export function GhostTaskCard({
                     : "bg-muted-foreground/60"
             )}
           />
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span
               className={cn(
                 "text-[13px] leading-snug font-medium",
@@ -299,9 +299,9 @@ export function GhostTaskCard({
         <button
           type="button"
           onClick={() => onReviewEvidence(task.id)}
-          className="cursor-pointer rounded-md border border-border/80 bg-white/[0.02] px-2.5 py-2 text-left transition-colors duration-150 hover:border-primary/40"
+          className="cursor-pointer rounded-md border border-border/80 bg-white/[0.02] px-2 py-1.5 text-left transition-colors duration-150 hover:border-primary/40"
         >
-          <p className="border-l-2 border-primary/45 pl-2 text-[11px] leading-relaxed text-foreground/85">
+          <p className="border-l-2 border-primary/45 pl-2 text-[11px] leading-snug text-foreground/85">
             &ldquo;{task.sourcePhrase}&rdquo;
           </p>
         </button>
