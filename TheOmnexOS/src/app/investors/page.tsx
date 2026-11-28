@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { InvestorInquiryForm } from "@/components/marketing/investor-inquiry-form";
 import {
   DifferentiationVisualGrid,
@@ -119,24 +120,17 @@ const ROADMAP_PHASES = [
 
 const FOUNDERS = [
   {
-    monogram: "CEO",
-    name: "[FOUNDER NAME]",
+    name: "Quoc Anh (Rooney) Nguyen",
     role: "Co-Founder & CEO",
-    bio: "[Insert verified professional background, commercial responsibilities, and role in building The Omnex.]",
+    photo: "/team/ceo-quoc-anh-nguyen.jpg",
+    linkedin: "https://www.linkedin.com/in/quoc-anh-rooney/",
   },
   {
-    monogram: "T",
-    name: "Tung",
+    name: "Duc Tung Vu",
     role: "Co-Founder & CTO",
-    bio: "[Insert verified technical background, engineering experience, and AI system architecture responsibilities.]",
+    photo: "/team/cto-duc-tung-vu.jpg",
+    linkedin: "https://www.linkedin.com/in/tung-duc-vu-63a693318/",
   },
-] as const;
-
-const APPROACH_STRIP = [
-  "Product-led thinking",
-  "Full technical & commercial ownership",
-  "Lean iterative execution",
-  "Built for scalable systems",
 ] as const;
 
 export default function InvestorsPage() {
@@ -510,43 +504,44 @@ export default function InvestorsPage() {
               </h2>
             </div>
 
-            <div className="flex flex-col">
-              <div className="grid grid-cols-1 border-t border-l border-border md:grid-cols-2">
-                {FOUNDERS.map((founder) => (
-                  <div
-                    key={founder.role}
-                    className="flex items-start gap-4 border-r border-b border-border bg-card/30 p-5 sm:gap-5 sm:p-7"
-                  >
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-[#121318] font-mono text-xs font-medium text-primary sm:size-12">
-                      {founder.monogram}
-                    </span>
-                    <div className="flex min-w-0 flex-col gap-2">
-                      <div className="flex flex-col gap-0.5">
-                        <h3 className="text-base font-medium text-foreground">
-                          {founder.name}
-                        </h3>
-                        <span className="font-mono text-xs text-primary">
-                          {founder.role}
-                        </span>
-                      </div>
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        {founder.bio}
-                      </p>
-                    </div>
+            <div className="grid w-full max-w-[580px] grid-cols-1 gap-5 sm:grid-cols-2">
+              {FOUNDERS.map((founder) => (
+                <a
+                  key={founder.role}
+                  href={founder.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${founder.name}, ${founder.role} on LinkedIn`}
+                  className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card/30 transition-colors duration-200 hover:border-white/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                >
+                  <div className="relative aspect-square w-full overflow-hidden bg-[#0e0f14]">
+                    <Image
+                      src={founder.photo}
+                      alt={founder.name}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 290px"
+                      className="object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+                    />
                   </div>
-                ))}
-              </div>
 
-              <div className="grid grid-cols-1 border-l border-border sm:grid-cols-2 lg:grid-cols-4">
-                {APPROACH_STRIP.map((item) => (
-                  <div
-                    key={item}
-                    className="border-r border-b border-border bg-background px-5 py-3.5 font-mono text-[11px] text-muted-foreground"
-                  >
-                    {item}
+                  <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3.5">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <h3 className="truncate text-sm font-medium tracking-[-0.015em] text-foreground">
+                        {founder.name}
+                      </h3>
+                      <span className="font-mono text-[11px] text-primary">
+                        {founder.role}
+                      </span>
+                    </div>
+                    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-white/[0.02] text-muted-foreground transition-colors duration-150 group-hover:border-primary/40 group-hover:text-foreground">
+                      <ArrowUpRight
+                        className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        strokeWidth={1.6}
+                      />
+                    </span>
                   </div>
-                ))}
-              </div>
+                </a>
+              ))}
             </div>
           </div>
         </section>
