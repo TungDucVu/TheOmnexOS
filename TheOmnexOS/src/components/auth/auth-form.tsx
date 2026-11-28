@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Lock, Mail } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,11 +45,21 @@ export function AuthForm({
   mode?: AuthScreenMode;
 }) {
   const searchParams = useSearchParams();
+  const callbackError = searchParams.get("error");
   const [emailOpen, setEmailOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [emailSent, setEmailSent] = useState(false);
+  const [cooldownSec, setCooldownSec] = useState(0);
   const [isPending, startTransition] = useTransition();
   const isSignUp = mode === "signup";
+
+  useEffect(() => {
+    if (cooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSec]);
 
   function buildCallbackUrl() {
     const requestedNext = searchParams.get("next");
@@ -80,6 +90,9 @@ export function AuthForm({
         provider: "google",
         options: {
           redirectTo: buildCallbackUrl(),
+          queryParams: {
+            prompt: "select_account",
+          },
         },
       });
       if (error) {
@@ -89,6 +102,7 @@ export function AuthForm({
   }
 
   function handleEmailAuth() {
+    if (cooldownSec > 0) return;
     const trimmed = email.trim();
     if (!trimmed) {
       toast.error("Enter a valid email address");
@@ -105,17 +119,23 @@ export function AuthForm({
       const { error } = await supabase.auth.signInWithOtp({
         email: trimmed,
         options: {
-          shouldCreateUser: isSignUp,
+          shouldCreateUser: true,
           emailRedirectTo: buildCallbackUrl(),
         },
       });
 
       if (error) {
-        toast.error(error.message);
+        const isRateLimit = /rate limit/i.test(error.message);
+        toast.error(
+          isRateLimit
+            ? "Email sending limit reached. Try Google sign-in or wait a moment."
+            : error.message
+        );
         return;
       }
 
       setEmailSent(true);
+      setCooldownSec(60);
       toast.success("Check your email for your sign-in link");
     });
   }
@@ -148,6 +168,21 @@ export function AuthForm({
             : "Continue to your isolated workspaces."}
         </p>
       </div>
+
+      {/* Callback Error Notice */}
+      {callbackError ? (
+        <div
+          role="alert"
+          className="flex w-full items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-left text-xs text-destructive"
+        >
+          <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            {callbackError === "auth_callback_failed"
+              ? "Sign-in could not be completed. Please try again."
+              : callbackError}
+          </span>
+        </div>
+      ) : null}
 
       {/* Actions */}
       <div className="flex w-full flex-col gap-2.5">
@@ -225,7 +260,7 @@ export function AuthForm({
             <Button
               type="submit"
               variant="outline"
-              disabled={isPending || !email.trim()}
+              disabled={isPending || !email.trim() || cooldownSec > 0}
               className="press-tactile h-10 w-full gap-2 rounded-lg border-white/[0.12] bg-[#181922] text-xs font-medium text-foreground hover:bg-[#1f202b]"
             >
               {isPending ? (
@@ -234,7 +269,11 @@ export function AuthForm({
                 <Mail className="size-3.5" strokeWidth={1.6} />
               )}
               <span>
-                {isSignUp ? "Send sign-up link" : "Send sign-in link"}
+                {cooldownSec > 0
+                  ? `Wait ${cooldownSec}s before resending`
+                  : isSignUp
+                    ? "Send sign-up link"
+                    : "Send sign-in link"}
               </span>
             </Button>
           </form>

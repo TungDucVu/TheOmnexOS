@@ -4,11 +4,31 @@ import { workspacePath } from "@/lib/workspace-routing";
 
 export const NEW_SIGNUP_COOKIE = "omnex_new_signup";
 
+function resolveRedirectOrigin(request: Request, fallbackOrigin: string): string {
+  const isLocal = process.env.NODE_ENV === "development";
+  if (isLocal) return fallbackOrigin;
+
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  if (forwardedHost) {
+    const proto = request.headers.get("x-forwarded-proto") ?? "https";
+    return `${proto}://${forwardedHost}`;
+  }
+  return fallbackOrigin;
+}
+
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
+  const redirectOrigin = resolveRedirectOrigin(request, origin);
   const code = searchParams.get("code");
-  const intent = searchParams.get("intent") === "signup" ? "signup" : "login";
+  const oauthError =
+    searchParams.get("error_description") ?? searchParams.get("error");
   const next = searchParams.get("next");
+
+  if (oauthError) {
+    const loginUrl = new URL("/login", redirectOrigin);
+    loginUrl.searchParams.set("error", oauthError);
+    return NextResponse.redirect(loginUrl);
+  }
 
   // Ensure redirect target stays strictly relative to prevent open redirect attacks
   const safeNext =
@@ -34,29 +54,32 @@ export async function GET(request: Request) {
 
         // Existing account (already has a workspace) -> never enters /onboarding
         if (existingWorkspace) {
-          const target = safeNext ?? workspacePath(existingWorkspace.name, "workspace");
-          const res = NextResponse.redirect(`${origin}${target}`);
+          const target =
+            safeNext ?? workspacePath(existingWorkspace.name, "workspace");
+          const res = NextResponse.redirect(`${redirectOrigin}${target}`);
           res.cookies.delete(NEW_SIGNUP_COOKIE);
           return res;
         }
 
-        // Newly signed-up account (0 workspaces AND came from /signup) -> ONLY path into /onboarding
-        if (intent === "signup") {
-          const res = NextResponse.redirect(`${origin}/onboarding`);
-          res.cookies.set(NEW_SIGNUP_COOKIE, "1", {
-            httpOnly: true,
-            sameSite: "lax",
-            path: "/",
-            maxAge: 60 * 30,
-          });
-          return res;
-        }
-
-        // Signed in via /login with no workspace yet -> prompt to sign up cleanly
-        return NextResponse.redirect(`${origin}/signup`);
+        // New account with 0 workspaces (from /signup or first-time Google OAuth) -> /onboarding
+        const res = NextResponse.redirect(`${redirectOrigin}/onboarding`);
+        res.cookies.set(NEW_SIGNUP_COOKIE, "1", {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          path: "/",
+          maxAge: 60 * 30,
+        });
+        return res;
       }
+
+      const loginUrl = new URL("/login", redirectOrigin);
+      loginUrl.searchParams.set("error", error.message);
+      return NextResponse.redirect(loginUrl);
     }
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
+  return NextResponse.redirect(
+    `${redirectOrigin}/login?error=auth_callback_failed`
+  );
 }
