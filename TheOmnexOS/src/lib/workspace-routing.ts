@@ -2,12 +2,11 @@ export const WORKSPACE_SECTIONS = [
   "workspace",
   "incoming_threads",
   "brain_vault",
-  "calendar",
   "to_do",
 ] as const;
 
 export type WorkspaceRouteSection = (typeof WORKSPACE_SECTIONS)[number];
-export type OmnexAppView = "threads" | "vault" | "calendar" | "todo";
+export type OmnexAppView = "threads" | "vault" | "todo";
 
 export function isWorkspaceSection(
   value: string
@@ -37,8 +36,6 @@ export function sectionToView(section: WorkspaceRouteSection): OmnexAppView {
   switch (section) {
     case "brain_vault":
       return "vault";
-    case "calendar":
-      return "calendar";
     case "to_do":
       return "todo";
     case "workspace":
@@ -52,8 +49,6 @@ export function viewToSection(view: OmnexAppView): WorkspaceRouteSection {
   switch (view) {
     case "vault":
       return "brain_vault";
-    case "calendar":
-      return "calendar";
     case "todo":
       return "to_do";
     case "threads":

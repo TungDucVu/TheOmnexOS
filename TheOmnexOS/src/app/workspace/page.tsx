@@ -31,7 +31,7 @@ export default async function WorkspaceEntryRedirect({
 
   const workspaces = (data ?? []) as Pick<WorkspaceRecord, "id" | "name">[];
   if (workspaces.length === 0) {
-    redirect("/signup");
+    redirect("/onboarding");
   }
 
   const target = workspaces.find((w) => w.id === params.id) ?? workspaces[0];

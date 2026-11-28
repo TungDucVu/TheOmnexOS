@@ -3,8 +3,16 @@
 import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowLeft, CheckCircle2, Lock, Mail } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,10 +52,13 @@ export function AuthForm({
   supabaseConfigured: boolean;
   mode?: AuthScreenMode;
 }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackError = searchParams.get("error");
   const [emailOpen, setEmailOpen] = useState(false);
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const [cooldownSec, setCooldownSec] = useState(0);
   const [isPending, startTransition] = useTransition();
@@ -61,15 +72,17 @@ export function AuthForm({
     return () => window.clearInterval(timer);
   }, [cooldownSec]);
 
-  function buildCallbackUrl() {
+  function getSafeNext() {
     const requestedNext = searchParams.get("next");
-    const safeNext =
-      requestedNext &&
+    return requestedNext &&
       requestedNext.startsWith("/") &&
       !requestedNext.startsWith("//")
-        ? requestedNext
-        : "";
+      ? requestedNext
+      : "";
+  }
 
+  function buildCallbackUrl() {
+    const safeNext = getSafeNext();
     const callbackUrl = new URL("/auth/callback", window.location.origin);
     callbackUrl.searchParams.set("intent", mode);
     if (safeNext && mode === "login") {
@@ -101,11 +114,18 @@ export function AuthForm({
     });
   }
 
-  function handleEmailAuth() {
-    if (cooldownSec > 0) return;
-    const trimmed = email.trim();
-    if (!trimmed) {
+  function handleEmailPasswordAuth() {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
       toast.error("Enter a valid email address");
+      return;
+    }
+    if (isSignUp && password.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
+    }
+    if (!isSignUp && !password) {
+      toast.error("Enter your password");
       return;
     }
 
@@ -116,27 +136,87 @@ export function AuthForm({
         return;
       }
 
-      const { error } = await supabase.auth.signInWithOtp({
-        email: trimmed,
-        options: {
-          shouldCreateUser: true,
-          emailRedirectTo: buildCallbackUrl(),
-        },
-      });
+      if (isSignUp) {
+        const { data, error } = await supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+          options: {
+            emailRedirectTo: buildCallbackUrl(),
+          },
+        });
 
-      if (error) {
-        const isRateLimit = /rate limit/i.test(error.message);
-        toast.error(
-          isRateLimit
-            ? "Email sending limit reached. Try Google sign-in or wait a moment."
-            : error.message
-        );
+        if (error) {
+          const isRateLimit = /rate limit/i.test(error.message);
+          toast.error(
+            isRateLimit
+              ? "Email sending limit reached. Try Google sign-in or wait a moment."
+              : error.message
+          );
+          return;
+        }
+
+        // Supabase returns empty identities when an account with this email already exists
+        if (data.user && data.user.identities?.length === 0) {
+          toast.error("An account with this email already exists. Log in instead.");
+          return;
+        }
+
+        // If email confirmation is disabled and a session is immediately active
+        if (data.session) {
+          router.push("/onboarding");
+          router.refresh();
+          return;
+        }
+
+        setEmailSent(true);
+        setCooldownSec(60);
+        toast.success("Verification email sent. Check your inbox.");
         return;
       }
 
-      setEmailSent(true);
+      // Sign in with Email + Password (instant, no email sent)
+      const { error } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+      });
+
+      if (error) {
+        if (/email not confirmed/i.test(error.message)) {
+          toast.error("Please verify your email first before logging in.");
+        } else {
+          toast.error(error.message);
+        }
+        return;
+      }
+
+      const safeNext = getSafeNext();
+      router.push(safeNext || "/workspace");
+      router.refresh();
+    });
+  }
+
+  function handleResendVerification() {
+    if (cooldownSec > 0) return;
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) return;
+
+    startTransition(async () => {
+      const supabase = createClient();
+      if (!supabase) return;
+
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: trimmedEmail,
+        options: {
+          emailRedirectTo: buildCallbackUrl(),
+        },
+      });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
       setCooldownSec(60);
-      toast.success("Check your email for your sign-in link");
+      toast.success("Verification email resent");
     });
   }
 
@@ -216,34 +296,47 @@ export function AuthForm({
             </span>
           </Button>
         ) : emailSent ? (
-          <div className="animate-pane-enter flex flex-col items-center gap-2 rounded-lg border border-[#4cc38a]/35 bg-[#4cc38a]/10 p-3.5 text-center">
+          <div className="animate-pane-enter flex flex-col items-center gap-2.5 rounded-lg border border-[#4cc38a]/35 bg-[#4cc38a]/10 p-4 text-center">
             <CheckCircle2
               className="size-4 text-[#4cc38a]"
               strokeWidth={1.75}
             />
             <span className="text-xs font-medium text-foreground">
-              Check your inbox
+              Verify your email
             </span>
             <p className="text-[11px] leading-relaxed text-muted-foreground">
-              We sent a magic link to{" "}
-              <span className="text-foreground">{email.trim()}</span>.
+              We sent a confirmation link to{" "}
+              <span className="text-foreground">{email.trim()}</span>. Click it
+              to verify your account and continue to onboarding.
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setEmailSent(false);
-                setEmail("");
-              }}
-              className="cursor-pointer font-mono text-[10px] text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Use another email
-            </button>
+            <div className="flex items-center gap-3 pt-1 font-mono text-[10px]">
+              <button
+                type="button"
+                disabled={isPending || cooldownSec > 0}
+                onClick={handleResendVerification}
+                className="cursor-pointer text-foreground/85 transition-colors hover:text-primary disabled:cursor-not-allowed disabled:text-muted-foreground"
+              >
+                {cooldownSec > 0 ? `Resend in ${cooldownSec}s` : "Resend email"}
+              </button>
+              <span className="text-border">·</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmailSent(false);
+                  setEmail("");
+                  setPassword("");
+                }}
+                className="cursor-pointer text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Use another email
+              </button>
+            </div>
           </div>
         ) : (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              handleEmailAuth();
+              handleEmailPasswordAuth();
             }}
             className="animate-pane-enter flex w-full flex-col gap-2"
           >
@@ -257,10 +350,36 @@ export function AuthForm({
               className="h-10 rounded-lg border-white/[0.12] bg-[#13141a] text-xs"
               required
             />
+            <div className="relative">
+              <Input
+                type={showPassword ? "text" : "password"}
+                autoComplete={isSignUp ? "new-password" : "current-password"}
+                placeholder={
+                  isSignUp ? "Password (min 8 characters)" : "Password"
+                }
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={isSignUp ? 8 : undefined}
+                className="h-10 rounded-lg border-white/[0.12] bg-[#13141a] pr-9 text-xs"
+                required
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {showPassword ? (
+                  <EyeOff className="size-3.5" strokeWidth={1.6} />
+                ) : (
+                  <Eye className="size-3.5" strokeWidth={1.6} />
+                )}
+              </button>
+            </div>
             <Button
               type="submit"
               variant="outline"
-              disabled={isPending || !email.trim() || cooldownSec > 0}
+              disabled={isPending || !email.trim() || !password}
               className="press-tactile h-10 w-full gap-2 rounded-lg border-white/[0.12] bg-[#181922] text-xs font-medium text-foreground hover:bg-[#1f202b]"
             >
               {isPending ? (
@@ -268,13 +387,7 @@ export function AuthForm({
               ) : (
                 <Mail className="size-3.5" strokeWidth={1.6} />
               )}
-              <span>
-                {cooldownSec > 0
-                  ? `Wait ${cooldownSec}s before resending`
-                  : isSignUp
-                    ? "Send sign-up link"
-                    : "Send sign-in link"}
-              </span>
+              <span>{isSignUp ? "Create account" : "Log in"}</span>
             </Button>
           </form>
         )}

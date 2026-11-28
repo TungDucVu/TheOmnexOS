@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
+import { OmnexLogoMotion } from "@/components/ui/omnex-loading-screen";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -384,7 +385,7 @@ export function OnboardingFlow({
       setFinishPhase(1);
 
       if (shouldSaveNote) {
-        await Promise.all([
+        const [knRes] = await Promise.all([
           fetch("/api/knowledge", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -397,6 +398,12 @@ export function OnboardingFlow({
           }),
           wait(480),
         ]);
+        if (!knRes.ok) {
+          const knErr = await knRes.json().catch(() => ({}));
+          toast.error(
+            knErr.error ?? "Workspace created, but initial note could not be saved."
+          );
+        }
       } else {
         await wait(480);
       }
@@ -530,18 +537,21 @@ export function OnboardingFlow({
         <div className="relative z-10 mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center py-8">
           {finishPhase !== null ? (
             <div className="animate-pane-fade-only flex flex-col gap-6">
-              <div className="flex flex-col gap-2">
-                <h1 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
-                  {finishPhase === 2
-                    ? "Your workspace is ready."
-                    : "Setting up your Omnex Brain"}
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                  {resolvedWorkspaceName} ·{" "}
-                  <span className="font-mono text-xs text-foreground/80">
-                    /{liveSlug}/workspace
-                  </span>
-                </p>
+              <div className="flex flex-col gap-4">
+                <OmnexLogoMotion size={52} />
+                <div className="flex flex-col gap-2">
+                  <h1 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
+                    {finishPhase === 2
+                      ? "Your workspace is ready."
+                      : "Setting up your Omnex Brain"}
+                  </h1>
+                  <p className="text-sm text-muted-foreground">
+                    {resolvedWorkspaceName} ·{" "}
+                    <span className="font-mono text-xs text-foreground/80">
+                      /{liveSlug}/workspace
+                    </span>
+                  </p>
+                </div>
               </div>
 
               <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-card/30 p-4">

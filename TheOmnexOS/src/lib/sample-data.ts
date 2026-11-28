@@ -367,16 +367,16 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
           {
             id: "t-ac-1",
             title: "Send 25-seat Team quote & security terms to Clara",
-            due: "Due tomorrow afternoon",
+            due: "Mon 27, 3:00 PM",
             dueType: "explicit",
             priority: "high",
             sourcePhrase:
               "send the 25-seat Team quote with security terms by tomorrow afternoon",
             calendar: {
               startCol: 1,
-              endCol: 2,
+              endCol: 1,
               keywords: "25-seat quote",
-              exactTime: "Tue 15:00",
+              exactTime: "Mon 27, 3:00 PM",
             },
           },
           {
@@ -473,15 +473,15 @@ export const PREVIEW_APP_WORKSPACES: PreviewAppWorkspace[] = [
           {
             id: "t-ac-4",
             title: "Provision 6 pilot workspaces for ops leads",
-            due: "Before Nov 3",
+            due: "Mon 27, 11:00 AM",
             dueType: "explicit",
             priority: "low",
             sourcePhrase: "2-week pilot with 6 ops leads starting Nov 3",
             calendar: {
-              startCol: 3,
-              endCol: 5,
+              startCol: 1,
+              endCol: 1,
               keywords: "6 pilot seats",
-              exactTime: "Fri · Pre-Nov 3",
+              exactTime: "Mon 27, 11:00 AM",
             },
           },
         ],

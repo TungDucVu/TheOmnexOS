@@ -28,7 +28,8 @@ export default async function OnboardingPage() {
   }
 
   const hasNewSignupGate = cookieStore.get(NEW_SIGNUP_COOKIE)?.value === "1";
-  if (!hasNewSignupGate) {
+  const isVerifiedAccount = Boolean(user.email_confirmed_at);
+  if (!hasNewSignupGate && !isVerifiedAccount) {
     redirect("/signup");
   }
 

@@ -15,9 +15,9 @@ import {
   CheckCircle2,
   ChevronDown,
   Circle,
-  Clock,
   FileText,
   Inbox,
+  ListTodo,
   Lock,
   LogOut,
   Pencil,
@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { OmnexLoadingScreen } from "@/components/ui/omnex-loading-screen";
 import { Spinner } from "@/components/ui/spinner";
 import {
   DraftComposer,
@@ -51,7 +52,12 @@ import {
   ManualCaptureDialog,
   type ManualCaptureSubmitPayload,
 } from "@/components/workspace/manual-capture-dialog";
+import {
+  AddTodoTaskDialog,
+  AddVaultDocDialog,
+} from "@/components/workspace/quick-add-dialogs";
 import { ResizeHandle } from "@/components/workspace/resize-handle";
+import { TodoMonthCalendar } from "@/components/workspace/todo-month-calendar";
 import {
   WorkspaceCommandDialog,
   type CommandSearchItem,
@@ -104,22 +110,14 @@ const MAX_RAIL_WIDTH = 340;
 const DEFAULT_SPLIT_PCT: Record<OmnexAppView, number> = {
   threads: 45,
   vault: 45,
-  calendar: 60,
   todo: 56,
 };
 
 const PANEL_LAYOUT_STORAGE_KEY = "omnex_panel_layout_v1";
+const DEV_SANDBOX_STORAGE_KEY = "omnex_dev_sandbox_v1";
 
 type TodoFilter = "all" | "open" | "done";
 type ThreadFilter = "all" | "unread" | "with_tasks";
-
-const CALENDAR_DAYS = [
-  { col: 1, day: "Mon", date: "27", isToday: true },
-  { col: 2, day: "Tue", date: "28", isToday: false },
-  { col: 3, day: "Wed", date: "29", isToday: false },
-  { col: 4, day: "Thu", date: "30", isToday: false },
-  { col: 5, day: "Fri", date: "31", isToday: false },
-] as const;
 
 interface BodySegment {
   text: string;
@@ -230,8 +228,87 @@ function hydrateWorkspaceData(
   ws: WorkspaceRecord,
   index: number,
   knowledge: KnowledgeRecord[],
-  tasks: TaskRecord[]
+  tasks: TaskRecord[],
+  usePreviewDemoData: boolean
 ): PreviewAppWorkspace {
+  const wsDocs = knowledge.filter((k) => k.workspace_id === ws.id);
+  const wsTasks = tasks.filter((t) => t.workspace_id === ws.id);
+
+  const realDocs = wsDocs.map((k) => ({
+    id: k.id,
+    name: k.title,
+    summary:
+      k.content.length > 72
+        ? `${k.content.slice(0, 72).trim()}...`
+        : k.content,
+    updated: "Saved",
+    content: k.content,
+  }));
+
+  // Real authenticated workspaces NEVER receive hardcoded demo threads, docs, or tasks.
+  if (!usePreviewDemoData) {
+    const realThreads: PreviewThread[] = wsDocs.map((k, idx) => {
+      const attachedTasks =
+        idx === 0
+          ? wsTasks.map((t, i) => ({
+              id: t.id,
+              title: t.title,
+              due: t.due_date ?? "",
+              dueType: t.due_date ? ("explicit" as const) : ("relative" as const),
+              priority: t.priority ?? "medium",
+              sourcePhrase: t.source_snippet ?? "",
+              calendar: {
+                startCol: ((i % 3) + 1) as 1 | 2 | 3 | 4 | 5,
+                endCol: Math.min(5, (i % 3) + 2) as 1 | 2 | 3 | 4 | 5,
+                keywords: t.title.slice(0, 22),
+                exactTime: t.due_date ?? "Unscheduled",
+              },
+            }))
+          : [];
+
+      const channelType = k.source_type === "email" ? "email" : "notes";
+      const channelLabel =
+        k.source_type === "email" ? "Manual · Email" : "Manual · Note";
+
+      return {
+        id: k.id,
+        code: "SAVED",
+        title: k.title,
+        sender: "Saved context",
+        initials: "SC",
+        time: "saved",
+        unread: false,
+        sourceChannel: { type: channelType, label: channelLabel },
+        body: k.content,
+        vaultDoc: k.title,
+        vaultExcerpt:
+          k.content.length > 84
+            ? `${k.content.slice(0, 84).trim()}...`
+            : k.content,
+        tasks: attachedTasks,
+        roughDraft: "",
+        aiDraft: "",
+        voiceDrafts: {
+          direct: "",
+          warm: "",
+          executive: "",
+        },
+        activity: [],
+      };
+    });
+
+    return {
+      id: ws.id,
+      name: ws.name,
+      shortName: ws.name.split(":").pop()?.trim() || ws.name,
+      wsCode: `ws_${ws.id.slice(0, 4)}`,
+      tone: ws.tone_of_voice || "Balanced, workspace-grounded drafts",
+      docs: realDocs,
+      threads: realThreads,
+    };
+  }
+
+  // Dev / preview sandbox mode only
   const slugLower = slugifyWorkspaceName(ws.name);
   const bySlug =
     PREVIEW_APP_WORKSPACES.find(
@@ -239,28 +316,24 @@ function hydrateWorkspaceData(
     ) ??
     (slugLower.includes("personal")
       ? PREVIEW_APP_WORKSPACES[1]
-      : slugLower.includes("company")
+      : slugLower.includes("company") ||
+          slugLower.includes("corp") ||
+          slugLower.includes("acme")
         ? PREVIEW_APP_WORKSPACES[0]
         : undefined);
   const template =
     bySlug ?? PREVIEW_APP_WORKSPACES[index % PREVIEW_APP_WORKSPACES.length];
 
-  const wsDocs = knowledge.filter((k) => k.workspace_id === ws.id);
   const docs =
-    wsDocs.length > 0
-      ? wsDocs.map((k) => ({
-        id: k.id,
-        name: k.title,
-        summary:
-          k.content.length > 72
-            ? `${k.content.slice(0, 72).trim()}...`
-            : k.content,
-        updated: "Synced",
-        content: k.content,
-      }))
+    realDocs.length > 0
+      ? [
+          ...realDocs,
+          ...template.docs.filter(
+            (td) => !realDocs.some((rd) => rd.id === td.id)
+          ),
+        ]
       : template.docs;
 
-  const wsTasks = tasks.filter((t) => t.workspace_id === ws.id);
   const threads = template.threads.map((thread, tIdx) => {
     if (tIdx !== 0 || wsTasks.length === 0) return thread;
     return {
@@ -303,6 +376,7 @@ export interface OmnexAppShellProps {
   supabaseConfigured: boolean;
   geminiConfigured: boolean;
   routePrefix?: string;
+  embedded?: boolean;
 }
 
 export function OmnexAppShell({
@@ -315,6 +389,7 @@ export function OmnexAppShell({
   supabaseConfigured,
   geminiConfigured,
   routePrefix = "",
+  embedded = false,
 }: OmnexAppShellProps) {
   const router = useRouter();
   const buildWorkspacePath = (
@@ -323,57 +398,111 @@ export function OmnexAppShell({
   ) => workspacePath(name, section, routePrefix);
   const [workspaces, setWorkspaces] =
     useState<WorkspaceRecord[]>(initialWorkspaces);
-  const [knowledge] = useState<KnowledgeRecord[]>(initialKnowledge);
+  const [embeddedWorkspaceId, setEmbeddedWorkspaceId] =
+    useState<string>(activeWorkspaceId);
+  const [embeddedSection, setEmbeddedSection] =
+    useState<WorkspaceRouteSection>(activeSection);
+
+  const effectiveWorkspaceId = embedded
+    ? embeddedWorkspaceId
+    : activeWorkspaceId;
+  const effectiveSection = embedded ? embeddedSection : activeSection;
+
+  const notify = {
+    info: (msg: string, opts?: Parameters<typeof toast>[1]) => {
+      if (!embedded) toast(msg, opts);
+    },
+    success: (msg: string) => {
+      if (!embedded) toast.success(msg);
+    },
+    error: (msg: string) => {
+      if (!embedded) toast.error(msg);
+    },
+  };
+
+  function navigateWorkspace(
+    targetName: string,
+    section: WorkspaceRouteSection
+  ) {
+    if (embedded) {
+      const match = workspaces.find((w) => w.name === targetName);
+      if (match) setEmbeddedWorkspaceId(match.id);
+      setEmbeddedSection(section);
+      return;
+    }
+    router.push(buildWorkspacePath(targetName, section));
+  }
+  const [knowledge, setKnowledge] =
+    useState<KnowledgeRecord[]>(initialKnowledge);
   const [tasks] = useState<TaskRecord[]>(initialTasks);
   const [isPending, startTransition] = useTransition();
+  const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState<
+    string | null
+  >(null);
+  const [showSwitchLoader, setShowSwitchLoader] = useState(false);
+
+  // Only show full-screen loader if switching workspaces takes > 150ms (avoids flicker on instant switches)
+  useEffect(() => {
+    if (!switchingWorkspaceId || switchingWorkspaceId === activeWorkspaceId) {
+      queueMicrotask(() => {
+        setShowSwitchLoader(false);
+        setSwitchingWorkspaceId(null);
+      });
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setShowSwitchLoader(true);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [switchingWorkspaceId, activeWorkspaceId]);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [newWsName, setNewWsName] = useState("");
   const [newWsTone, setNewWsTone] = useState("Direct, concise, executive");
 
-  const activeView: OmnexAppView = sectionToView(activeSection);
+  const activeView: OmnexAppView = sectionToView(effectiveSection);
+  const usePreviewDemoData = embedded || !supabaseConfigured;
 
   const hydratedWorkspaces = useMemo(
     () =>
       workspaces.map((ws, idx) =>
-        hydrateWorkspaceData(ws, idx, knowledge, tasks)
+        hydrateWorkspaceData(ws, idx, knowledge, tasks, usePreviewDemoData)
       ),
-    [workspaces, knowledge, tasks]
+    [workspaces, knowledge, tasks, usePreviewDemoData]
   );
 
   const workspace =
-    hydratedWorkspaces.find((w) => w.id === activeWorkspaceId) ??
+    hydratedWorkspaces.find((w) => w.id === effectiveWorkspaceId) ??
     hydratedWorkspaces[0] ??
     PREVIEW_APP_WORKSPACES[0];
 
   const [threadsDropdownOpen, setThreadsDropdownOpen] = useState<boolean>(true);
   const [selectedThreadId, setSelectedThreadId] = useState<string>(
-    workspace.threads[0].id
+    workspace.threads[0]?.id ?? ""
   );
   const [selectedDocId, setSelectedDocId] = useState<string>(
-    workspace.docs[0].id
-  );
-  const [selectedCalendarId, setSelectedCalendarId] = useState<string>(
-    workspace.threads[0].tasks[0]?.id ?? ""
+    workspace.docs[0]?.id ?? ""
   );
   const [selectedTodoId, setSelectedTodoId] = useState<string>(
-    workspace.threads[0].tasks[0]?.id ?? ""
+    workspace.threads[0]?.tasks[0]?.id ?? ""
   );
   const [todoFilter, setTodoFilter] = useState<TodoFilter>("all");
-  const [completedTaskIds, setCompletedTaskIds] = useState<string[]>([]);
+  const [todoCalendarOpen, setTodoCalendarOpen] = useState(false);
+  const [addDocOpen, setAddDocOpen] = useState(false);
+  const [addTaskOpen, setAddTaskOpen] = useState(false);
+  const [completedTaskIds, setCompletedTaskIds] = useState<string[]>(() =>
+    initialTasks.filter((t) => t.status === "done").map((t) => t.id)
+  );
   const [linkedTaskId, setLinkedTaskId] = useState<string | null>(null);
   const [composerTone, setComposerTone] = useState<ComposerTone>("professional");
   const [draftText, setDraftText] = useState<string>(
-    workspace.threads[0].roughDraft
+    workspace.threads[0]?.roughDraft ?? ""
   );
   const [draftReadyByThread, setDraftReadyByThread] = useState<
     Record<string, boolean>
   >({});
   const [draftError, setDraftError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
-
-  // Milestone 4: Collapsible Ghost Tasks section
-  const [ghostTasksCollapsed, setGhostTasksCollapsed] = useState(false);
 
   // Milestone 5: Inbox Management (per-workspace search, filter, resolve, archive)
   const [threadSearch, setThreadSearch] = useState("");
@@ -406,9 +535,13 @@ export function OmnexAppShell({
     const initial: Record<string, ManagedGhostTask[]> = {};
     for (const ws of hydratedWorkspaces) {
       initial[ws.id] = ws.threads.flatMap((thread) =>
-        thread.tasks.map((task) =>
-          buildManagedTaskFromPreview(task, ws.id, thread)
-        )
+        thread.tasks.map((task) => {
+          const built = buildManagedTaskFromPreview(task, ws.id, thread);
+          // Persisted DB tasks in real workspaces are already accepted To-do items
+          return !usePreviewDemoData
+            ? { ...built, status: "accepted" as const }
+            : built;
+        })
       );
     }
     return initial;
@@ -435,6 +568,85 @@ export function OmnexAppShell({
   const [splitPct, setSplitPct] =
     useState<Record<OmnexAppView, number>>(DEFAULT_SPLIT_PCT);
   const [layoutHydrated, setLayoutHydrated] = useState(false);
+  const [devStateHydrated, setDevStateHydrated] = useState(false);
+  const persistDevSandbox = !supabaseConfigured && !embedded;
+
+  // Persist /dev/... sandbox state in sessionStorage across [section] route navigations
+  useEffect(() => {
+    if (!persistDevSandbox) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const raw = sessionStorage.getItem(DEV_SANDBOX_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as {
+            managedTasksByWs?: Record<string, ManagedGhostTask[]>;
+            completedTaskIds?: string[];
+            resolvedThreadIdsByWs?: Record<string, string[]>;
+            archivedThreadIdsByWs?: Record<string, string[]>;
+            manualCapturesByWs?: Record<string, ManualCaptureThread[]>;
+            knowledge?: KnowledgeRecord[];
+          };
+          if (parsed.managedTasksByWs) {
+            setManagedTasksByWs((prev) => ({
+              ...prev,
+              ...parsed.managedTasksByWs,
+            }));
+          }
+          if (Array.isArray(parsed.completedTaskIds)) {
+            setCompletedTaskIds(parsed.completedTaskIds);
+          }
+          if (parsed.resolvedThreadIdsByWs) {
+            setResolvedThreadIdsByWs(parsed.resolvedThreadIdsByWs);
+          }
+          if (parsed.archivedThreadIdsByWs) {
+            setArchivedThreadIdsByWs(parsed.archivedThreadIdsByWs);
+          }
+          if (parsed.manualCapturesByWs) {
+            setManualCapturesByWs(parsed.manualCapturesByWs);
+          }
+          if (Array.isArray(parsed.knowledge) && parsed.knowledge.length > 0) {
+            setKnowledge(parsed.knowledge);
+          }
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      setDevStateHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [persistDevSandbox]);
+
+  useEffect(() => {
+    if (!persistDevSandbox || !devStateHydrated) return;
+    try {
+      sessionStorage.setItem(
+        DEV_SANDBOX_STORAGE_KEY,
+        JSON.stringify({
+          managedTasksByWs,
+          completedTaskIds,
+          resolvedThreadIdsByWs,
+          archivedThreadIdsByWs,
+          manualCapturesByWs,
+          knowledge,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    persistDevSandbox,
+    devStateHydrated,
+    managedTasksByWs,
+    completedTaskIds,
+    resolvedThreadIdsByWs,
+    archivedThreadIdsByWs,
+    manualCapturesByWs,
+    knowledge,
+  ]);
 
   const highlightRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
@@ -462,7 +674,6 @@ export function OmnexAppShell({
             setSplitPct((prev) => ({
               threads: clampPct(parsed.splitPct?.threads ?? prev.threads),
               vault: clampPct(parsed.splitPct?.vault ?? prev.vault),
-              calendar: clampPct(parsed.splitPct?.calendar ?? prev.calendar),
               todo: clampPct(parsed.splitPct?.todo ?? prev.todo),
             }));
           }
@@ -552,27 +763,36 @@ export function OmnexAppShell({
     return true;
   });
 
-  const activeThread: PreviewThread =
+  const activeThread: PreviewThread | null =
     filteredThreads.find((t) => t.id === selectedThreadId) ??
     allThreads.find((t) => t.id === selectedThreadId) ??
     filteredThreads[0] ??
     allThreads[0] ??
-    workspace.threads[0];
+    workspace.threads[0] ??
+    null;
 
-  const isActiveThreadResolved = resolvedThreadIds.includes(activeThread.id);
-  const isActiveThreadArchived = archivedThreadIds.includes(activeThread.id);
-  const activeDraftReady = Boolean(draftReadyByThread[activeThread.id]);
+  const isActiveThreadResolved = activeThread
+    ? resolvedThreadIds.includes(activeThread.id)
+    : false;
+  const isActiveThreadArchived = activeThread
+    ? archivedThreadIds.includes(activeThread.id)
+    : false;
+  const activeDraftReady = activeThread
+    ? Boolean(draftReadyByThread[activeThread.id])
+    : false;
   const activeAiBehavior: WorkspaceAiBehavior =
     aiBehaviorByWs[workspace.id] ?? "proactive";
-  const isCompanyBrain = workspace.name.toLowerCase().includes("company") ||
+  const isCompanyBrain =
+    workspace.name.toLowerCase().includes("company") ||
     workspace.name.toLowerCase().includes("agency");
 
-  const activeManualCapture: ManualCaptureThread | null =
-    manualCaptures.find((m) => m.id === activeThread.id) ?? null;
+  const activeManualCapture: ManualCaptureThread | null = activeThread
+    ? (manualCaptures.find((m) => m.id === activeThread.id) ?? null)
+    : null;
 
-  const activeThreadTasks = workspaceManagedTasks.filter(
-    (t) => t.sourceId === activeThread.id
-  );
+  const activeThreadTasks = activeThread
+    ? workspaceManagedTasks.filter((t) => t.sourceId === activeThread.id)
+    : [];
   const visibleThreadTasks = showDismissedTasks
     ? activeThreadTasks
     : activeThreadTasks.filter((t) => t.status !== "dismissed");
@@ -583,16 +803,20 @@ export function OmnexAppShell({
     (t) => t.status === "dismissed"
   ).length;
 
-  const activeThreadActivity = (activityByWs[workspace.id] ?? [])
-    .filter((entry) => entry.sourceId === activeThread.id)
-    .slice(0, 4);
+  const activeThreadActivity = activeThread
+    ? (activityByWs[workspace.id] ?? [])
+        .filter((entry) => entry.sourceId === activeThread.id)
+        .slice(0, 4)
+    : [];
 
   const activeDoc =
-    workspace.docs.find((d) => d.id === selectedDocId) ?? workspace.docs[0];
+    workspace.docs.find((d) => d.id === selectedDocId) ??
+    workspace.docs[0] ??
+    null;
 
-  // To-do entries: all accepted + baseline non-dismissed tasks in active workspace (survives source deletion)
+  // To-do entries: ONLY accepted tasks (Ghost Tasks must be explicitly accepted first; survives source deletion)
   const allWorkspaceEntries = workspaceManagedTasks
-    .filter((t) => t.status !== "dismissed")
+    .filter((t) => t.status === "accepted")
     .map((task) => {
       const sourceThread = allThreads.find((th) => th.id === task.sourceId);
       return {
@@ -605,6 +829,7 @@ export function OmnexAppShell({
             : ("relative" as const),
         deadlineCertainty: task.deadlineCertainty,
         addedToCalendar: Boolean(task.addedToCalendar),
+        priority: task.priority,
         status: task.status,
         sourcePhrase: task.sourcePhrase,
         sender: task.provenance.sourceDeleted
@@ -620,25 +845,17 @@ export function OmnexAppShell({
         threadId: task.sourceId,
         threadTitle: task.provenance.sourceTitle,
         sourceDeleted: Boolean(task.provenance.sourceDeleted),
-        vaultDoc: sourceThread?.vaultDoc ?? activeDoc.name,
-        vaultExcerpt: sourceThread?.vaultExcerpt ?? activeDoc.summary,
+        vaultDoc: sourceThread?.vaultDoc ?? activeDoc?.name ?? "Brain Vault",
+        vaultExcerpt:
+          sourceThread?.vaultExcerpt ??
+          activeDoc?.summary ??
+          "No vault document linked yet.",
         startCol: task.calendar.startCol,
         endCol: task.calendar.endCol,
         keywords: task.calendar.keywords,
         exactTime: task.calendar.exactTime,
       };
     });
-
-  // Calendar ONLY plots tasks with explicit confirmed datetime or explicitly added to calendar
-  const calendarEntries = allWorkspaceEntries.filter(
-    (entry) =>
-      entry.deadlineCertainty === "explicit_datetime" || entry.addedToCalendar
-  );
-
-  const activeCalendarEntry =
-    calendarEntries.find((entry) => entry.id === selectedCalendarId) ??
-    calendarEntries[0] ??
-    allWorkspaceEntries[0];
 
   const visibleTodoEntries = allWorkspaceEntries.filter((entry) => {
     const isDone = completedTaskIds.includes(entry.id);
@@ -657,23 +874,25 @@ export function OmnexAppShell({
   ).length;
   const doneTodoCount = allWorkspaceEntries.length - openTodoCount;
 
-  const bodySegments = buildHighlightedSegments(
-    activeThread.body,
-    activeThreadTasks
-      .filter((t) => t.status !== "dismissed")
-      .map((t) => ({
-        id: t.id,
-        title: t.title,
-        due: t.due ?? "",
-        dueType:
-          t.deadlineCertainty === "explicit_datetime"
-            ? ("explicit" as const)
-            : ("relative" as const),
-        priority: t.priority,
-        sourcePhrase: t.sourcePhrase,
-        calendar: t.calendar,
-      }))
-  );
+  const bodySegments = activeThread
+    ? buildHighlightedSegments(
+        activeThread.body,
+        activeThreadTasks
+          .filter((t) => t.status !== "dismissed")
+          .map((t) => ({
+            id: t.id,
+            title: t.title,
+            due: t.due ?? "",
+            dueType:
+              t.deadlineCertainty === "explicit_datetime"
+                ? ("explicit" as const)
+                : ("relative" as const),
+            priority: t.priority,
+            sourcePhrase: t.sourcePhrase,
+            calendar: t.calendar,
+          }))
+      )
+    : [];
 
   function clearStream() {
     clearDraftStreamTimer();
@@ -710,7 +929,7 @@ export function OmnexAppShell({
       threadId,
       alreadyResolved ? "Thread reopened" : "Thread marked as resolved"
     );
-    toast.success(alreadyResolved ? "Thread reopened" : "Marked as resolved");
+    notify.success(alreadyResolved ? "Thread reopened" : "Marked as resolved");
   }
 
   function handleToggleArchiveThread(threadId: string) {
@@ -730,7 +949,7 @@ export function OmnexAppShell({
     );
 
     if (!alreadyArchived) {
-      toast("Thread archived", {
+      notify.info("Thread archived", {
         duration: 4000,
         action: {
           label: "Undo",
@@ -746,7 +965,7 @@ export function OmnexAppShell({
         },
       });
     } else {
-      toast.success("Thread restored to inbox");
+      notify.success("Thread restored to inbox");
     }
   }
 
@@ -754,6 +973,7 @@ export function OmnexAppShell({
     instruction: string,
     overrideTone?: ComposerTone
   ) {
+    if (!activeThread) return;
     clearStream();
     const targetTone = overrideTone ?? composerTone;
     setDraftError(null);
@@ -845,6 +1065,7 @@ export function OmnexAppShell({
   }
 
   function handleMarkDraftReady() {
+    if (!activeThread) return;
     const nextReady = !activeDraftReady;
     setDraftReadyByThread((prev) => ({
       ...prev,
@@ -854,7 +1075,7 @@ export function OmnexAppShell({
       activeThread.id,
       nextReady ? "Draft marked ready" : "Draft returned to editing"
     );
-    toast.success(nextReady ? "Draft marked ready" : "Draft unlocked");
+    notify.success(nextReady ? "Draft marked ready" : "Draft unlocked");
   }
 
   function logActivity(sourceId: string, text: string) {
@@ -889,6 +1110,21 @@ export function OmnexAppShell({
   ) {
     const forSource = nextTasks.filter((t) => t.sourceId === sourceId);
     const hasPending = forSource.some((t) => t.status === "pending");
+    const activeForSource = forSource.filter((t) => t.status !== "dismissed");
+
+    // Auto-resolve the parent thread once every non-dismissed Ghost Task in it has been accepted
+    if (
+      activeForSource.length > 0 &&
+      activeForSource.every((t) => t.status === "accepted")
+    ) {
+      setResolvedThreadIdsByWs((prev) => {
+        const current = prev[workspace.id] ?? [];
+        if (current.includes(sourceId)) return prev;
+        return { ...prev, [workspace.id]: [...current, sourceId] };
+      });
+      logActivity(sourceId, "All Ghost Tasks accepted · Thread resolved");
+    }
+
     setManualCapturesByWs((prev) => {
       const list = prev[workspace.id];
       if (!list) return prev;
@@ -912,29 +1148,26 @@ export function OmnexAppShell({
     if (!target || target.status === "accepted") return;
 
     const nowLabel = formatShortTimestamp();
-    let updatedAll: ManagedGhostTask[] = [];
-    updateWorkspaceTasks((list) => {
-      updatedAll = list.map((t) =>
-        t.id === taskId
-          ? {
+    const updatedAll = workspaceManagedTasks.map((t) =>
+      t.id === taskId
+        ? {
             ...t,
             status: "accepted" as const,
             acceptedAt: nowLabel,
             dismissReason: undefined,
             dismissedAt: undefined,
           }
-          : t
-      );
-      return updatedAll;
-    });
+        : t
+    );
+    updateWorkspaceTasks(() => updatedAll);
     markManualCaptureCompletedIfReviewed(target.sourceId, updatedAll);
     logActivity(target.sourceId, `Ghost Task accepted: "${target.title}"`);
-    toast.success("Added to To-do");
+    notify.success("Added to To-do");
 
     // Persist to Supabase when authenticated (never silently fabricates a calendar event)
     if (supabaseConfigured && userEmail) {
       try {
-        await fetch("/api/tasks", {
+        const res = await fetch("/api/tasks", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -946,22 +1179,59 @@ export function OmnexAppShell({
             isAiSuggested: true,
           }),
         });
+        if (res.ok) {
+          const { task: savedTask } = (await res.json()) as {
+            task?: TaskRecord;
+          };
+          if (savedTask?.id && savedTask.id !== taskId) {
+            updateWorkspaceTasks((list) =>
+              list.map((t) =>
+                t.id === taskId ? { ...t, id: savedTask.id } : t
+              )
+            );
+          }
+          router.refresh();
+        }
       } catch {
         // Non-blocking fallback
       }
     }
   }
 
-  function handleAddToCalendar(taskId: string) {
+  function handleUnacceptGhostTask(taskId: string) {
     const target = workspaceManagedTasks.find((t) => t.id === taskId);
-    if (!target) return;
-    updateWorkspaceTasks((list) =>
-      list.map((t) =>
-        t.id === taskId ? { ...t, addedToCalendar: true } : t
-      )
+    if (!target || target.status !== "accepted") return;
+
+    const updatedAll = workspaceManagedTasks.map((t) =>
+      t.id === taskId
+        ? {
+            ...t,
+            status: "pending" as const,
+            acceptedAt: undefined,
+          }
+        : t
     );
-    logActivity(target.sourceId, `Added to Calendar: "${target.title}"`);
-    toast.success("Scheduled on Calendar");
+    updateWorkspaceTasks(() => updatedAll);
+    setCompletedTaskIds((prev) => prev.filter((id) => id !== taskId));
+    setResolvedThreadIdsByWs((prev) => ({
+      ...prev,
+      [workspace.id]: (prev[workspace.id] ?? []).filter(
+        (id) => id !== target.sourceId
+      ),
+    }));
+    markManualCaptureCompletedIfReviewed(target.sourceId, updatedAll);
+    logActivity(target.sourceId, `Removed from To-do: "${target.title}"`);
+    notify.info("Removed from To-do");
+
+    if (supabaseConfigured && userEmail) {
+      void fetch(`/api/tasks?id=${encodeURIComponent(taskId)}`, {
+        method: "DELETE",
+      })
+        .then((res) => {
+          if (res.ok) router.refresh();
+        })
+        .catch(() => {});
+    }
   }
 
   function handleSaveEditedGhostTask(
@@ -977,11 +1247,9 @@ export function OmnexAppShell({
     const target = workspaceManagedTasks.find((t) => t.id === taskId);
     if (!target) return;
     const nowLabel = formatShortTimestamp();
-    let updatedAll: ManagedGhostTask[] = [];
-    updateWorkspaceTasks((list) => {
-      updatedAll = list.map((t) =>
-        t.id === taskId
-          ? {
+    const updatedAll = workspaceManagedTasks.map((t) =>
+      t.id === taskId
+        ? {
             ...t,
             title: patch.title,
             due: patch.due,
@@ -996,10 +1264,9 @@ export function OmnexAppShell({
               exactTime: patch.due ?? t.calendar.exactTime,
             },
           }
-          : t
-      );
-      return updatedAll;
-    });
+        : t
+    );
+    updateWorkspaceTasks(() => updatedAll);
     markManualCaptureCompletedIfReviewed(target.sourceId, updatedAll);
     logActivity(
       target.sourceId,
@@ -1007,27 +1274,24 @@ export function OmnexAppShell({
         ? `Ghost Task edited & accepted: "${patch.title}"`
         : `Ghost Task edited: "${patch.title}"`
     );
-    toast.success(acceptAfterSave ? "Saved and added to To-do" : "Task updated");
+    notify.success(acceptAfterSave ? "Saved and added to To-do" : "Task updated");
   }
 
   function handleDismissGhostTask(taskId: string, reason: DismissReason) {
     const target = workspaceManagedTasks.find((t) => t.id === taskId);
     if (!target) return;
     const nowLabel = formatShortTimestamp();
-    let updatedAll: ManagedGhostTask[] = [];
-    updateWorkspaceTasks((list) => {
-      updatedAll = list.map((t) =>
-        t.id === taskId
-          ? {
+    const updatedAll = workspaceManagedTasks.map((t) =>
+      t.id === taskId
+        ? {
             ...t,
             status: "dismissed" as const,
             dismissReason: reason,
             dismissedAt: nowLabel,
           }
-          : t
-      );
-      return updatedAll;
-    });
+        : t
+    );
+    updateWorkspaceTasks(() => updatedAll);
     markManualCaptureCompletedIfReviewed(target.sourceId, updatedAll);
     logActivity(
       target.sourceId,
@@ -1035,7 +1299,7 @@ export function OmnexAppShell({
     );
 
     // 4-second Undo toast restoring state cleanly to pending; dismissal record remains stored after timeout
-    toast(`Dismissed · ${DISMISS_REASON_LABELS[reason]}`, {
+    notify.info(`Dismissed · ${DISMISS_REASON_LABELS[reason]}`, {
       duration: 4000,
       action: {
         label: "Undo",
@@ -1047,20 +1311,17 @@ export function OmnexAppShell({
   function handleRestoreGhostTask(taskId: string) {
     const target = workspaceManagedTasks.find((t) => t.id === taskId);
     if (!target) return;
-    let updatedAll: ManagedGhostTask[] = [];
-    updateWorkspaceTasks((list) => {
-      updatedAll = list.map((t) =>
-        t.id === taskId
-          ? {
+    const updatedAll = workspaceManagedTasks.map((t) =>
+      t.id === taskId
+        ? {
             ...t,
             status: "pending" as const,
             dismissReason: undefined,
             dismissedAt: undefined,
           }
-          : t
-      );
-      return updatedAll;
-    });
+        : t
+    );
+    updateWorkspaceTasks(() => updatedAll);
     markManualCaptureCompletedIfReviewed(target.sourceId, updatedAll);
     logActivity(target.sourceId, `Ghost Task restored: "${target.title}"`);
   }
@@ -1219,9 +1480,38 @@ export function OmnexAppShell({
       `${typeLabel}: ${payload.rawText.slice(0, 42).replace(/\s+/g, " ").trim()}${payload.rawText.length > 42 ? "..." : ""
       }`;
     const channelLabel = `Manual · ${typeLabel}`;
+    let persistedSourceId = sourceId;
+
+    // Persist new Manual Capture to Supabase knowledge_items when authenticated
+    if (!isReanalysis && supabaseConfigured && userEmail) {
+      try {
+        const knRes = await fetch("/api/knowledge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspaceId: workspace.id,
+            title: derivedTitle,
+            content: payload.rawText,
+            sourceType: payload.contentType === "email" ? "email" : "note",
+          }),
+        });
+        if (knRes.ok) {
+          const { item } = (await knRes.json()) as { item?: KnowledgeRecord };
+          if (item) {
+            persistedSourceId = item.id;
+            setKnowledge((prev) => [item, ...prev]);
+          }
+        }
+      } catch {
+        // Non-blocking fallback
+      }
+    }
+
+    const vaultDocName = activeDoc?.name ?? derivedTitle;
+    const vaultDocSummary = activeDoc?.summary ?? payload.rawText.slice(0, 84);
 
     const captureRecord: ManualCaptureThread = {
-      id: sourceId,
+      id: persistedSourceId,
       code: "MANUAL",
       title: derivedTitle,
       sender: "Manual Capture",
@@ -1230,15 +1520,15 @@ export function OmnexAppShell({
       unread: false,
       sourceChannel: { type: "notes", label: channelLabel },
       body: payload.rawText,
-      vaultDoc: activeDoc.name,
-      vaultExcerpt: activeDoc.summary,
+      vaultDoc: vaultDocName,
+      vaultExcerpt: vaultDocSummary,
       tasks: [],
       roughDraft: `Following up on "${derivedTitle}"...`,
-      aiDraft: `Following up on "${derivedTitle}" based on ${activeDoc.name}.`,
+      aiDraft: `Following up on "${derivedTitle}" based on ${vaultDocName}.`,
       voiceDrafts: {
-        direct: `Following up on "${derivedTitle}" based on ${activeDoc.name}.`,
-        warm: `Thanks for sharing "${derivedTitle}". Here's a quick follow-up grounded in ${activeDoc.name}.`,
-        executive: `Summary follow-up for "${derivedTitle}" per ${activeDoc.name}.`,
+        direct: `Following up on "${derivedTitle}" based on ${vaultDocName}.`,
+        warm: `Thanks for sharing "${derivedTitle}". Here's a quick follow-up grounded in ${vaultDocName}.`,
+        executive: `Summary follow-up for "${derivedTitle}" per ${vaultDocName}.`,
       },
       activity: [],
       isManualCapture: true,
@@ -1281,22 +1571,25 @@ export function OmnexAppShell({
 
     try {
       await runExtractionForCapture({
-        sourceId,
+        sourceId: persistedSourceId,
         contentType: payload.contentType,
         sourceTitle: derivedTitle,
         rawText: payload.rawText,
         isReanalysis,
       });
 
-      setSelectedThreadId(sourceId);
+      setSelectedThreadId(persistedSourceId);
       setLinkedTaskId(null);
       setThreadsDropdownOpen(true);
       setCaptureDialogOpen(false);
       setEditingCapture(null);
-      if (activeSection !== "incoming_threads" && activeSection !== "workspace") {
-        router.push(buildWorkspacePath(workspace.name, "incoming_threads"));
+      if (
+        effectiveSection !== "incoming_threads" &&
+        effectiveSection !== "workspace"
+      ) {
+        navigateWorkspace(workspace.name, "incoming_threads");
       }
-      toast.success(
+      notify.success(
         isReanalysis ? "Capture re-analyzed" : "Context captured for review"
       );
     } catch (err) {
@@ -1305,7 +1598,7 @@ export function OmnexAppShell({
       setManualCapturesByWs((prev) => ({
         ...prev,
         [workspace.id]: (prev[workspace.id] ?? []).map((item) =>
-          item.id === sourceId
+          item.id === persistedSourceId
             ? {
               ...item,
               lifecycleState: "failed",
@@ -1316,7 +1609,7 @@ export function OmnexAppShell({
         ),
       }));
       setCaptureError(message);
-      logActivity(sourceId, `Extraction failed: ${message}`);
+      logActivity(persistedSourceId, `Extraction failed: ${message}`);
     } finally {
       captureLockRef.current = false;
       setIsCapturing(false);
@@ -1343,7 +1636,7 @@ export function OmnexAppShell({
         rawText: capture.body,
         isReanalysis: true,
       });
-      toast.success("Extraction completed");
+      notify.success("Extraction completed");
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Failed to extract Ghost Tasks";
@@ -1360,7 +1653,7 @@ export function OmnexAppShell({
             : item
         ),
       }));
-      toast.error(message);
+      notify.error(message);
     } finally {
       captureLockRef.current = false;
       setIsCapturing(false);
@@ -1395,15 +1688,150 @@ export function OmnexAppShell({
     if (nextFallback) {
       setSelectedThreadId(nextFallback.id);
     }
-    toast.success("Capture deleted · Accepted To-do tasks preserved");
+    notify.success("Capture deleted · Accepted To-do tasks preserved");
+  }
+
+  async function handleAddVaultDoc(payload: {
+    title: string;
+    content: string;
+  }) {
+    if (supabaseConfigured && userEmail) {
+      const res = await fetch("/api/knowledge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspaceId: workspace.id,
+          title: payload.title,
+          content: payload.content,
+          sourceType: "note",
+        }),
+      });
+      if (!res.ok) {
+        toast.error("Could not save document");
+        return;
+      }
+      const { item } = (await res.json()) as { item?: KnowledgeRecord };
+      if (item) {
+        setKnowledge((prev) => [item, ...prev]);
+        setSelectedDocId(item.id);
+        notify.success("Added to Brain Vault");
+        router.refresh();
+        return;
+      }
+    }
+
+    const localDoc: KnowledgeRecord = {
+      id: createClientId("doc"),
+      workspace_id: workspace.id,
+      title: payload.title,
+      content: payload.content,
+      source_type: "note",
+      created_at: new Date().toISOString(),
+    };
+    setKnowledge((prev) => [localDoc, ...prev]);
+    setSelectedDocId(localDoc.id);
+    notify.success("Added to Brain Vault");
+  }
+
+  async function handleAddTodoTask(payload: {
+    title: string;
+    due: string;
+    priority: "high" | "medium" | "low";
+  }) {
+    const hasDue = payload.due.length > 0;
+    let persistedId = createClientId("todo");
+
+    if (supabaseConfigured && userEmail) {
+      try {
+        const res = await fetch("/api/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspaceId: workspace.id,
+            title: payload.title,
+            dueDate: hasDue ? payload.due : null,
+            priority: payload.priority,
+            sourceSnippet: "Added manually in To-do",
+            isAiSuggested: false,
+          }),
+        });
+        if (res.ok) {
+          const { task } = (await res.json()) as { task?: TaskRecord };
+          if (task?.id) persistedId = task.id;
+          router.refresh();
+        }
+      } catch {
+        // Non-blocking fallback
+      }
+    }
+
+    const newTask: ManagedGhostTask = {
+      id: persistedId,
+      workspaceId: workspace.id,
+      sourceId: "manual-todo",
+      title: payload.title,
+      owner: null,
+      due: hasDue ? payload.due : null,
+      deadlineCertainty: hasDue ? "ambiguous" : "none",
+      taskConfidence: "high",
+      confidenceReason: "Added manually in To-do.",
+      priority: payload.priority,
+      sourcePhrase: "",
+      status: "accepted",
+      acceptedAt: formatShortTimestamp(),
+      addedToCalendar: false,
+      calendar: {
+        startCol: 1,
+        endCol: 1,
+        keywords: payload.title.slice(0, 20),
+        exactTime: hasDue ? payload.due : "Unscheduled",
+      },
+      provenance: {
+        sourceId: "manual-todo",
+        sourceTitle: "Manual task",
+        sourceSender: "Manual",
+        sourceChannelLabel: "Manual · To-do",
+        sourcePhrase: "",
+      },
+    };
+
+    updateWorkspaceTasks((list) => [newTask, ...list]);
+    setSelectedTodoId(newTask.id);
+    notify.success("Added to To-do");
+  }
+
+  function handleDeleteTodoTask(taskId: string) {
+    updateWorkspaceTasks((list) => list.filter((t) => t.id !== taskId));
+    setCompletedTaskIds((prev) => prev.filter((id) => id !== taskId));
+    if (selectedTodoId === taskId) setSelectedTodoId("");
+
+    if (supabaseConfigured && userEmail) {
+      void fetch(`/api/tasks?id=${encodeURIComponent(taskId)}`, {
+        method: "DELETE",
+      })
+        .then((res) => {
+          if (res.ok) router.refresh();
+        })
+        .catch(() => {});
+    }
+    notify.success("Task deleted");
   }
 
   function handleToggleCompleteTask(taskId: string) {
+    const willBeDone = !completedTaskIds.includes(taskId);
     setCompletedTaskIds((prev) =>
-      prev.includes(taskId)
-        ? prev.filter((id) => id !== taskId)
-        : [...prev, taskId]
+      willBeDone ? [...prev, taskId] : prev.filter((id) => id !== taskId)
     );
+    if (supabaseConfigured && userEmail) {
+      void fetch("/api/tasks", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: taskId,
+          status: willBeDone ? "done" : "todo",
+        }),
+      }).catch(() => {});
+    }
   }
 
   function handleFocusSourcePhrase(taskId: string) {
@@ -1451,8 +1879,13 @@ export function OmnexAppShell({
         setWorkspaces((prev) => [...prev, created]);
         setCreateOpen(false);
         setNewWsName("");
-        toast.success(`Created ${created.name} (preview)`);
-        router.push(buildWorkspacePath(created.name, "workspace"));
+        notify.success(`Created ${created.name} (preview)`);
+        if (embedded) {
+          setEmbeddedWorkspaceId(created.id);
+          setEmbeddedSection("incoming_threads");
+        } else {
+          router.push(buildWorkspacePath(created.name, "workspace"));
+        }
       }
     });
   }
@@ -1483,30 +1916,24 @@ export function OmnexAppShell({
         icon: Inbox,
       },
       {
-        id: "vault",
-        section: "brain_vault",
-        label: "Brain Vault",
-        count: workspace.docs.length,
-        icon: BookOpen,
-      },
-      {
-        id: "calendar",
-        section: "calendar",
-        label: "Calendar",
-        count: calendarEntries.length,
-        icon: Calendar,
-      },
-      {
         id: "todo",
         section: "to_do",
         label: "To-do",
         count: openTodoCount,
         icon: CheckCircle2,
       },
+      {
+        id: "vault",
+        section: "brain_vault",
+        label: "Brain Vault",
+        count: workspace.docs.length,
+        icon: BookOpen,
+      },
     ];
 
   // Global keyboard shortcuts (Cmd/Ctrl+K search, J/K navigate threads, E archive, C copy draft)
   useEffect(() => {
+    if (embedded) return;
     function onKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -1524,7 +1951,9 @@ export function OmnexAppShell({
         commandOpen ||
         settingsOpen ||
         captureDialogOpen ||
-        createOpen
+        createOpen ||
+        addDocOpen ||
+        addTaskOpen
       ) {
         return;
       }
@@ -1534,7 +1963,9 @@ export function OmnexAppShell({
 
       if ((key === "j" || key === "k") && filteredThreads.length > 0) {
         e.preventDefault();
-        const idx = filteredThreads.findIndex((t) => t.id === activeThread.id);
+        const idx = activeThread
+          ? filteredThreads.findIndex((t) => t.id === activeThread.id)
+          : -1;
         const nextIdx =
           key === "j"
             ? (idx + 1) % filteredThreads.length
@@ -1580,11 +2011,11 @@ export function OmnexAppShell({
         onSelect: () => {
           if (ws.id === workspace.id) {
             handleSelectThread(th);
-            if (activeSection !== "incoming_threads") {
-              router.push(buildWorkspacePath(ws.name, "incoming_threads"));
+            if (effectiveSection !== "incoming_threads") {
+              navigateWorkspace(ws.name, "incoming_threads");
             }
           } else {
-            router.push(buildWorkspacePath(ws.name, "incoming_threads"));
+            navigateWorkspace(ws.name, "incoming_threads");
           }
         },
       });
@@ -1601,19 +2032,38 @@ export function OmnexAppShell({
           if (ws.id === workspace.id) {
             setSelectedDocId(doc.id);
           }
-          router.push(buildWorkspacePath(ws.name, "brain_vault"));
+          navigateWorkspace(ws.name, "brain_vault");
         },
       });
     }
   }
 
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-[#0b0c0f] text-foreground lg:h-dvh lg:overflow-hidden">
+    <div
+      style={embedded ? { zoom: 0.88 } : undefined}
+      className={cn(
+        "flex w-full flex-col bg-[#0b0c0f] text-foreground",
+        embedded
+          ? "h-[640px] overflow-hidden rounded-xl border border-white/[0.1] shadow-[0_32px_90px_rgba(0,0,0,0.65)] lg:h-[680px]"
+          : "min-h-dvh lg:h-dvh lg:overflow-hidden"
+      )}
+    >
       {/* TOP SEALED WORKSPACE DOCK (Exact Hero Interactive App Chrome) */}
-      <header className="sticky top-0 z-30 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-[#090a0d] px-4 py-2.5 sm:px-5">
+      <header
+        className={cn(
+          "z-30 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-[#090a0d] px-4 py-2.5 sm:px-5",
+          !embedded && "sticky top-0"
+        )}
+      >
         <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto">
           <Link
             href={buildWorkspacePath(workspace.name, "workspace")}
+            onClick={(e) => {
+              if (embedded) {
+                e.preventDefault();
+                setEmbeddedSection("incoming_threads");
+              }
+            }}
             className="shrink-0 focus-visible:outline-none"
             aria-label="Workspace home"
           >
@@ -1637,6 +2087,17 @@ export function OmnexAppShell({
                   key={ws.id}
                   href={buildWorkspacePath(ws.name, "workspace")}
                   aria-current={isActive ? "page" : undefined}
+                  onClick={(e) => {
+                    if (embedded) {
+                      e.preventDefault();
+                      if (!isActive) {
+                        setEmbeddedWorkspaceId(ws.id);
+                        setEmbeddedSection("incoming_threads");
+                      }
+                      return;
+                    }
+                    if (!isActive) setSwitchingWorkspaceId(ws.id);
+                  }}
                   className={cn(
                     "shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
                     isActive
@@ -1649,6 +2110,15 @@ export function OmnexAppShell({
               );
             })}
 
+            {embedded ? (
+              <button
+                type="button"
+                aria-label="New workspace"
+                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors duration-150 hover:border-border hover:bg-white/[0.04] hover:text-foreground"
+              >
+                <Plus className="size-3.5" strokeWidth={1.75} />
+              </button>
+            ) : (
             <Dialog open={createOpen} onOpenChange={setCreateOpen}>
               <DialogTrigger
                 render={
@@ -1703,13 +2173,16 @@ export function OmnexAppShell({
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+            )}
           </nav>
         </div>
 
         <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-muted-foreground">
           <button
             type="button"
-            onClick={() => setCommandOpen(true)}
+            onClick={() => {
+              if (!embedded) setCommandOpen(true);
+            }}
             aria-label="Search workspaces (Cmd+K)"
             className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-white/[0.02] px-2 text-[11px] text-muted-foreground transition-colors duration-150 hover:border-white/20 hover:text-foreground"
           >
@@ -1722,7 +2195,9 @@ export function OmnexAppShell({
 
           <button
             type="button"
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => {
+              if (!embedded) setSettingsOpen(true);
+            }}
             aria-label="Workspace settings"
             title="Workspace settings & AI behavior"
             className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-border bg-white/[0.02] text-muted-foreground transition-colors duration-150 hover:border-white/20 hover:text-foreground"
@@ -1734,14 +2209,18 @@ export function OmnexAppShell({
             <Lock className="size-3 text-[#4cc38a]" strokeWidth={1.6} />
             <span>Private</span>
           </span>
-          <span className="hidden text-border sm:inline">·</span>
-          <span className="rounded border border-border bg-white/[0.02] px-1.5 py-0.5 text-[10px]">
-            {supabaseConfigured
-              ? geminiConfigured
-                ? "Live"
-                : "RLS"
-              : "Preview"}
-          </span>
+          {!embedded ? (
+            <>
+              <span className="hidden text-border sm:inline">·</span>
+              <span className="rounded border border-border bg-white/[0.02] px-1.5 py-0.5 text-[10px]">
+                {supabaseConfigured
+                  ? geminiConfigured
+                    ? "Live"
+                    : "RLS"
+                  : "Preview"}
+              </span>
+            </>
+          ) : null}
         </div>
       </header>
 
@@ -1757,6 +2236,12 @@ export function OmnexAppShell({
             <Link
               key={item.id}
               href={buildWorkspacePath(workspace.name, item.section)}
+              onClick={(e) => {
+                if (embedded) {
+                  e.preventDefault();
+                  setEmbeddedSection(item.section);
+                }
+              }}
               className={cn(
                 "inline-flex h-8 items-center justify-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors duration-150 sm:justify-start",
                 isActive
@@ -1779,21 +2264,26 @@ export function OmnexAppShell({
         className="relative grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-[var(--rail-w)_minmax(0,1fr)] lg:overflow-hidden"
         style={{ "--rail-w": `${railWidth}px` } as React.CSSProperties}
       >
-        <ResizeHandle
-          label="Resize navigation sidebar"
-          className="left-[var(--rail-w)]"
-          valueNow={railWidth}
-          valueMin={MIN_RAIL_WIDTH}
-          valueMax={MAX_RAIL_WIDTH}
-          onResizeDelta={(dx) =>
-            setRailWidth((w) =>
-              Math.max(MIN_RAIL_WIDTH, Math.min(MAX_RAIL_WIDTH, Math.round(w + dx)))
-            )
-          }
-          onReset={() => setRailWidth(DEFAULT_RAIL_WIDTH)}
-        />
+        {!embedded ? (
+          <ResizeHandle
+            label="Resize navigation sidebar"
+            className="left-[var(--rail-w)]"
+            valueNow={railWidth}
+            valueMin={MIN_RAIL_WIDTH}
+            valueMax={MAX_RAIL_WIDTH}
+            onResizeDelta={(dx) =>
+              setRailWidth((w) =>
+                Math.max(
+                  MIN_RAIL_WIDTH,
+                  Math.min(MAX_RAIL_WIDTH, Math.round(w + dx))
+                )
+              )
+            }
+            onReset={() => setRailWidth(DEFAULT_RAIL_WIDTH)}
+          />
+        ) : null}
         {/* PANE 1: Slim Left Menu Rail (scrolls independently on lg:) */}
-        <aside className="hidden flex-col justify-between border-r border-border bg-[#090a0d] p-3 lg:flex lg:min-h-0 lg:overflow-y-auto">
+        <aside className="no-scrollbar hidden flex-col justify-between border-r border-border bg-[#090a0d] p-3 lg:flex lg:min-h-0 lg:overflow-y-auto">
           <nav
             aria-label="Workspace navigation"
             className="flex flex-col gap-1"
@@ -1816,8 +2306,12 @@ export function OmnexAppShell({
                   >
                     <Link
                       href={href}
-                      onClick={() => {
+                      onClick={(e) => {
                         if (isThreadsItem) setThreadsDropdownOpen(true);
+                        if (embedded) {
+                          e.preventDefault();
+                          setEmbeddedSection(item.section);
+                        }
                       }}
                       className="flex min-w-0 flex-1 items-center gap-2 py-1 focus-visible:outline-none"
                     >
@@ -1858,19 +2352,6 @@ export function OmnexAppShell({
                   {/* Nested Incoming Threads Dropdown + Milestone 5 Search/Filter Toolbar */}
                   {isThreadsItem && threadsDropdownOpen ? (
                     <div className="ml-3.5 flex flex-col gap-1.5 border-l border-border pl-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingCapture(null);
-                          setCaptureError(null);
-                          setCaptureDialogOpen(true);
-                        }}
-                        className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-primary/35 bg-primary/[0.06] px-2 text-[11px] font-medium text-primary transition-colors duration-150 hover:border-primary/55 hover:bg-primary/12"
-                      >
-                        <Plus className="size-3 shrink-0" strokeWidth={1.8} />
-                        <span>Add context</span>
-                      </button>
-
                       {/* Compact Inbox Search & Filter Toolbar */}
                       <div className="flex flex-col gap-1">
                         <div className="relative flex items-center">
@@ -1944,7 +2425,7 @@ export function OmnexAppShell({
                         filteredThreads.map((thread) => {
                           const isSelected =
                             activeView === "threads" &&
-                            thread.id === activeThread.id;
+                            thread.id === activeThread?.id;
                           const isManual = "isManualCapture" in thread;
                           const isResolved = resolvedThreadIds.includes(
                             thread.id
@@ -1956,12 +2437,10 @@ export function OmnexAppShell({
                               aria-pressed={isSelected}
                               onClick={() => {
                                 handleSelectThread(thread);
-                                if (activeSection !== "incoming_threads") {
-                                  router.push(
-                                    buildWorkspacePath(
-                                      workspace.name,
-                                      "incoming_threads"
-                                    )
+                                if (effectiveSection !== "incoming_threads") {
+                                  navigateWorkspace(
+                                    workspace.name,
+                                    "incoming_threads"
                                   );
                                 }
                               }}
@@ -2030,23 +2509,25 @@ export function OmnexAppShell({
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2.5">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-1 transition-colors duration-150 hover:text-foreground"
-              >
-                <ArrowLeft className="size-3" strokeWidth={1.6} />
-                <span>Site</span>
-              </Link>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="inline-flex cursor-pointer items-center gap-1 transition-colors duration-150 hover:text-foreground"
-              >
-                <LogOut className="size-3" strokeWidth={1.6} />
-                <span>{userEmail ? "Sign out" : "Sign in"}</span>
-              </button>
-            </div>
+            {!embedded ? (
+              <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2.5">
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1 transition-colors duration-150 hover:text-foreground"
+                >
+                  <ArrowLeft className="size-3" strokeWidth={1.6} />
+                  <span>Site</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex cursor-pointer items-center gap-1 transition-colors duration-150 hover:text-foreground"
+                >
+                  <LogOut className="size-3" strokeWidth={1.6} />
+                  <span>{userEmail ? "Sign out" : "Sign in"}</span>
+                </button>
+              </div>
+            ) : null}
           </div>
         </aside>
 
@@ -2057,17 +2538,48 @@ export function OmnexAppShell({
             className="relative grid grid-cols-1 lg:min-h-0 lg:grid-cols-[var(--split-left)_minmax(0,1fr)] lg:overflow-hidden"
             style={{ "--split-left": `${splitPct.threads}%` } as React.CSSProperties}
           >
-            <ResizeHandle
-              label="Resize threads and copilot panels"
-              className="left-[var(--split-left)]"
-              valueNow={Math.round(splitPct.threads)}
-              valueMin={28}
-              valueMax={72}
-              onResizeDelta={handleInnerSplitDelta}
-              onReset={handleResetInnerSplit}
-            />
+            {!embedded ? (
+              <ResizeHandle
+                label="Resize threads and copilot panels"
+                className="left-[var(--split-left)]"
+                valueNow={Math.round(splitPct.threads)}
+                valueMin={28}
+                valueMax={72}
+                onResizeDelta={handleInnerSplitDelta}
+                onReset={handleResetInnerSplit}
+              />
+            ) : null}
             {/* PANE 2: Source Content + Workspace Context (scrolls independently on lg:) */}
-            <div className="flex flex-col justify-between gap-6 border-b border-border bg-[#0b0c0f] p-5 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-6">
+            <div className="no-scrollbar flex flex-col justify-between gap-6 border-b border-border bg-[#0b0c0f] p-5 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-6">
+              {!activeThread ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-4 py-12 text-center">
+                  <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-white/[0.03]">
+                    <ScanText className="size-4 text-primary" strokeWidth={1.6} />
+                  </div>
+                  <div className="flex max-w-xs flex-col gap-1">
+                    <h2 className="text-sm font-medium text-foreground">
+                      Your workspace is clean and ready
+                    </h2>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Paste an email, meeting notes, or message to extract Ghost
+                      Tasks and draft grounded replies inside {workspace.name}.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setEditingCapture(null);
+                      setCaptureError(null);
+                      setCaptureDialogOpen(true);
+                    }}
+                    className="cta-bone h-8 gap-1.5 px-3.5 text-xs font-medium"
+                  >
+                    <Plus className="size-3.5" strokeWidth={1.8} />
+                    <span>Add context</span>
+                  </Button>
+                </div>
+              ) : (
               <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -2166,6 +2678,7 @@ export function OmnexAppShell({
                       variant="outline"
                       size="sm"
                       onClick={() => {
+                        if (embedded) return;
                         setEditingCapture(null);
                         setCaptureError(null);
                         setCaptureDialogOpen(true);
@@ -2263,6 +2776,7 @@ export function OmnexAppShell({
                   </p>
                 </div>
               </div>
+              )}
 
               {/* Compact Workspace Context */}
               <div className="flex flex-col gap-2 rounded-lg border border-border bg-white/[0.02] p-3.5">
@@ -2275,62 +2789,73 @@ export function OmnexAppShell({
                   </span>
                 </div>
 
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-foreground/90">
-                      <FileText
-                        className="size-3 shrink-0 text-primary"
-                        strokeWidth={1.6}
-                      />
-                      <span className="truncate">{activeDoc.name}</span>
-                    </span>
-                    <span className="text-[11px] leading-snug text-muted-foreground">
-                      {activeDoc.summary}
-                    </span>
-                  </div>
+                {activeDoc ? (
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-foreground/90">
+                        <FileText
+                          className="size-3 shrink-0 text-primary"
+                          strokeWidth={1.6}
+                        />
+                        <span className="truncate">{activeDoc.name}</span>
+                      </span>
+                      <span className="text-[11px] leading-snug text-muted-foreground">
+                        {activeDoc.summary}
+                      </span>
+                    </div>
 
-                  <Link
-                    href={buildWorkspacePath(workspace.name, "brain_vault")}
-                    className="shrink-0 font-mono text-[10px] text-muted-foreground transition-colors duration-150 hover:text-foreground"
-                  >
-                    Open vault
-                  </Link>
-                </div>
+                    <Link
+                      href={buildWorkspacePath(workspace.name, "brain_vault")}
+                      onClick={(e) => {
+                        if (embedded) {
+                          e.preventDefault();
+                          setEmbeddedSection("brain_vault");
+                        }
+                      }}
+                      className="shrink-0 font-mono text-[10px] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                    >
+                      Open vault
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span>No Brain Vault documents yet.</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCapture(null);
+                        setCaptureError(null);
+                        setCaptureDialogOpen(true);
+                      }}
+                      className="shrink-0 cursor-pointer font-mono text-[10px] text-primary hover:underline"
+                    >
+                      + Add context
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* PANE 3: Flex Column (Scrollable Collapsible Ghost Tasks + Activity on top | Bottom-docked Draft Composer) */}
+            {/* PANE 3: Flex Column (2/3 Scrollable Ghost Tasks + Activity on top | 1/3 Bottom-docked Draft Composer) */}
             <div className="flex flex-col bg-[#111216] lg:h-full lg:min-h-0 lg:overflow-hidden">
-              <div className="flex min-h-0 flex-1 flex-col gap-3 p-5 lg:overflow-y-auto lg:p-6">
+              <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-3 p-5 lg:basis-2/3 lg:overflow-y-auto lg:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setGhostTasksCollapsed((prev) => !prev)}
-                    aria-expanded={!ghostTasksCollapsed}
-                    className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground hover:text-primary"
-                  >
+                  <div className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
                     <ScanText
                       className="size-3.5 text-primary"
                       strokeWidth={1.6}
                     />
                     <span>Ghost Tasks</span>
-                    <ChevronDown
-                      className={cn(
-                        "size-3 text-muted-foreground transition-transform duration-150",
-                        ghostTasksCollapsed && "-rotate-90"
-                      )}
-                      strokeWidth={1.75}
-                    />
                     {activeManualCapture?.extractionMode ===
                       "preview_deterministic" ? (
                       <span className="rounded border border-border bg-white/[0.02] px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground">
                         Preview analyzer
                       </span>
                     ) : null}
-                  </button>
+                  </div>
 
                   <div className="flex items-center gap-2">
-                    {dismissedThreadTaskCount > 0 && !ghostTasksCollapsed ? (
+                    {dismissedThreadTaskCount > 0 ? (
                       <button
                         type="button"
                         onClick={() => setShowDismissedTasks((prev) => !prev)}
@@ -2354,9 +2879,7 @@ export function OmnexAppShell({
                   </div>
                 </div>
 
-                {ghostTasksCollapsed ? null : (
-                  <>
-                    {/* Extraction Failed State (distinct from 0-task result; preserves source for retry) */}
+                {/* Extraction Failed State (distinct from 0-task result; preserves source for retry) */}
                     {activeManualCapture?.lifecycleState === "failed" ? (
                       <div className="flex flex-col gap-2.5 rounded-lg border border-destructive/40 bg-destructive/10 p-3.5 text-xs">
                         <div className="flex items-start gap-2 text-destructive">
@@ -2415,7 +2938,7 @@ export function OmnexAppShell({
                       </div>
                     ) : (
                       <div
-                        key={`${workspace.id}-${activeThread.id}-tasks`}
+                        key={`${workspace.id}-${activeThread?.id ?? "empty"}-tasks`}
                         className="animate-pane-enter flex flex-col gap-2.5"
                       >
                         {visibleThreadTasks.map((task) => {
@@ -2427,21 +2950,19 @@ export function OmnexAppShell({
                             <GhostTaskCard
                               key={task.id}
                               task={task}
-                              sourceTimeLabel={activeThread.time}
                               isLinked={linkedTaskId === task.id}
                               duplicateTask={dup}
                               onHighlight={(id) => setLinkedTaskId(id)}
                               onReviewEvidence={(id) => handleFocusSourcePhrase(id)}
                               onAccept={(id) => void handleAcceptGhostTask(id)}
-                              onAddToCalendar={(id) => handleAddToCalendar(id)}
+                              onUnaccept={(id) => handleUnacceptGhostTask(id)}
                               onSaveEdit={handleSaveEditedGhostTask}
                               onDismiss={handleDismissGhostTask}
                               onRestore={handleRestoreGhostTask}
                               onViewDuplicateInTodo={() =>
-                                router.push(
-                                  buildWorkspacePath(workspace.name, "to_do")
-                                )
+                                navigateWorkspace(workspace.name, "to_do")
                               }
+                              disableEdit={embedded}
                             />
                           );
                         })}
@@ -2469,12 +2990,12 @@ export function OmnexAppShell({
                         </div>
                       </div>
                     ) : null}
-                  </>
-                )}
               </div>
 
               {/* Milestone 3: Bottom-Docked Usable Draft Composer */}
               <DraftComposer
+                silent={embedded}
+                disableExpand={embedded}
                 workspaceShortName={workspace.shortName}
                 draftText={draftText}
                 tone={composerTone}
@@ -2488,7 +3009,7 @@ export function OmnexAppShell({
                 }))}
                 onChangeDraft={(next) => {
                   setDraftText(next);
-                  if (activeDraftReady) {
+                  if (activeDraftReady && activeThread) {
                     setDraftReadyByThread((prev) => ({
                       ...prev,
                       [activeThread.id]: false,
@@ -2502,11 +3023,13 @@ export function OmnexAppShell({
                 onMarkReady={handleMarkDraftReady}
                 onOpenVaultDoc={(docId) => {
                   setSelectedDocId(docId);
-                  router.push(buildWorkspacePath(workspace.name, "brain_vault"));
+                  navigateWorkspace(workspace.name, "brain_vault");
                 }}
-                onCopySuccess={() =>
-                  logActivity(activeThread.id, "Draft copied to clipboard")
-                }
+                onCopySuccess={() => {
+                  if (activeThread) {
+                    logActivity(activeThread.id, "Draft copied to clipboard");
+                  }
+                }}
               />
             </div>
           </div>
@@ -2519,83 +3042,122 @@ export function OmnexAppShell({
             className="animate-pane-enter relative grid grid-cols-1 lg:grid-cols-[var(--split-left)_minmax(0,1fr)]"
             style={{ "--split-left": `${splitPct.vault}%` } as React.CSSProperties}
           >
-            <ResizeHandle
-              label="Resize Brain Vault list and document panels"
-              className="left-[var(--split-left)]"
-              valueNow={Math.round(splitPct.vault)}
-              valueMin={28}
-              valueMax={72}
-              onResizeDelta={handleInnerSplitDelta}
-              onReset={handleResetInnerSplit}
-            />
+            {!embedded ? (
+              <ResizeHandle
+                label="Resize Brain Vault list and document panels"
+                className="left-[var(--split-left)]"
+                valueNow={Math.round(splitPct.vault)}
+                valueMin={28}
+                valueMax={72}
+                onResizeDelta={handleInnerSplitDelta}
+                onReset={handleResetInnerSplit}
+              />
+            ) : null}
             <div className="flex flex-col gap-3 border-b border-border bg-[#0b0c0f] p-5 lg:border-r lg:border-b-0 lg:p-6">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-foreground">
-                  Brain Vault documents
-                </span>
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  {workspace.shortName} only
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-foreground">
+                    Brain Vault documents
+                  </span>
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {workspace.shortName} only
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (!embedded) setAddDocOpen(true);
+                  }}
+                  className="h-7 gap-1 px-2.5 text-[11px]"
+                >
+                  <Plus className="size-3" strokeWidth={1.8} />
+                  <span>Add document</span>
+                </Button>
               </div>
 
               <div className="flex flex-col gap-2">
-                {workspace.docs.map((doc) => {
-                  const isSelected = doc.id === activeDoc.id;
-                  return (
-                    <button
-                      key={doc.id}
+                {workspace.docs.length === 0 ? (
+                  <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-border bg-white/[0.015] p-4 text-xs text-muted-foreground">
+                    <span>No Brain Vault documents in {workspace.name} yet.</span>
+                    <Button
                       type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => setSelectedDocId(doc.id)}
-                      className={cn(
-                        "flex cursor-pointer flex-col gap-1 rounded-lg border p-3.5 text-left transition-colors duration-150",
-                        isSelected
-                          ? "border-primary/45 bg-[#161522]"
-                          : "border-border bg-white/[0.02] hover:bg-white/[0.04]"
-                      )}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setAddDocOpen(true)}
+                      className="h-7 gap-1 px-2.5 text-[11px]"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-foreground">
-                          <FileText
-                            className="size-3.5 text-primary"
-                            strokeWidth={1.6}
-                          />
-                          {doc.name}
+                      <Plus className="size-3" strokeWidth={1.8} />
+                      <span>Add document</span>
+                    </Button>
+                  </div>
+                ) : (
+                  workspace.docs.map((doc) => {
+                    const isSelected = doc.id === activeDoc?.id;
+                    return (
+                      <button
+                        key={doc.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedDocId(doc.id)}
+                        className={cn(
+                          "flex cursor-pointer flex-col gap-1 rounded-lg border p-3.5 text-left transition-colors duration-150",
+                          isSelected
+                            ? "border-primary/45 bg-[#161522]"
+                            : "border-border bg-white/[0.02] hover:bg-white/[0.04]"
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-foreground">
+                            <FileText
+                              className="size-3.5 text-primary"
+                              strokeWidth={1.6}
+                            />
+                            {doc.name}
+                          </span>
+                          <span className="font-mono text-[10px] text-muted-foreground">
+                            {doc.updated}
+                          </span>
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          {doc.summary}
                         </span>
-                        <span className="font-mono text-[10px] text-muted-foreground">
-                          {doc.updated}
-                        </span>
-                      </div>
-                      <span className="text-xs text-muted-foreground">
-                        {doc.summary}
-                      </span>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </div>
 
             <div className="flex flex-col justify-between gap-6 bg-[#111216] p-5 lg:p-6">
-              <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between border-b border-border pb-3">
-                  <div className="flex flex-col gap-0.5">
-                    <h1 className="font-mono text-sm font-medium text-foreground">
-                      {activeDoc.name}
-                    </h1>
-                    <span className="text-xs text-muted-foreground">
-                      Voice profile: {workspace.tone} · Updated{" "}
-                      {activeDoc.updated}
+              {activeDoc ? (
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-center justify-between border-b border-border pb-3">
+                    <div className="flex flex-col gap-0.5">
+                      <h1 className="font-mono text-sm font-medium text-foreground">
+                        {activeDoc.name}
+                      </h1>
+                      <span className="text-xs text-muted-foreground">
+                        Voice profile: {workspace.tone} · Updated{" "}
+                        {activeDoc.updated}
+                      </span>
+                    </div>
+                    <span className="rounded border border-[#4cc38a]/35 bg-[#4cc38a]/10 px-2 py-0.5 font-mono text-[10px] text-[#4cc38a]">
+                      Workspace only
                     </span>
                   </div>
-                  <span className="rounded border border-[#4cc38a]/35 bg-[#4cc38a]/10 px-2 py-0.5 font-mono text-[10px] text-[#4cc38a]">
-                    Workspace only
-                  </span>
-                </div>
 
-                <p className="text-sm leading-relaxed text-foreground/85">
-                  {activeDoc.content}
-                </p>
-              </div>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
+                    {activeDoc.content}
+                  </p>
+                </div>
+              ) : (
+                <div className="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-center text-xs text-muted-foreground">
+                  <BookOpen className="size-5 text-muted-foreground/60" strokeWidth={1.5} />
+                  <span>Select or add a document to inspect its contents.</span>
+                </div>
+              )}
 
               <div className="flex items-center justify-between rounded-lg border border-border bg-white/[0.02] px-3.5 py-2.5 text-xs text-muted-foreground">
                 <span>
@@ -2604,6 +3166,12 @@ export function OmnexAppShell({
                 </span>
                 <Link
                   href={buildWorkspacePath(workspace.name, "incoming_threads")}
+                  onClick={(e) => {
+                    if (embedded) {
+                      e.preventDefault();
+                      setEmbeddedSection("incoming_threads");
+                    }
+                  }}
                   className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground transition-colors hover:text-primary"
                 >
                   <span>View threads</span>
@@ -2614,343 +3182,242 @@ export function OmnexAppShell({
           </div>
         ) : null}
 
-        {/* VIEW 3: CALENDAR (Resizable Split) */}
-        {activeView === "calendar" ? (
-          <div
-            ref={splitContainerRef}
-            className="animate-pane-enter relative grid grid-cols-1 lg:grid-cols-[var(--split-left)_minmax(0,1fr)]"
-            style={{ "--split-left": `${splitPct.calendar}%` } as React.CSSProperties}
-          >
-            <ResizeHandle
-              label="Resize calendar and detail panels"
-              className="left-[var(--split-left)]"
-              valueNow={Math.round(splitPct.calendar)}
-              valueMin={28}
-              valueMax={72}
-              onResizeDelta={handleInnerSplitDelta}
-              onReset={handleResetInnerSplit}
-            />
-            <div className="flex flex-col gap-4 border-b border-border bg-[#0b0c0f] p-5 lg:border-r lg:border-b-0 lg:p-6">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-foreground">
-                    October 2026
-                  </span>
-                  <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">
-                    Hover block for exact time
-                  </span>
-                </div>
-                <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                  {calendarEntries.length} commitments
-                </span>
-              </div>
-
-              <div className="overflow-x-auto rounded-lg border border-border bg-[#090a0d]">
-                <div className="min-w-[460px]">
-                  <div className="grid grid-cols-5 border-b border-border bg-card/30">
-                    {CALENDAR_DAYS.map((d) => (
-                      <div
-                        key={d.col}
-                        className="flex items-center justify-between border-r border-border px-2.5 py-2 last:border-r-0"
-                      >
-                        <span className="font-mono text-[10px] text-muted-foreground">
-                          {d.day}
-                        </span>
-                        <span
-                          className={cn(
-                            "font-mono text-[11px] tabular-nums",
-                            d.isToday
-                              ? "rounded bg-primary/20 px-1.5 py-0.5 font-medium text-primary"
-                              : "text-foreground/80"
-                          )}
-                        >
-                          {d.date}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="relative min-h-[320px] py-3">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 grid grid-cols-5"
-                    >
-                      {CALENDAR_DAYS.map((d) => (
-                        <div
-                          key={d.col}
-                          className={cn(
-                            "border-r border-border/60 last:border-r-0",
-                            d.isToday && "bg-primary/[0.025]"
-                          )}
-                        />
-                      ))}
-                    </div>
-
-                    <div className="relative flex flex-col gap-2.5 px-1.5">
-                      {calendarEntries.map((entry) => {
-                        const isSelected = entry.id === activeCalendarEntry?.id;
-                        const isExplicit = entry.dueType === "explicit";
-                        const isAccepted = entry.status === "accepted";
-
-                        return (
-                          <div key={entry.id} className="grid grid-cols-5">
-                            <button
-                              type="button"
-                              aria-pressed={isSelected}
-                              onMouseEnter={() =>
-                                setSelectedCalendarId(entry.id)
-                              }
-                              onClick={() => setSelectedCalendarId(entry.id)}
-                              style={{
-                                gridColumn: `${entry.startCol} / ${entry.endCol + 1}`,
-                              }}
-                              className={cn(
-                                "group relative flex h-10 cursor-pointer items-center justify-between gap-2 rounded-md border px-2.5 text-left transition-[border-color,background-color] duration-150",
-                                isSelected
-                                  ? "border-primary/60 bg-[#191727]"
-                                  : isExplicit
-                                    ? "border-white/[0.12] bg-[#15161f] hover:border-primary/45 hover:bg-[#191727]"
-                                    : "border-border bg-[#111218] hover:border-white/20 hover:bg-[#16171f]"
-                              )}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className={cn(
-                                  "absolute top-1.5 bottom-1.5 left-0.5 w-0.5 rounded-full",
-                                  isAccepted
-                                    ? "bg-[#4cc38a]"
-                                    : isExplicit
-                                      ? "bg-primary"
-                                      : "bg-muted-foreground/50"
-                                )}
-                              />
-
-                              <span className="truncate pl-1.5 text-[11px] font-medium text-foreground">
-                                {entry.sender}
-                                <span className="font-normal text-muted-foreground">
-                                  {" "}
-                                  ·{" "}
-                                </span>
-                                <span>{entry.keywords}</span>
-                              </span>
-
-                              <span
-                                className={cn(
-                                  "shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] tabular-nums transition-opacity duration-150",
-                                  isSelected
-                                    ? "border-primary/40 bg-primary/15 text-primary opacity-100"
-                                    : "border-white/10 bg-[#0b0c0f] text-foreground/90 opacity-0 group-hover:opacity-100"
-                                )}
-                              >
-                                {entry.exactTime}
-                              </span>
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {activeCalendarEntry ? (
-              <div className="flex flex-col justify-between gap-6 bg-[#111216] p-5 lg:p-6">
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-1 border-b border-border pb-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-primary">
-                        <Clock className="size-3" strokeWidth={1.6} />
-                        {activeCalendarEntry.exactTime}
-                      </span>
-                      <span className="rounded border border-border bg-white/[0.02] px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                        {activeCalendarEntry.dueType === "explicit"
-                          ? "Explicit"
-                          : "From thread"}
-                      </span>
-                    </div>
-                    <h2 className="text-sm font-medium text-foreground">
-                      {activeCalendarEntry.title}
-                    </h2>
-                  </div>
-
-                  <div className="flex flex-col gap-2.5">
-                    <div className="flex flex-col gap-0.5 rounded-lg border border-border bg-[#0b0c0f] p-3">
-                      <span className="font-mono text-[10px] text-muted-foreground">
-                        Source conversation
-                      </span>
-                      <span className="text-xs font-medium text-foreground">
-                        {activeCalendarEntry.sender} ·{" "}
-                        {activeCalendarEntry.threadTitle}
-                      </span>
-                    </div>
-                    <div className="flex flex-col gap-0.5 rounded-lg border border-border bg-[#0b0c0f] p-3">
-                      <span className="font-mono text-[10px] text-muted-foreground">
-                        Workspace context
-                      </span>
-                      <span className="font-mono text-xs text-foreground">
-                        {activeCalendarEntry.vaultDoc}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground">
-                        {activeCalendarEntry.vaultExcerpt}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
-                  <span className="font-mono text-[10px] text-muted-foreground">
-                    {CALENDAR_DAYS[activeCalendarEntry.startCol - 1]?.day} →{" "}
-                    {CALENDAR_DAYS[activeCalendarEntry.endCol - 1]?.day}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const targetThread = workspace.threads.find(
-                        (t) => t.id === activeCalendarEntry.threadId
-                      );
-                      if (targetThread) handleSelectThread(targetThread);
-                      router.push(
-                        buildWorkspacePath(workspace.name, "incoming_threads")
-                      );
-                    }}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 font-medium text-foreground transition-colors hover:text-primary"
-                  >
-                    <span>Open thread</span>
-                    <ArrowUpRight className="size-3.5" strokeWidth={1.6} />
-                  </button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* VIEW 4: TO-DO (Resizable Split) */}
+        {/* VIEW 3: TO-DO (Resizable Split · Floating Month Calendar Toggle) */}
         {activeView === "todo" ? (
           <div
             ref={splitContainerRef}
-            className="animate-pane-enter relative grid grid-cols-1 lg:grid-cols-[var(--split-left)_minmax(0,1fr)]"
+            className="animate-pane-enter relative grid grid-cols-1 lg:min-h-0 lg:grid-cols-[var(--split-left)_minmax(0,1fr)] lg:overflow-hidden"
             style={{ "--split-left": `${splitPct.todo}%` } as React.CSSProperties}
           >
-            <ResizeHandle
-              label="Resize to-do list and detail panels"
-              className="left-[var(--split-left)]"
-              valueNow={Math.round(splitPct.todo)}
-              valueMin={28}
-              valueMax={72}
-              onResizeDelta={handleInnerSplitDelta}
-              onReset={handleResetInnerSplit}
-            />
-            <div className="flex flex-col gap-4 border-b border-border bg-[#0b0c0f] p-5 lg:border-r lg:border-b-0 lg:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            {!embedded ? (
+              <ResizeHandle
+                label="Resize to-do list and detail panels"
+                className="left-[var(--split-left)]"
+                valueNow={Math.round(splitPct.todo)}
+                valueMin={28}
+                valueMax={72}
+                onResizeDelta={handleInnerSplitDelta}
+                onReset={handleResetInnerSplit}
+              />
+            ) : null}
+            <div className="relative flex flex-col gap-4 border-b border-border bg-[#0b0c0f] p-5 lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-b-0 lg:p-6">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-foreground">
-                    To-do
+                    {todoCalendarOpen ? "To-do calendar" : "To-do"}
                   </span>
                   <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                    {doneTodoCount}/{calendarEntries.length} done
+                    {doneTodoCount}/{allWorkspaceEntries.length} done
                   </span>
                 </div>
 
-                <div
-                  role="group"
-                  aria-label="Filter tasks"
-                  className="flex items-center gap-1 rounded-md border border-border bg-[#090a0d] p-0.5"
-                >
-                  {(
-                    [
-                      { id: "all", label: "All" },
-                      { id: "open", label: "Open" },
-                      { id: "done", label: "Done" },
-                    ] as const
-                  ).map((opt) => {
-                    const isActive = todoFilter === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => setTodoFilter(opt.id)}
-                        className={cn(
-                          "cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition-colors duration-150",
-                          isActive
-                            ? "bg-white/[0.09] text-foreground"
-                            : "text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div
+                    role="group"
+                    aria-label="Filter tasks"
+                    className="flex items-center gap-1 rounded-md border border-border bg-[#090a0d] p-0.5"
+                  >
+                    {(
+                      [
+                        { id: "all", label: "All" },
+                        { id: "open", label: "Open" },
+                        { id: "done", label: "Done" },
+                      ] as const
+                    ).map((opt) => {
+                      const isActive = todoFilter === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={isActive}
+                          onClick={() => setTodoFilter(opt.id)}
+                          className={cn(
+                            "cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition-colors duration-150",
+                            isActive
+                              ? "bg-white/[0.09] text-foreground"
+                              : "text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (!embedded) setAddTaskOpen(true);
+                    }}
+                    className="h-7 gap-1 px-2.5 text-[11px]"
+                  >
+                    <Plus className="size-3" strokeWidth={1.8} />
+                    <span>Add task</span>
+                  </Button>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2">
-                {visibleTodoEntries.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-12 text-center text-xs text-muted-foreground">
-                    <span>No tasks in this view.</span>
-                  </div>
-                ) : (
-                  visibleTodoEntries.map((entry) => {
-                    const isDone = completedTaskIds.includes(entry.id);
-                    const isSelected = entry.id === activeTodoEntry?.id;
-                    return (
-                      <div
-                        key={entry.id}
-                        onClick={() => setSelectedTodoId(entry.id)}
-                        className={cn(
-                          "flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3.5 py-3 transition-colors duration-150",
-                          isSelected
-                            ? "border-primary/45 bg-[#161522]"
-                            : "border-border bg-[#101116] hover:border-white/15"
-                        )}
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <button
-                            type="button"
-                            aria-label={
-                              isDone ? "Mark task open" : "Mark task complete"
-                            }
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleCompleteTask(entry.id);
-                            }}
-                            className="shrink-0 cursor-pointer text-muted-foreground transition-colors hover:text-primary"
-                          >
-                            {isDone ? (
-                              <CheckCircle2
-                                className="size-4 text-[#4cc38a]"
-                                strokeWidth={1.75}
-                              />
-                            ) : (
-                              <Circle className="size-4" strokeWidth={1.5} />
-                            )}
-                          </button>
-                          <div className="flex min-w-0 flex-col">
-                            <span
-                              className={cn(
-                                "truncate text-xs font-medium",
-                                isDone
-                                  ? "text-muted-foreground line-through"
-                                  : "text-foreground"
-                              )}
+              <div className="relative min-h-[420px] flex-1 lg:min-h-0">
+                {/* To-do List layer (cross-fades smoothly with Calendar) */}
+                <div
+                  aria-hidden={todoCalendarOpen}
+                  className={cn(
+                    "no-scrollbar absolute inset-0 flex flex-col gap-2 overflow-y-auto pb-14 transition-opacity duration-200 ease-out",
+                    todoCalendarOpen
+                      ? "pointer-events-none opacity-0"
+                      : "opacity-100"
+                  )}
+                >
+                  {visibleTodoEntries.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-12 text-center text-xs text-muted-foreground">
+                      <span>No tasks in this view.</span>
+                    </div>
+                  ) : (
+                    visibleTodoEntries.map((entry) => {
+                      const isDone = completedTaskIds.includes(entry.id);
+                      const isSelected = entry.id === activeTodoEntry?.id;
+                      return (
+                        <div
+                          key={entry.id}
+                          onClick={() => setSelectedTodoId(entry.id)}
+                          className={cn(
+                            "flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3.5 py-3 transition-colors duration-150",
+                            isSelected
+                              ? "border-primary/45 bg-[#161522]"
+                              : "border-border bg-[#101116] hover:border-white/15"
+                          )}
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <button
+                              type="button"
+                              aria-label={
+                                isDone ? "Mark task open" : "Mark task complete"
+                              }
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleCompleteTask(entry.id);
+                              }}
+                              className="shrink-0 cursor-pointer text-muted-foreground transition-colors hover:text-primary"
                             >
-                              {entry.title}
+                              {isDone ? (
+                                <CheckCircle2
+                                  className="size-4 text-[#4cc38a]"
+                                  strokeWidth={1.75}
+                                />
+                              ) : (
+                                <Circle className="size-4" strokeWidth={1.5} />
+                              )}
+                            </button>
+                            <div className="flex min-w-0 flex-col">
+                              <span
+                                className={cn(
+                                  "truncate text-xs font-medium",
+                                  isDone
+                                    ? "text-muted-foreground line-through"
+                                    : "text-foreground"
+                                )}
+                              >
+                                {entry.title}
+                              </span>
+                              <span className="inline-flex min-w-0 items-center gap-1 truncate font-mono text-[10px] text-muted-foreground">
+                                <span className="truncate">
+                                  {entry.sender} · {entry.exactTime}
+                                </span>
+                                <span>·</span>
+                                <span
+                                  className={cn(
+                                    "shrink-0",
+                                    entry.priority === "high"
+                                      ? "text-red-400"
+                                      : entry.priority === "medium"
+                                        ? "text-orange-400"
+                                        : "text-yellow-400"
+                                  )}
+                                >
+                                  {entry.priority}
+                                </span>
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2">
+                            <span className="font-mono text-[10px] text-muted-foreground">
+                              {entry.due}
                             </span>
-                            <span className="truncate font-mono text-[10px] text-muted-foreground">
-                              {entry.sender} · {entry.exactTime}
-                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Delete task ${entry.title}`}
+                              title="Delete task"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteTodoTask(entry.id);
+                              }}
+                              className="inline-flex size-6 cursor-pointer items-center justify-center rounded border border-transparent text-muted-foreground/70 transition-colors duration-150 hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                            >
+                              <Trash2 className="size-3" strokeWidth={1.6} />
+                            </button>
                           </div>
                         </div>
+                      );
+                    })
+                  )}
+                </div>
 
-                        <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                          {entry.due}
-                        </span>
-                      </div>
-                    );
-                  })
-                )}
+                {/* Month Calendar overlay (fades in on open, fades out cleanly on close) */}
+                <div
+                  aria-hidden={!todoCalendarOpen}
+                  className={cn(
+                    "absolute inset-0 flex flex-col transition-opacity duration-200 ease-out",
+                    todoCalendarOpen
+                      ? "opacity-100"
+                      : "pointer-events-none opacity-0"
+                  )}
+                >
+                  <TodoMonthCalendar
+                    entries={visibleTodoEntries.map((entry) => ({
+                      id: entry.id,
+                      title: entry.title,
+                      due: entry.due,
+                      exactTime: entry.exactTime,
+                      endCol: entry.endCol,
+                      done: completedTaskIds.includes(entry.id),
+                    }))}
+                    activeTodoId={activeTodoEntry?.id}
+                    onSelectTodo={(id) => setSelectedTodoId(id)}
+                  />
+                </div>
               </div>
+
+              {/* Floating circular Calendar / List toggle button (bottom-right of To-do center pane) */}
+              <button
+                type="button"
+                aria-label={
+                  todoCalendarOpen
+                    ? "Back to To-do list"
+                    : "Open deadline month calendar"
+                }
+                aria-pressed={todoCalendarOpen}
+                title={
+                  todoCalendarOpen
+                    ? "Back to To-do list"
+                    : "View deadlines on month calendar"
+                }
+                onClick={() => setTodoCalendarOpen((prev) => !prev)}
+                className={cn(
+                  "absolute right-5 bottom-5 z-20 inline-flex size-10 cursor-pointer items-center justify-center rounded-full border shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-[border-color,background-color,color,box-shadow] duration-200 ease-out hover:border-primary/65 hover:bg-primary/20 hover:text-primary hover:shadow-[0_8px_26px_rgba(154,119,255,0.28)] active:scale-95",
+                  todoCalendarOpen
+                    ? "border-primary/60 bg-primary/20 text-primary"
+                    : "border-white/[0.14] bg-[#14151c] text-foreground/90"
+                )}
+              >
+                {todoCalendarOpen ? (
+                  <ListTodo className="size-4" strokeWidth={1.75} />
+                ) : (
+                  <Calendar className="size-4" strokeWidth={1.75} />
+                )}
+              </button>
             </div>
 
             {activeTodoEntry ? (
@@ -2966,25 +3433,37 @@ export function OmnexAppShell({
                       </h2>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleToggleCompleteTask(activeTodoEntry.id)
-                      }
-                      className={cn(
-                        "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors duration-150",
-                        completedTaskIds.includes(activeTodoEntry.id)
-                          ? "border-[#4cc38a]/40 bg-[#4cc38a]/15 text-[#4cc38a]"
-                          : "border-border bg-secondary/70 text-foreground hover:bg-secondary"
-                      )}
-                    >
-                      <Check className="size-3" strokeWidth={2} />
-                      <span>
-                        {completedTaskIds.includes(activeTodoEntry.id)
-                          ? "Done"
-                          : "Mark done"}
-                      </span>
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleToggleCompleteTask(activeTodoEntry.id)
+                        }
+                        className={cn(
+                          "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors duration-150",
+                          completedTaskIds.includes(activeTodoEntry.id)
+                            ? "border-[#4cc38a]/40 bg-[#4cc38a]/15 text-[#4cc38a]"
+                            : "border-border bg-secondary/70 text-foreground hover:bg-secondary"
+                        )}
+                      >
+                        <Check className="size-3" strokeWidth={2} />
+                        <span>
+                          {completedTaskIds.includes(activeTodoEntry.id)
+                            ? "Done"
+                            : "Mark done"}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        aria-label="Delete task"
+                        title="Delete task"
+                        onClick={() => handleDeleteTodoTask(activeTodoEntry.id)}
+                        className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-white/[0.02] text-muted-foreground transition-colors duration-150 hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 className="size-3.5" strokeWidth={1.6} />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex flex-col gap-2.5">
@@ -3025,9 +3504,7 @@ export function OmnexAppShell({
                         (t) => t.id === activeTodoEntry.threadId
                       );
                       if (targetThread) handleSelectThread(targetThread);
-                      router.push(
-                        buildWorkspacePath(workspace.name, "incoming_threads")
-                      );
+                      navigateWorkspace(workspace.name, "incoming_threads");
                     }}
                     className="inline-flex cursor-pointer items-center gap-1 font-medium text-foreground transition-colors hover:text-primary"
                   >
@@ -3086,9 +3563,30 @@ export function OmnexAppShell({
             ...prev,
             [workspace.id]: next,
           }));
-          toast.success(`AI behavior set to ${next}`);
+          notify.success(`AI behavior set to ${next}`);
         }}
       />
+
+      {/* Quick-add dialogs for Brain Vault and To-do */}
+      <AddVaultDocDialog
+        open={addDocOpen}
+        onOpenChange={setAddDocOpen}
+        workspaceName={workspace.name}
+        onAddDoc={handleAddVaultDoc}
+      />
+      <AddTodoTaskDialog
+        open={addTaskOpen}
+        onOpenChange={setAddTaskOpen}
+        workspaceName={workspace.name}
+        onAddTask={handleAddTodoTask}
+      />
+
+      {/* Isolated workspace switch loading overlay (appears only if switch exceeds 150ms) */}
+      {showSwitchLoader ? (
+        <div className="animate-pane-fade-only fixed inset-0 z-50">
+          <OmnexLoadingScreen />
+        </div>
+      ) : null}
     </div>
   );
 }

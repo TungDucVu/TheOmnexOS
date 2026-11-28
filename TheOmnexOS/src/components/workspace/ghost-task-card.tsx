@@ -2,12 +2,10 @@
 
 import { useState } from "react";
 import {
-  AlertTriangle,
-  CalendarPlus,
   Check,
   Clock,
   Copy,
-  Eye,
+  FileText,
   Pencil,
   RotateCcw,
   User,
@@ -16,6 +14,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  DeadlineWheelPicker,
+  formatDeadlineWheelValue,
+  parseInitialDeadlineWheel,
+  type DeadlineWheelValue,
+} from "@/components/workspace/deadline-wheel-picker";
 import { cn } from "@/lib/utils";
 import {
   CONFIDENCE_META,
@@ -28,13 +32,12 @@ import {
 
 interface GhostTaskCardProps {
   task: ManagedGhostTask;
-  sourceTimeLabel: string;
   isLinked: boolean;
   duplicateTask: ManagedGhostTask | null;
   onHighlight: (taskId: string | null) => void;
   onReviewEvidence: (taskId: string) => void;
   onAccept: (taskId: string) => void;
-  onAddToCalendar: (taskId: string) => void;
+  onUnaccept: (taskId: string) => void;
   onSaveEdit: (
     taskId: string,
     patch: {
@@ -48,34 +51,88 @@ interface GhostTaskCardProps {
   onDismiss: (taskId: string, reason: DismissReason) => void;
   onRestore: (taskId: string) => void;
   onViewDuplicateInTodo: () => void;
+  disableEdit?: boolean;
 }
 
-const QUICK_DEADLINE_SLOTS = [
-  { label: "Tomorrow 2:00 PM", value: "Tomorrow, 2:00 PM" },
-  { label: "Thu 3:00 PM", value: "Thu, 3:00 PM" },
-  { label: "Fri 11:00 AM", value: "Fri, 11:00 AM" },
-] as const;
+function SourceProvenanceIcon({
+  channelLabel,
+  className,
+}: {
+  channelLabel: string;
+  className?: string;
+}) {
+  const lower = channelLabel.toLowerCase();
+  if (lower.includes("email") || lower.includes("gmail")) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+        <path
+          fill="#4285F4"
+          d="M2 6.8V18a2 2 0 0 0 2 2h2.2v-8.4L2 8.4V6.8Z"
+        />
+        <path
+          fill="#34A853"
+          d="M17.8 11.6V20H20a2 2 0 0 0 2-2V6.8l-4.2 3.2v1.6Z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M17.8 4.4V11.6L22 8.4V6.3a2.3 2.3 0 0 0-3.7-1.8l-.5-.1Z"
+        />
+        <path
+          fill="#EA4335"
+          d="M6.2 11.6V4.4L12 8.8l5.8-4.4v7.2L12 16l-5.8-4.4Z"
+        />
+        <path
+          fill="#C5221F"
+          d="M2 6.3v2.1l4.2 3.2V4.4l-.5.1A2.3 2.3 0 0 0 2 6.3Z"
+        />
+      </svg>
+    );
+  }
+  if (lower.includes("slack")) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+        <path
+          fill="#E01E5A"
+          d="M5.5 14.8a2.1 2.1 0 1 1-2.1-2.1h2.1v2.1Zm1.1 0a2.1 2.1 0 1 1 4.2 0v5.3a2.1 2.1 0 1 1-4.2 0v-5.3Z"
+        />
+        <path
+          fill="#36C5F0"
+          d="M8.7 5.5a2.1 2.1 0 1 1 2.1-2.1v2.1H8.7Zm0 1.1a2.1 2.1 0 1 1 0 4.2H3.4a2.1 2.1 0 1 1 0-4.2h5.3Z"
+        />
+        <path
+          fill="#2EB67D"
+          d="M18.5 8.7a2.1 2.1 0 1 1 2.1 2.1h-2.1V8.7Zm-1.1 0a2.1 2.1 0 1 1-4.2 0V3.4a2.1 2.1 0 1 1 4.2 0v5.3Z"
+        />
+        <path
+          fill="#ECB22E"
+          d="M15.3 18.5a2.1 2.1 0 1 1-2.1 2.1v-2.1h2.1Zm0-1.1a2.1 2.1 0 1 1 0-4.2h5.3a2.1 2.1 0 1 1 0 4.2h-5.3Z"
+        />
+      </svg>
+    );
+  }
+  return <FileText className={cn("text-primary", className)} strokeWidth={1.6} />;
+}
 
 export function GhostTaskCard({
   task,
-  sourceTimeLabel,
   isLinked,
   duplicateTask,
   onHighlight,
   onReviewEvidence,
   onAccept,
-  onAddToCalendar,
+  onUnaccept,
   onSaveEdit,
   onDismiss,
   onRestore,
   onViewDuplicateInTodo,
+  disableEdit = false,
 }: GhostTaskCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [dismissOpen, setDismissOpen] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title);
-  const [editDue, setEditDue] = useState(task.due ?? "");
-  const [editCertainty, setEditCertainty] = useState<DeadlineCertainty>(
-    task.deadlineCertainty
+  const [hasDeadline, setHasDeadline] = useState(Boolean(task.due));
+  const [editWheel, setEditWheel] = useState<DeadlineWheelValue>(() =>
+    parseInitialDeadlineWheel(task.due ?? task.calendar.exactTime)
   );
   const [editPriority, setEditPriority] = useState<"high" | "medium" | "low">(
     task.priority
@@ -85,15 +142,14 @@ export function GhostTaskCard({
   const deadlineInfo = DEADLINE_CERTAINTY_META[task.deadlineCertainty];
   const isAccepted = task.status === "accepted";
   const isDismissed = task.status === "dismissed";
-  const canAddToCalendar =
-    isAccepted &&
-    !task.addedToCalendar &&
-    task.deadlineCertainty === "explicit_datetime";
 
   function openEditMode() {
+    if (disableEdit) return;
     setEditTitle(task.title);
-    setEditDue(task.due ?? "");
-    setEditCertainty(task.deadlineCertainty);
+    setHasDeadline(Boolean(task.due));
+    setEditWheel(
+      parseInitialDeadlineWheel(task.due ?? task.calendar.exactTime)
+    );
     setEditPriority(task.priority);
     setDismissOpen(false);
     setIsEditing(true);
@@ -102,19 +158,16 @@ export function GhostTaskCard({
   function handleSave(acceptAfterSave: boolean) {
     const trimmedTitle = editTitle.trim();
     if (!trimmedTitle) return;
-    const trimmedDue = editDue.trim();
-    const resolvedCertainty: DeadlineCertainty = !trimmedDue
-      ? "none"
-      : editCertainty === "none"
-        ? "ambiguous"
-        : editCertainty;
+    const formattedDue = hasDeadline
+      ? formatDeadlineWheelValue(editWheel)
+      : null;
 
     onSaveEdit(
       task.id,
       {
         title: trimmedTitle,
-        due: trimmedDue || null,
-        deadlineCertainty: resolvedCertainty,
+        due: formattedDue,
+        deadlineCertainty: hasDeadline ? "explicit_datetime" : "none",
         priority: editPriority,
       },
       acceptAfterSave
@@ -162,9 +215,12 @@ export function GhostTaskCard({
             >
               {task.title}
             </span>
-            <span className="font-mono text-[10px] text-muted-foreground">
-              From {task.provenance.sourceChannelLabel} ·{" "}
-              {task.provenance.sourceSender} · {sourceTimeLabel}
+            <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
+              <SourceProvenanceIcon
+                channelLabel={task.provenance.sourceChannelLabel}
+                className="size-3 shrink-0"
+              />
+              <span className="truncate">{task.provenance.sourceTitle}</span>
             </span>
           </div>
         </div>
@@ -217,13 +273,6 @@ export function GhostTaskCard({
             Edited
           </span>
         ) : null}
-
-        {task.addedToCalendar ? (
-          <span className="inline-flex items-center gap-1 rounded border border-[#4cc38a]/30 bg-[#4cc38a]/10 px-1.5 py-0.5 text-[#4cc38a]">
-            <Check className="size-2.5" strokeWidth={2} />
-            <span>On Calendar</span>
-          </span>
-        ) : null}
       </div>
 
       {/* Duplicate Detection Warning */}
@@ -245,21 +294,17 @@ export function GhostTaskCard({
         </div>
       ) : null}
 
-      {/* Explainable Evidence Block */}
+      {/* Compact Evidence Quote */}
       {task.sourcePhrase ? (
-        <div className="flex flex-col gap-1 rounded-md border border-border/80 bg-white/[0.02] px-2.5 py-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] text-muted-foreground">
-              Why Omnex detected this
-            </span>
-            <span className="text-[10px] text-muted-foreground/80">
-              {task.confidenceReason}
-            </span>
-          </div>
+        <button
+          type="button"
+          onClick={() => onReviewEvidence(task.id)}
+          className="cursor-pointer rounded-md border border-border/80 bg-white/[0.02] px-2.5 py-2 text-left transition-colors duration-150 hover:border-primary/40"
+        >
           <p className="border-l-2 border-primary/45 pl-2 text-[11px] leading-relaxed text-foreground/85">
             &ldquo;{task.sourcePhrase}&rdquo;
           </p>
-        </div>
+        </button>
       ) : null}
 
       {/* Inline Edit Mode (Edit before Accept + Confirm Ambiguous Deadline) */}
@@ -282,47 +327,31 @@ export function GhostTaskCard({
             </Field>
 
             <Field>
-              <FieldLabel
-                htmlFor={`edit-due-${task.id}`}
-                className="text-[11px]"
-              >
-                Deadline (confirm exact time to allow Calendar)
-              </FieldLabel>
-              <Input
-                id={`edit-due-${task.id}`}
-                value={editDue}
-                onChange={(e) => {
-                  setEditDue(e.target.value);
-                  if (
-                    /\b(\d{1,2}(:\d{2})?\s?(am|pm)|noon|\d{1,2}:\d{2})\b/i.test(
-                      e.target.value
-                    )
-                  ) {
-                    setEditCertainty("explicit_datetime");
-                  } else if (e.target.value.trim()) {
-                    setEditCertainty("ambiguous");
-                  } else {
-                    setEditCertainty("none");
-                  }
-                }}
-                placeholder="e.g. Thu, 3:00 PM"
-                className="h-8 text-xs"
-              />
-              <div className="flex flex-wrap gap-1 pt-1">
-                {QUICK_DEADLINE_SLOTS.map((slot) => (
-                  <button
-                    key={slot.label}
-                    type="button"
-                    onClick={() => {
-                      setEditDue(slot.value);
-                      setEditCertainty("explicit_datetime");
-                    }}
-                    className="cursor-pointer rounded border border-border bg-white/[0.02] px-2 py-0.5 font-mono text-[10px] text-muted-foreground transition-colors duration-150 hover:border-primary/40 hover:text-foreground"
-                  >
-                    {slot.label}
-                  </button>
-                ))}
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel className="text-[11px]">Deadline</FieldLabel>
+                <button
+                  type="button"
+                  onClick={() => setHasDeadline((prev) => !prev)}
+                  className="cursor-pointer font-mono text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {hasDeadline ? "Clear deadline" : "+ Set deadline"}
+                </button>
               </div>
+              {hasDeadline ? (
+                <div className="flex flex-col gap-2">
+                  <DeadlineWheelPicker
+                    value={editWheel}
+                    onChange={setEditWheel}
+                  />
+                  <span className="font-mono text-[10px] text-primary">
+                    {formatDeadlineWheelValue(editWheel)}
+                  </span>
+                </div>
+              ) : (
+                <div className="rounded-md border border-dashed border-border px-2.5 py-2 text-[11px] text-muted-foreground">
+                  No deadline set
+                </div>
+              )}
             </Field>
 
             <Field>
@@ -438,10 +467,15 @@ export function GhostTaskCard({
             <>
               <div className="flex flex-wrap items-center gap-1.5">
                 {isAccepted ? (
-                  <span className="inline-flex h-7 items-center gap-1 rounded-md border border-[#4cc38a]/35 bg-[#4cc38a]/12 px-2.5 text-xs font-medium text-[#4cc38a]">
+                  <button
+                    type="button"
+                    onClick={() => onUnaccept(task.id)}
+                    title="Click to remove from To-do"
+                    className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[#4cc38a]/35 bg-[#4cc38a]/12 px-2.5 text-xs font-medium text-[#4cc38a] transition-colors duration-150 hover:border-[#4cc38a]/55 hover:bg-[#4cc38a]/20"
+                  >
                     <Check className="size-3" strokeWidth={2} />
                     <span>In To-do</span>
-                  </span>
+                  </button>
                 ) : (
                   <Button
                     type="button"
@@ -453,30 +487,6 @@ export function GhostTaskCard({
                     <span>Accept</span>
                   </Button>
                 )}
-
-                {canAddToCalendar ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onAddToCalendar(task.id)}
-                    className="h-7 gap-1 px-2 text-[11px]"
-                  >
-                    <CalendarPlus className="size-3" strokeWidth={1.6} />
-                    <span>Add to Calendar</span>
-                  </Button>
-                ) : isAccepted &&
-                  !task.addedToCalendar &&
-                  deadlineInfo.needsConfirmation ? (
-                  <button
-                    type="button"
-                    onClick={openEditMode}
-                    className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[#e5a93c]/30 bg-[#e5a93c]/8 px-2 text-[11px] text-[#e5a93c] hover:bg-[#e5a93c]/15"
-                  >
-                    <AlertTriangle className="size-3" strokeWidth={1.6} />
-                    <span>Confirm time for Calendar</span>
-                  </button>
-                ) : null}
 
                 {!isAccepted ? (
                   <Button
@@ -499,14 +509,6 @@ export function GhostTaskCard({
                 >
                   <Pencil className="size-3" strokeWidth={1.6} />
                   <span>Edit</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onReviewEvidence(task.id)}
-                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground transition-colors duration-150 hover:bg-white/[0.05] hover:text-foreground"
-                >
-                  <Eye className="size-3" strokeWidth={1.6} />
-                  <span>Review</span>
                 </button>
               </div>
             </>

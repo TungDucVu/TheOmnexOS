@@ -21,7 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -49,6 +48,8 @@ interface DraftComposerProps {
   onMarkReady: () => void;
   onOpenVaultDoc: (docId: string) => void;
   onCopySuccess?: () => void;
+  silent?: boolean;
+  disableExpand?: boolean;
 }
 
 export function DraftComposer({
@@ -66,6 +67,8 @@ export function DraftComposer({
   onMarkReady,
   onOpenVaultDoc,
   onCopySuccess,
+  silent = false,
+  disableExpand = false,
 }: DraftComposerProps) {
   const [instruction, setInstruction] = useState("");
   const [expandedOpen, setExpandedOpen] = useState(false);
@@ -74,17 +77,17 @@ export function DraftComposer({
   async function handleCopy() {
     const trimmed = draftText.trim();
     if (!trimmed) {
-      toast.info("Draft is empty");
+      if (!silent) toast.info("Draft is empty");
       return;
     }
     try {
       await navigator.clipboard.writeText(trimmed);
       setCopied(true);
       onCopySuccess?.();
-      toast.success("Draft copied to clipboard");
+      if (!silent) toast.success("Draft copied to clipboard");
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast.error("Could not access clipboard");
+      if (!silent) toast.error("Could not access clipboard");
     }
   }
 
@@ -94,7 +97,7 @@ export function DraftComposer({
 
   return (
     <>
-      <div className="flex shrink-0 flex-col gap-2.5 border-t border-border bg-[#111216] p-4 lg:p-5">
+      <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-[#111216] px-4 py-2.5 lg:min-h-[224px] lg:basis-1/3 lg:px-5 lg:py-3">
         {/* Header Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -126,7 +129,9 @@ export function DraftComposer({
             </span>
             <button
               type="button"
-              onClick={() => setExpandedOpen(true)}
+              onClick={() => {
+                if (!disableExpand) setExpandedOpen(true);
+              }}
               aria-label="Expand draft editor"
               title="Expand full editor"
               className="inline-flex size-6 cursor-pointer items-center justify-center rounded border border-border bg-white/[0.02] text-muted-foreground transition-colors duration-150 hover:border-white/20 hover:text-foreground"
@@ -136,12 +141,12 @@ export function DraftComposer({
           </div>
         </div>
 
-        {/* Tone Selector + Specific Instruction Input */}
+        {/* Compact Tone Selector + Regenerate */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="group"
             aria-label="Draft tone"
-            className="inline-flex items-center rounded-md border border-border bg-[#0b0c0f] p-0.5"
+            className="inline-flex h-7 items-center rounded-md border border-border bg-[#0b0c0f] p-0.5"
           >
             {TONE_OPTIONS.map((opt) => {
               const active = tone === opt.id;
@@ -155,7 +160,7 @@ export function DraftComposer({
                     handleRunRegenerate(opt.id);
                   }}
                   className={cn(
-                    "cursor-pointer rounded px-2 py-0.5 text-[11px] transition-colors duration-150",
+                    "inline-flex h-full cursor-pointer items-center rounded px-2 text-[11px] leading-none transition-colors duration-150",
                     active
                       ? "bg-white/[0.09] font-medium text-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -167,37 +172,21 @@ export function DraftComposer({
             })}
           </div>
 
-          <div className="flex min-w-[180px] flex-1 items-center gap-1.5">
-            <Input
-              value={instruction}
-              disabled={isGenerating}
-              onChange={(e) => setInstruction(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleRunRegenerate();
-                }
-              }}
-              placeholder="Instruction (e.g. shorter, ask for Fri)..."
-              aria-label="Draft regeneration instruction"
-              className="h-7 flex-1 bg-[#0b0c0f] text-[11px]"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isGenerating}
-              onClick={() => handleRunRegenerate()}
-              className="h-7 shrink-0 gap-1 px-2 text-[11px]"
-            >
-              {isGenerating ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <RotateCw className="size-3" strokeWidth={1.6} />
-              )}
-              <span>Regenerate</span>
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isGenerating}
+            onClick={() => handleRunRegenerate()}
+            className="h-7 shrink-0 gap-1 px-2.5 text-[11px]"
+          >
+            {isGenerating ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <RotateCw className="size-3" strokeWidth={1.6} />
+            )}
+            <span>Regenerate</span>
+          </Button>
         </div>
 
         {/* Error State (preserves user's draft text for retry) */}
@@ -221,19 +210,19 @@ export function DraftComposer({
         ) : null}
 
         {/* Compact Draft Editor Surface */}
-        <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-[#0b0c0f] p-3 focus-within:border-white/20">
+        <div className="flex min-h-0 flex-1 flex-col gap-1.5 rounded-lg border border-border bg-[#0b0c0f] p-2.5 focus-within:border-white/20">
           <textarea
             id="app-draft-composer"
             aria-label="Voice-matched draft reply"
-            rows={4}
+            rows={2}
             value={draftText}
             onChange={(e) => onChangeDraft(e.target.value)}
             placeholder="Write or refine your reply..."
-            className="max-h-36 w-full resize-none bg-transparent text-[13px] leading-relaxed text-foreground/90 placeholder:text-muted-foreground focus:outline-none"
+            className="no-scrollbar min-h-[32px] w-full flex-1 resize-none overflow-y-auto bg-transparent text-xs leading-relaxed text-foreground/90 placeholder:text-muted-foreground focus:outline-none"
           />
 
           {/* Brain Vault References */}
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2 text-[10px]">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-border/70 pt-1.5 text-[10px]">
             <span className="font-mono text-muted-foreground">
               Vault refs:
             </span>
@@ -257,7 +246,7 @@ export function DraftComposer({
           </div>
 
           {/* Action Bar (Honest Send State + Copy + Mark Ready) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <Button
                 type="button"
@@ -325,8 +314,8 @@ export function DraftComposer({
           </DialogHeader>
 
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center rounded-md border border-border bg-[#090a0d] p-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex h-8 items-center rounded-md border border-border bg-[#090a0d] p-0.5">
                 {TONE_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
@@ -337,7 +326,7 @@ export function DraftComposer({
                       handleRunRegenerate(opt.id);
                     }}
                     className={cn(
-                      "cursor-pointer rounded px-2.5 py-1 text-xs transition-colors duration-150",
+                      "inline-flex h-full cursor-pointer items-center rounded px-2.5 text-xs leading-none transition-colors duration-150",
                       tone === opt.id
                         ? "bg-white/[0.09] font-medium text-foreground"
                         : "text-muted-foreground hover:text-foreground"
@@ -347,13 +336,6 @@ export function DraftComposer({
                   </button>
                 ))}
               </div>
-              <Input
-                value={instruction}
-                disabled={isGenerating}
-                onChange={(e) => setInstruction(e.target.value)}
-                placeholder="Optional instruction before regenerating..."
-                className="h-8 flex-1 text-xs"
-              />
               <Button
                 type="button"
                 variant="outline"
@@ -362,18 +344,49 @@ export function DraftComposer({
                 onClick={() => handleRunRegenerate()}
                 className="h-8 gap-1.5 text-xs"
               >
-                <RotateCw className="size-3" />
+                {isGenerating ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <RotateCw className="size-3" />
+                )}
                 <span>Regenerate</span>
               </Button>
             </div>
 
-            <Textarea
-              value={draftText}
-              onChange={(e) => onChangeDraft(e.target.value)}
-              rows={12}
-              aria-label="Expanded draft reply editor"
-              className="min-h-[260px] resize-y text-sm leading-relaxed"
-            />
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="expanded-draft-instruction"
+                className="text-xs font-medium text-foreground/90"
+              >
+                Instruction
+              </label>
+              <Textarea
+                id="expanded-draft-instruction"
+                value={instruction}
+                disabled={isGenerating}
+                onChange={(e) => setInstruction(e.target.value)}
+                rows={2}
+                placeholder="Tell Omnex how to adjust the draft (e.g. shorter, emphasize 14-day pilot, ask for Friday confirmation)..."
+                className="min-h-[68px] resize-none text-xs leading-relaxed"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="expanded-draft-body"
+                className="text-xs font-medium text-foreground/90"
+              >
+                Draft
+              </label>
+              <Textarea
+                id="expanded-draft-body"
+                value={draftText}
+                onChange={(e) => onChangeDraft(e.target.value)}
+                rows={10}
+                aria-label="Expanded draft reply editor"
+                className="min-h-[220px] resize-y text-sm leading-relaxed"
+              />
+            </div>
           </div>
 
           <DialogFooter className="flex flex-wrap items-center justify-between gap-2">
