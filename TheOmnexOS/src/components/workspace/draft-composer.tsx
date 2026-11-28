@@ -104,7 +104,7 @@ export function DraftComposer({
             <span className="text-xs font-medium text-foreground">
               Voice-matched draft
             </span>
-            {!isLiveAi ? (
+            {!isLiveAi && !silent ? (
               <span
                 title="Gemini API is not configured in this environment. Regenerating uses deterministic preview templates."
                 className="rounded border border-border bg-white/[0.02] px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground"
