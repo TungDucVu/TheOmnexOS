@@ -4,19 +4,19 @@ Last updated November 29, 2026
 
 # **AGREEMENT TO OUR LEGAL TERMS**
 
-We are The Omnex Labs (in formation), doing business as Omnex AI OS ("Company," "we," "us," "our"), a company registered in Delaware, United States at Dela, Delaware, DE.
+We are The Omnex Labs (in formation), doing business as TheOmnexOS ("Company," "we," "us," or "our"). The Omnex Labs is being formed in Delaware, United States.
 
-We operate the website [https\://theomnexlabs.com](https://theomnexlabs.com) (the **"Site"**), as well as any other related products and services that refer or link to these legal terms (the "Legal Terms") (collectively, the "Services").
+We operate the website [https://theomnexlabs.com](https://theomnexlabs.com) (the **"Site"**), as well as any other related products and services that refer or link to these legal terms (the "Legal Terms") (collectively, the "Services").
 
 AI operating system & brain for fast decisions
 
-You can contact us by phone at (+84)799989677, email at [legal@theomnexlabs.com](mailto:legal@theomnexlabs.com), or by mail to Dela, Delaware, DE, United States.
+You can contact us by phone at (+84) 799 989 677 or by email at [legal@theomnexlabs.com](mailto:legal@theomnexlabs.com). For postal correspondence, please contact us by email to request the current mailing address.
 
 These Legal Terms constitute a legally binding agreement made between you, whether personally or on behalf of an entity (**"you"**), and The Omnex Labs (in formation), concerning your access to and use of the Services. You agree that by accessing the Services, you have read, understood, and agreed to be bound by all of these Legal Terms. IF YOU DO NOT AGREE WITH ALL OF THESE LEGAL TERMS, THEN YOU ARE EXPRESSLY PROHIBITED FROM USING THE SERVICES AND YOU MUST DISCONTINUE USE IMMEDIATELY.
 
 We will provide you with prior notice of any scheduled changes to the Services you are using. The modified Legal Terms will become effective upon posting or notifying you by [legal@theomnexlabs.com](mailto:legal@theomnexlabs.com), as stated in the email message. By continuing to use the Services after the effective date of any changes, you agree to be bound by the modified terms.
 
-The Services are intended for users who are at least 13 years of age. All users who are minors in the jurisdiction in which they reside (generally under the age of 18\) must have the permission of, and be directly supervised by, their parent or guardian to use the Services. If you are a minor, you must have your parent or guardian read and agree to these Legal Terms prior to you using the Services.
+The Services are intended solely for individuals who are at least 18 years of age. By accessing or using the Services, you represent and warrant that you are at least 18 years old. We do not permit individuals under the age of 18 to create an account or use the Services.
 
 We recommend that you print a copy of these Legal Terms for your records.
 
@@ -40,7 +40,7 @@ We recommend that you print a copy of these Legal Terms for your records.
 
 9. CONTRIBUTION LICENSE
 
-10. SOCIAL MEDIA
+10. THIRD-PARTY ACCOUNTS (GOOGLE OAUTH)
 
 11. SERVICES MANAGEMENT
 
@@ -112,7 +112,7 @@ Any breach of these Intellectual Property Rights will constitute a material brea
 
 Please review this section and the "PROHIBITED ACTIVITIES" section carefully prior to using our Services to understand the (a) rights you give us and (b) obligations you have when you post or upload any content through the Services.
 
-**Submissions:** By directly sending us any question, comment, suggestion, idea, feedback, or other information about the Services ("Submissions"), you agree to assign to us all intellectual property rights in such Submission. You agree that we shall own this Submission and be entitled to its unrestricted use and dissemination for any lawful purpose, commercial or otherwise, without acknowledgment or compensation to you.
+**Submissions:** By directly sending us any question, comment, suggestion, idea, feedback, or other information about the Services ("Submissions"), you agree to assign to us all intellectual property rights in such Submission. You agree that we shall own this Submission and be entitled to its unrestricted use and dissemination for any lawful purpose, commercial or otherwise, without acknowledgment or compensation to you. For clarity, "Submissions" refers solely to feedback or suggestions about the Services and does not include your private workspace content or "User Data" (which remains yours under Section 25).
 
 **You are responsible for what you post or upload:** By sending us Submissions through any part of the Services you:
 
@@ -128,7 +128,7 @@ You are solely responsible for your Submissions and you expressly agree to reimb
 
 # **3\. USER REPRESENTATIONS**
 
-By using the Services, you represent and warrant that: (1) all registration information you submit will be true, accurate, current, and complete; (2) you will maintain the accuracy of such information and promptly update such registration information as necessary; (3) you have the legal capacity and you agree to comply with these Legal Terms; (4) you are not under the age of 13; (5) you are not a minor in the jurisdiction in which you reside, or if a minor, you have received parental permission to use the Services; (6) you will not access the Services through automated or non-human means, whether through a bot, script, or otherwise; (7) you will not use the Services for any illegal or unauthorized purpose; and (8) your use of the Services will not violate any applicable law or regulation.
+By using the Services, you represent and warrant that: (1) all registration information you submit will be true, accurate, current, and complete; (2) you will maintain the accuracy of such information and promptly update such registration information as necessary; (3) you have the legal capacity and you agree to comply with these Legal Terms; (4) you are at least 18 years of age; (5) you will not access the Services through automated or non-human means, whether through a bot, script, or otherwise; (6) you will not use the Services for any illegal or unauthorized purpose; and (7) your use of the Services will not violate any applicable law or regulation.
 
 If you provide any information that is untrue, inaccurate, not current, or incomplete, we have the right to suspend or terminate your account and refuse any and all current or future use of the Services (or any portion thereof).
 
@@ -138,7 +138,9 @@ You may be required to register to use the Services. You agree to keep your pass
 
 # **5\. PURCHASES AND PAYMENT**
 
-We accept the following forms of payment:
+The Services are currently provided as an early-stage Minimum Viable Product (MVP) without active paid billing. Paid plans and billing features are planned for future releases. If and when paid plans become available and you elect to make a purchase, the following terms will apply:
+
+We plan to accept the following forms of payment:
 
 * Visa
 
@@ -148,11 +150,13 @@ We accept the following forms of payment:
 
 You agree to provide current, complete, and accurate purchase and account information for all purchases made via the Services. You further agree to promptly update account and payment information, including email address, payment method, and payment card expiration date, so that we can complete your transactions and contact you as needed. Sales tax will be added to the price of purchases as deemed required by us. We may change prices at any time. All payments shall be in US dollars.
 
-You agree to pay all charges at the prices then in effect for your purchases and any applicable shipping fees, and you authorize us to charge your chosen payment provider for any such amounts upon placing your order. We reserve the right to correct any errors or mistakes in pricing, even if we have already requested or received payment.
+You agree to pay all charges at the prices then in effect for your purchases, together with any applicable taxes and other fees disclosed at checkout, and you authorize us to charge your chosen payment provider for those amounts when you place your order. We reserve the right to correct any errors or mistakes in pricing, even if we have already requested or received payment.
 
-We reserve the right to refuse any order placed through the Services. We may, in our sole discretion, limit or cancel quantities purchased per person, per household, or per order. These restrictions may include orders placed by or under the same customer account, the same payment method, and/or orders that use the same billing or shipping address. We reserve the right to limit or prohibit orders that, in our sole judgment, appear to be placed by dealers, resellers, or distributors.
+We reserve the right to refuse any order placed through the Services. We may, in our sole discretion, limit or cancel quantities purchased per person, per household, or per order. These restrictions may include purchases made by or under the same customer account, using the same payment method, or associated with the same billing information. We reserve the right to limit or prohibit orders that, in our sole judgment, appear to be placed by dealers, resellers, or distributors.
 
 # **6\. SUBSCRIPTIONS**
+
+Paid subscription plans are not yet active during the current MVP stage and are planned for future introduction. The following terms will govern any paid subscription plan if and when launched and selected by you:
 
 ## **Billing and Renewal**
 
@@ -160,7 +164,7 @@ Your subscription will continue and automatically renew unless canceled. You con
 
 ## **Free Trial**
 
-We offer a 07-day free trial to new users who register with the Services. The account will be charged according to the user's chosen subscription at the end of the free trial.
+When paid plans launch, we may offer a 7-day free trial (or other promotional trial period disclosed at signup) to eligible new users. Unless canceled prior to the end of the trial, the account will be charged according to the user's chosen subscription at the end of the free trial.
 
 ## **Cancellation**
 
@@ -172,7 +176,7 @@ We may, from time to time, make changes to the subscription fee and will communi
 
 # **7\. PROHIBITED ACTIVITIES**
 
-You may not access or use the Services for any purpose other than that for which we make the Services available. The Services may not be used in connection with any commercial endeavors except those that are specifically endorsed or approved by us.
+You may not access or use the Services for any purpose other than that for which we make the Services available. While you may use the Services for your personal or internal business purposes in accordance with Section 2, you may not resell, sublicense, or commercially redistribute the Services unless expressly authorized by us in writing.
 
 As a user of the Services, you agree not to:
 
@@ -218,7 +222,7 @@ As a user of the Services, you agree not to:
 
 * Make any unauthorized use of the Services, including collecting usernames and/or email addresses of users by electronic or other means for the purpose of sending unsolicited email, or creating user accounts by automated means or under false pretenses.
 
-* Use the Services as part of any effort to compete with us or otherwise use the Services and/or the Content for any revenue-generating endeavor or commercial enterprise.
+* Use the Services as part of any effort to compete with us, or resell, sublicense, or commercially redistribute the Services or Content to third parties without our prior written permission (internal business use within your organization is permitted under Section 2).
 
 * Use the Services to advertise or offer to sell goods and services.
 
@@ -228,46 +232,17 @@ As a user of the Services, you agree not to:
 
 * Attempt to bypass safety filters, reverse-engineer the context architecture, or use automated scripts to abuse API rate limits.
 
-# **8\. USER - GENERATED CONTRIBUTIONS**
+# **8\. USER GENERATED CONTRIBUTIONS**
 
-The Services may allow users to create, submit, upload, store, transmit, or otherwise provide content and materials, including but not limited to text, prompts, instructions, documents, files, images, audio, video, feedback, and other information (collectively, "Contributions" or "User Content").
+The Services allow you to upload, paste, create, and organize content within your private workspaces, including text, emails, notes, documents, tasks, and related materials (collectively, "Contributions" or "User Data"). Your workspace content is isolated to your account and is not publicly viewable by other users or published to third-party websites unless you explicitly export or share it yourself. When you create or make available any Contributions, you represent and warrant that:
 
-By creating, uploading, submitting, or otherwise making available any Contributions through the Services, you represent and warrant that:
+* you own or have the necessary rights, licenses, and permissions to upload and process such Contributions through the Services;
 
-- You own or have obtained all necessary rights, licenses, permissions, and consents required to submit, upload, use, and authorize the processing of such Contributions through the Services.
-    
-- Your Contributions do not infringe, misappropriate, or otherwise violate any intellectual property rights, privacy rights, publicity rights, contractual rights, or other legal rights of any third party.
-    
-- Your Contributions do not contain any material that is unlawful, fraudulent, defamatory, threatening, harassing, discriminatory, obscene, misleading, or otherwise prohibited by applicable law.
-    
-- You will not upload or submit any confidential, sensitive, or personal information belonging to another person or organization unless you have the lawful authority and all necessary permissions to do so.
-    
-- Your Contributions do not contain viruses, malware, malicious code, or other harmful technologies that may interfere with or compromise the security, integrity, or operation of the Services.
-    
-- You will not use the Services to generate, distribute, or facilitate content or activities that violate applicable laws, regulations, or these Legal Terms.
-    
+* your Contributions do not infringe the intellectual property, privacy, or other legal rights of any third party;
 
-**Your Responsibility for Contributions**
+* your Contributions do not violate any applicable law or our "PROHIBITED ACTIVITIES" section; and
 
-You remain solely responsible for all Contributions that you create, upload, submit, or otherwise make available through the Services, including their legality, accuracy, reliability, and appropriateness. You acknowledge that you are responsible for ensuring that you have the necessary rights and permissions before submitting any content or data to the Services.
-
-**License to Process User Content**
-
-By submitting Contributions, you grant us a limited, non-exclusive, worldwide, royalty-free license to host, store, reproduce, process, transmit, and otherwise use such Contributions solely to the extent necessary to operate, maintain, secure, and provide the Services, including processing user requests and generating AI outputs, in accordance with our Privacy Policy and these Legal Terms.
-
-This license does not transfer ownership of your Contributions to us. You retain all ownership rights in your Contributions, subject to the limited rights expressly granted under these Legal Terms.
-
-**Content Moderation and Removal**
-
-We reserve the right, but not the obligation, to review, restrict, remove, disable access to, or refuse any Contributions that we reasonably believe violate these Legal Terms, infringe the rights of third parties, pose a security risk, or violate applicable laws or regulations.
-
-We may also suspend or terminate accounts that repeatedly or materially violate these provisions, subject to applicable law.
-
-We do not guarantee that all Contributions submitted through the Services will be monitored or reviewed, and users remain responsible for their own content and activities.
-
-**Third-Party Rights and Copyright Infringement**
-
-If you believe that any content available through the Services infringes your intellectual property rights, you may contact us using the contact information provided in the "CONTACT US" section of these Legal Terms, with sufficient information identifying the allegedly infringing material and your rights in such material. We reserve the right to investigate and take appropriate action in accordance with applicable law.
+* your Contributions do not contain malware, malicious code, or content intended to disrupt or manipulate the Services or our AI systems.
 
 # **9\. CONTRIBUTION LICENSE**
 
@@ -277,9 +252,15 @@ By submitting suggestions or other feedback regarding the Services, you agree th
 
 We do not assert any ownership over your Contributions. You retain full ownership of all of your Contributions and any intellectual property rights associated with your Contributions. We are not liable for any statements or representations in your Contributions provided by you in any area on the Services. You are solely responsible for your Contributions to the Services and you expressly agree to exonerate us from any and all responsibility and to refrain from any legal action against us regarding your Contributions.
 
-# **10\. SOCIAL MEDIA**
+# **10. THIRD-PARTY ACCOUNTS (GOOGLE OAUTH)**
 
-As part of the functionality of the Services, you may link your account with online accounts you have with third-party service providers (each such account, a "Third-Party Account") by either: (1) providing your Third-Party Account login information through the Services; or (2) allowing us to access your Third-Party Account, as is permitted under the applicable terms and conditions that govern your use of each Third-Party Account. You represent and warrant that you are entitled to disclose your Third-Party Account login information to us and/or grant us access to your Third-Party Account, without breach by you of any of the terms and conditions that govern your use of the applicable Third-Party Account, and without obligating us to pay any fees or making us subject to any usage limitations imposed by the third-party service provider of the Third-Party Account. By granting us access to any Third-Party Accounts, you understand that (1) we may access, make available, and store (if applicable) any content that you have provided to and stored in your Third-Party Account (the "Social Network Content") so that it is available on and through the Services via your account, including without limitation any friend lists and (2) we may submit to and receive from your Third-Party Account additional information to the extent you are notified when you link your account with the Third-Party Account. Depending on the Third-Party Accounts you choose and subject to the privacy settings that you have set in such Third-Party Accounts, personally identifiable information that you post to your Third-Party Accounts may be available on and through the Services. Please note that if a Third-Party Account or associated service becomes unavailable or our access to such Third-Party Account is terminated by the third-party service provider, then Social Network Content may no longer be available on and through the Services. You will have the ability to disable the connection between your account on the Services and your Third-Party Accounts at any time. PLEASE NOTE THAT YOUR RELATIONSHIP WITH THE THIRD-PARTY SERVICE PROVIDERS ASSOCIATED WITH YOUR THIRD-PARTY ACCOUNTS IS GOVERNED SOLELY BY YOUR AGREEMENT(S) WITH SUCH THIRD-PARTY SERVICE PROVIDERS. We make no effort to review any Social Network Content for any purpose, including but not limited to, for accuracy, legality, or non-infringement, and we are not responsible for any Social Network Content. You acknowledge and agree that we may access your email address book associated with a Third-Party Account and your contacts list stored on your mobile device or tablet computer solely for purposes of identifying and informing you of those contacts who have also registered to use the Services. You can deactivate the connection between the Services and your Third-Party Account by contacting us using the contact information below or through your account settings (if applicable). We will attempt to delete any information stored on our servers that was obtained through such Third-Party Account, except the username and profile picture that become associated with your account.
+The Services may allow you to create or access your account by connecting a Google account through Google's OAuth authentication service ("Google OAuth"). If you choose to use Google OAuth, you authorize Google to share with us the information covered by the permissions presented to you during the authorization process.
+
+Depending on the permissions requested by the Services and granted by you, this information may include your name, email address, profile picture, and Google account identifier. We use this information to authenticate your identity, create or maintain your account, provide account-related functionality, and protect the security of the Services. We do not request access to your Gmail messages, Google Contacts, contact lists, or Google Drive files for basic Google sign-in.
+
+We will only access information made available through the permissions you approve. We will not use Google user data for purposes unrelated to providing or improving user-facing features of the Services, and we will not sell Google user data. Any access, use, storage, or sharing of Google user data will be handled in accordance with our Privacy Policy and applicable Google API Services User Data Policy requirements.
+
+You may revoke the Services' access to your Google account at any time through your Google Account security settings. Revoking access may prevent you from using Google OAuth to sign in until you reconnect your account. Your relationship with Google and your use of Google's services remain subject to Google's applicable terms and privacy policies. We are not responsible for Google's services or their availability.
 
 # **11\. SERVICES MANAGEMENT**
 
@@ -287,7 +268,7 @@ We reserve the right, but not the obligation, to: (1) monitor the Services for v
 
 # **12. PRIVACY POLICY**
 
-We care about data privacy and security. By using the Services, you agree to be bound by our Privacy Policy posted on the Services, which is incorporated into these Legal Terms. Please be advised the Services are hosted in the United States. If you access the Services from any other region of the world with laws or other requirements governing personal data collection, use, or disclosure that differ from applicable laws in the United States, then through your continued use of the Services, you are transferring your data to the United States, and you expressly consent to have your data transferred to and processed in the United States. Further, we do not knowingly accept, request, or solicit information from children or knowingly market to children. Therefore, in accordance with the U.S. Children's Online Privacy Protection Act, if we receive actual knowledge that anyone under the age of 13 has provided personal information to us without the requisite and verifiable parental consent, we will delete that information from the Services as quickly as is reasonably practical.
+We care about data privacy and security. By using the Services, you agree to be bound by our Privacy Policy posted on the Services, which is incorporated into these Legal Terms. Please be advised that the Services are hosted in the United States and other jurisdictions where our cloud infrastructure providers operate. If you access the Services from any other region of the world with laws or other requirements governing personal data collection, use, or disclosure that differ from applicable laws in those jurisdictions, then through your continued use of the Services, you are transferring your data to those jurisdictions, and you expressly consent to have your data transferred to and processed there. The Services are intended for adults aged 18 and older. We do not knowingly permit anyone under the age of 18 to create an account or use the Services. If we learn that an individual under 18 has provided personal information to us or created an account, we will take reasonable steps to restrict the account and delete the information, subject to any legal obligations to retain it.
 
 # **13. TERM AND TERMINATION**
 
@@ -317,7 +298,7 @@ If the Parties are unable to resolve a Dispute through informal negotiations, th
 
 If for any reason, a Dispute proceeds in court rather than arbitration, the Dispute shall be commenced or prosecuted in the state and federal courts located in New Castle, Delaware, and the Parties hereby consent to, and waive all defenses of lack of personal jurisdiction, and forum non conveniens with respect to venue and jurisdiction in such state and federal courts. Application of the United Nations Convention on Contracts for the International Sale of Goods and the Uniform Computer Information Transaction Act (UCITA) are excluded from these Legal Terms.
 
-In no event shall any Dispute brought by either Party related in any way to the Services be commenced more than one (1) years after the cause of action arose. If this provision is found to be illegal or unenforceable, then neither Party will elect to arbitrate any Dispute falling within that portion of this provision found to be illegal or unenforceable and such Dispute shall be decided by a court of competent jurisdiction within the courts listed for jurisdiction above, and the Parties agree to submit to the personal jurisdiction of that court.
+In no event shall any Dispute brought by either Party related in any way to the Services be commenced more than one (1) year after the cause of action arose. If this provision is found to be illegal or unenforceable, then neither Party will elect to arbitrate any Dispute falling within that portion of this provision found to be illegal or unenforceable and such Dispute shall be decided by a court of competent jurisdiction within the courts listed for jurisdiction above, and the Parties agree to submit to the personal jurisdiction of that court.
 
 ## **Restrictions**
 
@@ -361,7 +342,11 @@ These Legal Terms and any policies or operating rules posted by us on the Servic
 
 # **25\. ARTIFICIAL INTELLIGENCE SERVICES AND USER DATA**
 
-Our Services utilize artificial intelligence and machine learning technologies to process context and generate outputs. You retain full ownership of all content, notes, and data you upload to the Services ("User Data"). We do not sell your User Data or use your private User Data to train public foundational AI models. AI-generated outputs are provided for informational and productivity purposes only and may occasionally contain inaccuracies; you are solely responsible for verifying any AI output before relying on it for legal, financial, medical, or other critical decisions.
+Our Services utilize artificial intelligence and machine learning technologies to process context and generate outputs (such as task extraction and reply drafting). You retain full ownership of all content, notes, emails, and data you upload to the Services ("User Data"). The Omnex Labs does not sell your User Data and does not use your private User Data to train our own proprietary AI models.
+
+**Current MVP AI Infrastructure Notice:** During the current Minimum Viable Product (MVP) stage, AI features are powered by Google's Gemini API on its Free Tier. Under Google's Gemini API Free Tier terms, Google may review or use submitted prompts and outputs to improve Google's products and machine learning models. Accordingly, you should not submit highly sensitive, regulated, or strictly confidential information to AI-powered features during the MVP stage. Dedicated paid AI tiers with zero-training commitments are planned for future releases.
+
+AI-generated outputs are provided for informational and productivity purposes only and may occasionally contain inaccuracies or omissions; you are solely responsible for reviewing and verifying any AI output before accepting, sending, or relying on it for legal, financial, medical, or other critical decisions.
 
 # **26\. CONTACT US**
 
@@ -369,7 +354,8 @@ In order to resolve a complaint regarding the Services or to receive further inf
 
 The Omnex Labs (in formation)
 
-Dela Delaware, DE United States 
+Delaware, United States 
 
-**Phone: (+84)799989677** **legal@theomnexlabs.com**
+**Phone:** (+84) 799 989 677  
+**Email:** [legal@theomnexlabs.com](mailto:legal@theomnexlabs.com)
 
