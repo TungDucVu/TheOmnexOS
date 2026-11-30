@@ -25,6 +25,7 @@ import {
   CONFIDENCE_META,
   DEADLINE_CERTAINTY_META,
   DISMISS_REASON_LABELS,
+  ITEM_TYPE_META,
   type DeadlineCertainty,
   type DismissReason,
   type ManagedGhostTask,
@@ -241,15 +242,28 @@ export function GhostTaskCard({
         </span>
       </div>
 
-      {/* Metadata Strip: Deadline Certainty + Optional Owner + Edited Tag */}
+      {/* Metadata Strip: Item Type + Deadline Certainty + Optional Owner + Edited Tag */}
       <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+        {task.itemType && task.itemType !== "task" ? (
+          <span
+            title={ITEM_TYPE_META[task.itemType].description}
+            className="rounded border border-primary/25 bg-primary/8 px-1.5 py-0.5 text-primary"
+          >
+            {ITEM_TYPE_META[task.itemType].label}
+          </span>
+        ) : null}
+
         <span
+          title={
+            task.rawDeadlineText && task.rawDeadlineText !== task.due
+              ? `Original wording: "${task.rawDeadlineText}"`
+              : deadlineInfo.label
+          }
           className={cn(
             "inline-flex items-center gap-1 rounded border px-1.5 py-0.5",
             task.deadlineCertainty === "explicit_datetime"
               ? "border-border bg-white/[0.03] text-foreground/85"
-              : task.deadlineCertainty === "ambiguous" ||
-                  task.deadlineCertainty === "date_only"
+              : task.deadlineCertainty !== "none"
                 ? "border-[#e5a93c]/30 bg-[#e5a93c]/8 text-[#e5a93c]"
                 : "border-border/70 bg-transparent text-muted-foreground"
           )}
@@ -268,12 +282,29 @@ export function GhostTaskCard({
           </span>
         ) : null}
 
+        {task.evidenceVerified === false ? (
+          <span
+            title="Quoted snippet could not be verified verbatim against the source text."
+            className="rounded border border-[#e5a93c]/35 bg-[#e5a93c]/10 px-1.5 py-0.5 text-[#e5a93c]"
+          >
+            Unverified quote
+          </span>
+        ) : null}
+
         {task.userEdited ? (
           <span className="rounded border border-border px-1.5 py-0.5 text-muted-foreground">
             Edited
           </span>
         ) : null}
       </div>
+
+      {/* Conditional Trigger Strip */}
+      {task.isConditional && task.conditionTrigger ? (
+        <div className="rounded-md border border-primary/25 bg-primary/[0.04] px-2 py-1 font-mono text-[10px] leading-snug text-muted-foreground">
+          <span className="text-primary">Condition:</span>{" "}
+          <span className="text-foreground/85">{task.conditionTrigger}</span>
+        </div>
+      ) : null}
 
       {/* Duplicate Detection Warning */}
       {!isAccepted && !isDismissed && duplicateTask ? (

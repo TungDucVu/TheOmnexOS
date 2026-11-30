@@ -88,7 +88,7 @@ export function AddVaultDocDialog({
                 placeholder="Paste specs, pricing rules, or operating notes..."
                 rows={6}
                 required
-                className="min-h-[140px] text-xs leading-relaxed"
+                className="no-scrollbar h-[144px] max-h-[144px] resize-none overflow-y-auto text-xs leading-relaxed"
               />
             </Field>
           </FieldGroup>

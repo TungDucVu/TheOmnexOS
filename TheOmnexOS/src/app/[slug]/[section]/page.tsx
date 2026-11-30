@@ -5,6 +5,7 @@ import {
   PREVIEW_APP_WORKSPACES,
   PREVIEW_KNOWLEDGE,
   PREVIEW_TASKS,
+  type GhostCandidateRecord,
   type KnowledgeRecord,
   type TaskRecord,
   type WorkspaceRecord,
@@ -85,7 +86,7 @@ export default async function WorkspaceSectionPage({
   }
 
   // All queries execute under the authenticated user's JWT so PostgreSQL RLS enforces isolation.
-  const [wsRes, knRes, taskRes] = await Promise.all([
+  const [wsRes, knRes, taskRes, candidateRes] = await Promise.all([
     auth.supabase
       .from("workspaces")
       .select("id, user_id, name, tone_of_voice, created_at, updated_at")
@@ -98,6 +99,12 @@ export default async function WorkspaceSectionPage({
       .from("tasks")
       .select(
         "id, workspace_id, title, due_date, priority, status, source_snippet, is_ai_suggested, created_at"
+      )
+      .order("created_at", { ascending: false }),
+    auth.supabase
+      .from("ghost_task_candidates")
+      .select(
+        "id, workspace_id, source_id, accepted_task_id, item_type, title, original_title, owner, due_date, raw_deadline_text, normalized_due_iso, deadline_certainty, is_conditional, condition_trigger, confidence, confidence_reason, evidence_verified, priority, source_snippet, original_snippet, review_status, dismiss_reason, user_edited, fingerprint, created_at, updated_at"
       )
       .order("created_at", { ascending: false }),
   ]);
@@ -114,11 +121,16 @@ export default async function WorkspaceSectionPage({
     redirect(workspacePath(workspaces[0].name, section));
   }
 
+  const initialGhostCandidates = candidateRes.error
+    ? []
+    : ((candidateRes.data ?? []) as GhostCandidateRecord[]);
+
   return (
     <OmnexAppShell
       initialWorkspaces={workspaces}
       initialKnowledge={(knRes.data ?? []) as KnowledgeRecord[]}
       initialTasks={(taskRes.data ?? []) as TaskRecord[]}
+      initialGhostCandidates={initialGhostCandidates}
       activeWorkspaceId={matched.id}
       activeSection={section}
       userEmail={auth.user.email ?? null}

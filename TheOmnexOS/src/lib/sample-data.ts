@@ -28,6 +28,41 @@ export interface TaskRecord {
   created_at: string;
 }
 
+export interface GhostCandidateRecord {
+  id: string;
+  workspace_id: string;
+  source_id: string | null;
+  accepted_task_id: string | null;
+  item_type: "task" | "follow_up" | "event" | "commitment";
+  title: string;
+  original_title: string;
+  owner: string | null;
+  due_date: string | null;
+  raw_deadline_text: string | null;
+  normalized_due_iso: string | null;
+  deadline_certainty:
+    | "explicit_datetime"
+    | "date_only"
+    | "relative"
+    | "event_based"
+    | "ambiguous"
+    | "none";
+  is_conditional: boolean;
+  condition_trigger: string | null;
+  confidence: "high" | "medium" | "needs_review";
+  confidence_reason: string | null;
+  evidence_verified: boolean;
+  priority: "low" | "medium" | "high";
+  source_snippet: string;
+  original_snippet: string;
+  review_status: "pending" | "accepted" | "dismissed";
+  dismiss_reason: "not_a_task" | "already_done" | "duplicate" | "not_mine" | null;
+  user_edited: boolean;
+  fingerprint: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export const TONE_PRESETS = [
   "Direct, concise, solution-first",
   "Warm, casual, peer-to-peer",

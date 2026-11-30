@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,10 +10,13 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  FileText,
   Lock,
   ScanText,
   Sparkles,
+  Upload,
   User,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandLogo } from "@/components/brand-logo";
@@ -104,6 +107,43 @@ const FINISH_STATUS_STEPS = [
   "Your workspace is ready",
 ] as const;
 
+const ACCEPTED_FILE_EXTENSIONS = ".txt,.md,.csv,.json";
+
+interface GuidelinePreset {
+  id: string;
+  /** Concise 1-line work summary used directly as the Brain Vault document title */
+  title: string;
+  content: string;
+}
+
+const GUIDELINE_PRESETS: readonly GuidelinePreset[] = [
+  {
+    id: "reply-sla-tone",
+    title: "Reply within 4 hours in a direct, calm tone",
+    content:
+      "Respond to client and partner threads within 4 business hours. Keep replies direct, calm, and structured with clear next steps and owner assignments.",
+  },
+  {
+    id: "scope-confirmation",
+    title: "Confirm out-of-scope requests before starting work",
+    content:
+      "When a client requests work outside the agreed scope, flag it clearly as an add-on, share a short timeline and estimate, and wait for written approval before starting.",
+  },
+  {
+    id: "weekly-update-cadence",
+    title: "Send weekly status updates every Thursday at 3 PM",
+    content:
+      "Deliver concise weekly progress updates every Thursday at 3:00 PM covering three sections: Completed this week, Active blockers, and Next week priorities.",
+  },
+];
+
+interface UploadedVaultFile {
+  id: string;
+  name: string;
+  content: string;
+  sizeLabel: string;
+}
+
 function starterNoteForBrain(mode: BrainMode) {
   if (mode === "company") {
     return {
@@ -163,11 +203,26 @@ export function OnboardingFlow({
   const [teamType, setTeamType] = useState<string>("");
   const [teamSize, setTeamSize] = useState<string>("");
 
-  // Step 4: Brain Vault manual context (live today)
+  // Step 4: Brain Vault manual context, uploaded files & selectable guidelines (stored strictly in Brain Vault)
   const [noteTitle, setNoteTitle] = useState("Client_Guidelines.md");
   const [noteContent, setNoteContent] = useState(
     starterNoteForBrain("personal").content
   );
+  const [selectedGuidelineIds, setSelectedGuidelineIds] = useState<string[]>([
+    GUIDELINE_PRESETS[0].id,
+  ]);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedVaultFile[]>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Notify any open sign-up tab that email verification completed
+  useEffect(() => {
+    if (!isAuthenticated || sandboxMode) return;
+    try {
+      localStorage.setItem("omnex_email_verified", String(Date.now()));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isAuthenticated, sandboxMode]);
 
   // Step 5: AI proactivity preference
   const [proactivity, setProactivity] = useState<AiProactivity>("balanced");
@@ -314,10 +369,72 @@ export function OnboardingFlow({
     });
   }
 
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
+
+    const nextFiles: UploadedVaultFile[] = [];
+    for (const file of Array.from(fileList)) {
+      const lower = file.name.toLowerCase();
+      const isSupported =
+        lower.endsWith(".txt") ||
+        lower.endsWith(".md") ||
+        lower.endsWith(".csv") ||
+        lower.endsWith(".json");
+      if (!isSupported) {
+        toast.error(
+          `${file.name} is not supported yet. Use .md, .txt, .csv, or .json.`
+        );
+        continue;
+      }
+      if (file.size > 512 * 1024) {
+        toast.error(`${file.name} exceeds the 512 KB text limit.`);
+        continue;
+      }
+      try {
+        const text = (await file.text()).trim();
+        if (!text) {
+          toast.error(`${file.name} is empty.`);
+          continue;
+        }
+        const kb = Math.max(1, Math.round(file.size / 1024));
+        nextFiles.push({
+          id: `${file.name}-${file.lastModified}`,
+          name: file.name,
+          content: text.slice(0, 20_000),
+          sizeLabel: `${kb} KB`,
+        });
+      } catch {
+        toast.error(`Could not read ${file.name}.`);
+      }
+    }
+
+    if (nextFiles.length > 0) {
+      setUploadedFiles((prev) => {
+        const existingNames = new Set(prev.map((f) => f.name));
+        return [
+          ...prev,
+          ...nextFiles.filter((f) => !existingNames.has(f.name)),
+        ];
+      });
+    }
+    e.target.value = "";
+  }
+
+  function toggleGuideline(id: string) {
+    setSelectedGuidelineIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
+
   async function runFinishSequence(options?: { saveVaultNote?: boolean }) {
     if (finishPhase !== null) return;
-    const shouldSaveNote =
-      (options?.saveVaultNote ?? true) && Boolean(noteContent.trim());
+    const saveContext = options?.saveVaultNote ?? true;
+    const shouldSaveNote = saveContext && Boolean(noteContent.trim());
+    const chosenGuidelines = saveContext
+      ? GUIDELINE_PRESETS.filter((g) => selectedGuidelineIds.includes(g.id))
+      : [];
+    const filesToSave = saveContext ? uploadedFiles : [];
     const targetName = resolvedWorkspaceName;
 
     setFinishPhase(0);
@@ -384,24 +501,50 @@ export function OnboardingFlow({
       const { workspace } = await wsRes.json();
       setFinishPhase(1);
 
+      // Save Brain Vault items (manual context, uploaded files, and selected guidelines) with sourceType: "file"
+      // so they live strictly in Brain Vault and NEVER pollute Incoming threads.
+      const vaultEntries: { title: string; content: string }[] = [];
       if (shouldSaveNote) {
-        const [knRes] = await Promise.all([
-          fetch("/api/knowledge", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              workspaceId: workspace.id,
-              title: noteTitle.trim() || "Initial_Context.md",
-              content: noteContent.trim(),
-              sourceType: "note",
-            }),
-          }),
+        vaultEntries.push({
+          title: noteTitle.trim() || "Initial_Context.md",
+          content: noteContent.trim(),
+        });
+      }
+      for (const file of filesToSave) {
+        vaultEntries.push({
+          title: file.name,
+          content: file.content,
+        });
+      }
+      for (const guideline of chosenGuidelines) {
+        vaultEntries.push({
+          title: guideline.title,
+          content: guideline.content,
+        });
+      }
+
+      if (vaultEntries.length > 0) {
+        const [results] = await Promise.all([
+          Promise.all(
+            vaultEntries.map((entry) =>
+              fetch("/api/knowledge", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  workspaceId: workspace.id,
+                  title: entry.title,
+                  content: entry.content,
+                  sourceType: "file",
+                }),
+              })
+            )
+          ),
           wait(480),
         ]);
-        if (!knRes.ok) {
-          const knErr = await knRes.json().catch(() => ({}));
+        const failed = results.some((r) => !r.ok);
+        if (failed) {
           toast.error(
-            knErr.error ?? "Workspace created, but initial note could not be saved."
+            "Workspace created, but some Brain Vault items could not be saved."
           );
         }
       } else {
@@ -955,12 +1098,125 @@ export function OnboardingFlow({
                         </FieldLabel>
                         <Textarea
                           id="onb-note-content"
-                          rows={3}
+                          rows={4}
                           value={noteContent}
                           onChange={(e) => setNoteContent(e.target.value)}
                           placeholder="Paste client guidelines, pricing, or SOP notes"
-                          className="resize-none bg-[#0b0c0f] text-xs leading-relaxed"
+                          className="no-scrollbar h-[108px] max-h-[108px] resize-none overflow-y-auto bg-[#0b0c0f] text-xs leading-relaxed"
                         />
+                      </Field>
+
+                      {/* Upload local files to Brain Vault */}
+                      <Field>
+                        <div className="flex items-center justify-between gap-2">
+                          <FieldLabel className="text-[11px]">
+                            Upload files from computer
+                          </FieldLabel>
+                          <span className="font-mono text-[10px] text-muted-foreground">
+                            .md · .txt · .csv · .json
+                          </span>
+                        </div>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          multiple
+                          accept={ACCEPTED_FILE_EXTENSIONS}
+                          onChange={(e) => void handleFileSelect(e)}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-[#0b0c0f] px-3 text-xs text-muted-foreground transition-colors duration-150 hover:border-primary/45 hover:text-foreground"
+                        >
+                          <Upload className="size-3.5 text-primary" strokeWidth={1.6} />
+                          <span>Choose files to add to Brain Vault</span>
+                        </button>
+                        {uploadedFiles.length > 0 ? (
+                          <div className="flex flex-col gap-1.5 pt-1">
+                            {uploadedFiles.map((file) => (
+                              <div
+                                key={file.id}
+                                className="flex items-center justify-between gap-2 rounded-md border border-border bg-[#0b0c0f] px-2.5 py-1.5 text-xs"
+                              >
+                                <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[11px] text-foreground/90">
+                                  <FileText
+                                    className="size-3 shrink-0 text-primary"
+                                    strokeWidth={1.6}
+                                  />
+                                  <span className="truncate">{file.name}</span>
+                                </span>
+                                <div className="flex shrink-0 items-center gap-2">
+                                  <span className="font-mono text-[10px] text-muted-foreground">
+                                    {file.sizeLabel}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Remove ${file.name}`}
+                                    onClick={() =>
+                                      setUploadedFiles((prev) =>
+                                        prev.filter((f) => f.id !== file.id)
+                                      )
+                                    }
+                                    className="cursor-pointer text-muted-foreground transition-colors hover:text-destructive"
+                                  >
+                                    <X className="size-3" strokeWidth={1.7} />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                      </Field>
+
+                      {/* 3 Selectable Starter Guidelines (saved strictly to Brain Vault) */}
+                      <Field>
+                        <div className="flex items-center justify-between gap-2">
+                          <FieldLabel className="text-[11px]">
+                            Starter guidelines
+                          </FieldLabel>
+                          <span className="font-mono text-[10px] text-muted-foreground">
+                            Saved to Brain Vault only
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                          {GUIDELINE_PRESETS.map((guideline) => {
+                            const checked = selectedGuidelineIds.includes(
+                              guideline.id
+                            );
+                            return (
+                              <button
+                                key={guideline.id}
+                                type="button"
+                                role="checkbox"
+                                aria-checked={checked}
+                                onClick={() => toggleGuideline(guideline.id)}
+                                className={cn(
+                                  "flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors duration-150",
+                                  checked
+                                    ? "border-primary/45 bg-primary/[0.08] text-foreground"
+                                    : "border-border bg-[#0b0c0f] text-muted-foreground hover:border-white/20 hover:text-foreground"
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "flex size-4 shrink-0 items-center justify-center rounded border transition-colors",
+                                    checked
+                                      ? "border-primary bg-primary text-primary-foreground"
+                                      : "border-white/20 bg-transparent"
+                                  )}
+                                >
+                                  {checked ? (
+                                    <Check className="size-2.5" strokeWidth={2.5} />
+                                  ) : null}
+                                </span>
+                                <span className="truncate font-medium">
+                                  {guideline.title}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </Field>
                     </FieldGroup>
                   </div>

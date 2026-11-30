@@ -5,9 +5,35 @@ export const MIN_CAPTURE_CHARS = 10;
 
 export type TaskConfidence = "high" | "medium" | "needs_review";
 
+export type GhostItemType = "task" | "follow_up" | "event" | "commitment";
+
+export const ITEM_TYPE_META: Record<
+  GhostItemType,
+  { label: string; description: string }
+> = {
+  task: {
+    label: "Task",
+    description: "Concrete deliverable or action item.",
+  },
+  follow_up: {
+    label: "Follow-up",
+    description: "Check back or chase a pending response.",
+  },
+  event: {
+    label: "Event",
+    description: "Scheduled meeting, call, or review session.",
+  },
+  commitment: {
+    label: "Commitment",
+    description: "Promise or obligation without a concrete deliverable yet.",
+  },
+};
+
 export type DeadlineCertainty =
   | "explicit_datetime"
   | "date_only"
+  | "relative"
+  | "event_based"
   | "ambiguous"
   | "none";
 
@@ -50,6 +76,8 @@ export const DEADLINE_CERTAINTY_META: Record<
 > = {
   explicit_datetime: { label: "Exact time stated", needsConfirmation: false },
   date_only: { label: "Date only · confirm time", needsConfirmation: true },
+  relative: { label: "Relative deadline · confirm", needsConfirmation: true },
+  event_based: { label: "Event-based deadline", needsConfirmation: true },
   ambiguous: { label: "Deadline needs confirmation", needsConfirmation: true },
   none: { label: "No deadline stated", needsConfirmation: false },
 };
@@ -85,15 +113,29 @@ export interface ManagedGhostTask {
   id: string;
   workspaceId: string;
   sourceId: string;
+  itemType?: GhostItemType;
   title: string;
+  originalTitle?: string;
   owner: string | null;
   due: string | null;
+  rawDeadlineText?: string | null;
+  normalizedDueIso?: string | null;
   deadlineCertainty: DeadlineCertainty;
+  isConditional?: boolean;
+  conditionTrigger?: string | null;
   taskConfidence: TaskConfidence;
   confidenceReason: string;
+  confidenceBreakdown?: {
+    action: "high" | "medium" | "low";
+    owner: "high" | "medium" | "low";
+    deadline: "high" | "medium" | "low";
+  };
+  evidenceVerified?: boolean;
   priority: "high" | "medium" | "low";
   sourcePhrase: string;
+  originalSnippet?: string;
   status: GhostTaskStatus;
+  acceptedTaskId?: string | null;
   dismissReason?: DismissReason;
   dismissedAt?: string;
   acceptedAt?: string;
@@ -184,12 +226,223 @@ function tokenOverlapRatio(a: string, b: string): number {
   return shared / Math.min(tokensA.size, tokensB.size);
 }
 
+export type TaskRelation =
+  | "exact_duplicate"
+  | "semantic_duplicate"
+  | "related"
+  | "follow_up"
+  | "distinct";
+
+type ActionVerbClass =
+  | "review"
+  | "send"
+  | "prepare"
+  | "approve"
+  | "schedule"
+  | "follow_up"
+  | "update"
+  | "sign"
+  | "pay"
+  | "generic";
+
+const ACTION_VERB_RULES: Array<[ActionVerbClass, RegExp]> = [
+  ["follow_up", /\b(follow\s*up|check\s+back|circle\s+back|chase|nudge|remind|ping)\b/i],
+  ["review", /\b(review|audit|inspect|proofread|verify|check|evaluate)\b/i],
+  ["send", /\b(send|share|forward|email|deliver|ship|dispatch|submit)\b/i],
+  ["prepare", /\b(prepare|draft|create|write|build|compile|export|assemble)\b/i],
+  ["approve", /\b(approve|confirm|authorize|greenlight)\b/i],
+  ["schedule", /\b(schedule|book|arrange|set\s+up|invite)\b/i],
+  ["update", /\b(update|revise|edit|modify|fix|adjust|refactor)\b/i],
+  ["sign", /\b(sign|execute|countersign)\b/i],
+  ["pay", /\b(pay|invoice|bill|reimburse|wire)\b/i],
+];
+
+const STOP_WORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "that",
+  "this",
+  "into",
+  "over",
+  "about",
+  "please",
+  "need",
+  "should",
+  "must",
+  "will",
+  "follow",
+  "review",
+  "send",
+  "share",
+  "prepare",
+  "draft",
+  "approve",
+  "schedule",
+  "update",
+  "sign",
+  "pay",
+  "check",
+  "verify",
+]);
+
+export function extractActionVerbClass(title: string): ActionVerbClass {
+  const trimmed = title.trim();
+  for (const [verbClass, pattern] of ACTION_VERB_RULES) {
+    if (pattern.test(trimmed)) {
+      return verbClass;
+    }
+  }
+  return "generic";
+}
+
+function objectTokenOverlapRatio(a: string, b: string): number {
+  const tokensA = new Set(
+    normalizeTaskKey(a)
+      .split(" ")
+      .filter((t) => t.length > 2 && !STOP_WORDS.has(t))
+  );
+  const tokensB = new Set(
+    normalizeTaskKey(b)
+      .split(" ")
+      .filter((t) => t.length > 2 && !STOP_WORDS.has(t))
+  );
+  if (tokensA.size === 0 || tokensB.size === 0) return 0;
+  let shared = 0;
+  for (const token of tokensA) {
+    if (tokensB.has(token)) shared += 1;
+  }
+  return shared / Math.min(tokensA.size, tokensB.size);
+}
+
+function extractRecipientEntities(title: string): Set<string> {
+  const entities = new Set<string>();
+  // Match recipients/targets after prepositions: "to Alice", "with Finance", "for Sarah", "@bob"
+  const prepRegex =
+    /\b(?:to|with|for|from)\s+([a-z][a-z0-9_-]{1,24})\b/gi;
+  const ignoreTargets = new Set([
+    "the",
+    "a",
+    "an",
+    "our",
+    "my",
+    "your",
+    "their",
+    "this",
+    "that",
+    "all",
+    "be",
+    "get",
+    "review",
+    "send",
+    "share",
+    "confirm",
+    "finalize",
+    "launch",
+    "next",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+    "today",
+    "tomorrow",
+  ]);
+  for (const match of title.matchAll(prepRegex)) {
+    const token = match[1]?.toLowerCase();
+    if (token && !ignoreTargets.has(token)) {
+      entities.add(token);
+    }
+  }
+  for (const match of title.matchAll(/@([a-z0-9_-]{2,24})/gi)) {
+    const token = match[1]?.toLowerCase();
+    if (token) entities.add(token);
+  }
+  return entities;
+}
+
+function hasDisjointRecipients(titleA: string, titleB: string): boolean {
+  const recA = extractRecipientEntities(titleA);
+  const recB = extractRecipientEntities(titleB);
+  if (recA.size === 0 || recB.size === 0) return false;
+  for (const r of recA) {
+    if (recB.has(r)) return false;
+  }
+  return true;
+}
+
 /**
- * Checks whether a candidate Ghost Task closely matches an already accepted
- * open task in the same workspace.
+ * Classifies the relationship between a candidate Ghost Task and an existing task.
+ * NEVER merges distinct deliverables (e.g. "Review Acme pricing doc" vs "Send Acme pricing doc"),
+ * distinct recipients ("Send pricing doc to Alice" vs "Send pricing doc to Bob"),
+ * or follow-up tasks simply because their titles share nouns.
+ */
+export function classifyTaskRelation(
+  candidate: Pick<ManagedGhostTask, "title" | "itemType">,
+  existing: Pick<ManagedGhostTask, "title" | "itemType">
+): TaskRelation {
+  const normA = normalizeTaskKey(candidate.title);
+  const normB = normalizeTaskKey(existing.title);
+  if (!normA || !normB) return "distinct";
+
+  if (normA === normB) {
+    return "exact_duplicate";
+  }
+
+  const verbA = extractActionVerbClass(candidate.title);
+  const verbB = extractActionVerbClass(existing.title);
+  const objOverlap = objectTokenOverlapRatio(candidate.title, existing.title);
+
+  const isFollowUpA =
+    candidate.itemType === "follow_up" || verbA === "follow_up";
+  const isFollowUpB =
+    existing.itemType === "follow_up" || verbB === "follow_up";
+
+  if (isFollowUpA !== isFollowUpB && objOverlap >= 0.45) {
+    return "follow_up";
+  }
+
+  // Distinct recipients/targets on the same deliverable => related, NEVER duplicate
+  if (hasDisjointRecipients(candidate.title, existing.title) && objOverlap >= 0.45) {
+    return "related";
+  }
+
+  // Different concrete action verb classes on the same object => distinct deliverables ("related")
+  if (
+    verbA !== "generic" &&
+    verbB !== "generic" &&
+    verbA !== verbB &&
+    objOverlap >= 0.45
+  ) {
+    return "related";
+  }
+
+  // Same action verb class (or both generic) with high overlap => semantic duplicate
+  if (
+    (verbA === verbB || verbA === "generic" || verbB === "generic") &&
+    (tokenOverlapRatio(normA, normB) >= 0.72 || objOverlap >= 0.8)
+  ) {
+    return "semantic_duplicate";
+  }
+
+  if (objOverlap >= 0.5) {
+    return "related";
+  }
+
+  return "distinct";
+}
+
+/**
+ * Checks whether a candidate Ghost Task is an exact or semantic duplicate of an already
+ * accepted open task in the same workspace. Never flags distinct deliverables ("related")
+ * or follow-up tasks as duplicates.
  */
 export function findDuplicateTask(
-  candidate: Pick<ManagedGhostTask, "id" | "title">,
+  candidate: Pick<ManagedGhostTask, "id" | "title" | "itemType">,
   existingTasks: ManagedGhostTask[]
 ): ManagedGhostTask | null {
   const normCandidate = normalizeTaskKey(candidate.title);
@@ -198,11 +451,8 @@ export function findDuplicateTask(
   for (const task of existingTasks) {
     if (task.id === candidate.id) continue;
     if (task.status !== "accepted") continue;
-    const normExisting = normalizeTaskKey(task.title);
-    if (
-      normExisting === normCandidate ||
-      tokenOverlapRatio(normCandidate, normExisting) >= 0.72
-    ) {
+    const relation = classifyTaskRelation(candidate, task);
+    if (relation === "exact_duplicate" || relation === "semantic_duplicate") {
       return task;
     }
   }
@@ -312,6 +562,7 @@ const COMMITMENT_PATTERNS = [
 
 function extractDeadlineFromSentence(sentence: string): {
   due: string | null;
+  rawDeadlineText: string | null;
   certainty: DeadlineCertainty;
   startCol: number;
   endCol: number;
@@ -327,10 +578,27 @@ function extractDeadlineFromSentence(sentence: string): {
     const col = dayToCol(dayRaw);
     return {
       due: `${capitalize(dayRaw)}, ${timeRaw}`,
+      rawDeadlineText: explicitMatch[0],
       certainty: "explicit_datetime",
       startCol: col,
       endCol: col,
       exactTime: `${capitalize(dayRaw.slice(0, 3))} ${timeRaw}`,
+    };
+  }
+
+  // Event-based deadlines (e.g. "before the board call", "after client signs", "prior to launch")
+  const eventBasedMatch = sentence.match(
+    /\b((?:before|after|prior\s+to|once|until)\s+(?:the\s+)?(?:board\s+call|client\s+(?:approves|signs|replies|responds)|launch|demo|meeting|kickoff|review|call|sync|release))\b/i
+  );
+  if (eventBasedMatch) {
+    const phrase = eventBasedMatch[1];
+    return {
+      due: capitalize(phrase),
+      rawDeadlineText: phrase,
+      certainty: "event_based",
+      startCol: 2,
+      endCol: 4,
+      exactTime: `${capitalize(phrase)} · Event-based`,
     };
   }
 
@@ -343,6 +611,7 @@ function extractDeadlineFromSentence(sentence: string): {
     const col = dayToCol(dayRaw);
     return {
       due: capitalize(dayRaw),
+      rawDeadlineText: dayOnlyMatch[0],
       certainty: "date_only",
       startCol: Math.max(1, col - 1),
       endCol: col,
@@ -350,14 +619,31 @@ function extractDeadlineFromSentence(sentence: string): {
     };
   }
 
-  // Ambiguous relative deadlines ("tomorrow afternoon", "next week", "soon", "EOD", "before launch")
+  // Relative deadlines ("tomorrow", "tomorrow afternoon", "in 2 days", "EOD", "end of day")
+  const relativeMatch = sentence.match(
+    /\b(tomorrow\s+(?:morning|afternoon|evening)|tomorrow|in\s+\d+\s+(?:hours?|days?|weeks?)|end\s+of\s+(?:day|week)|eod|eow)\b/i
+  );
+  if (relativeMatch) {
+    const phrase = relativeMatch[1];
+    return {
+      due: capitalize(phrase),
+      rawDeadlineText: phrase,
+      certainty: "relative",
+      startCol: 2,
+      endCol: 3,
+      exactTime: `${capitalize(phrase)} · Relative`,
+    };
+  }
+
+  // Ambiguous deadlines ("next week", "this week", "soon", "ASAP")
   const ambiguousMatch = sentence.match(
-    /\b(tomorrow\s+(?:morning|afternoon|evening)|tomorrow|next\s+week|this\s+week|end\s+of\s+(?:day|week)|eod|eow|before\s+(?:the\s+)?launch|asap|soon)\b/i
+    /\b(next\s+week|this\s+week|asap|soon)\b/i
   );
   if (ambiguousMatch) {
     const phrase = ambiguousMatch[1];
     return {
       due: capitalize(phrase),
+      rawDeadlineText: phrase,
       certainty: "ambiguous",
       startCol: 2,
       endCol: 4,
@@ -367,10 +653,55 @@ function extractDeadlineFromSentence(sentence: string): {
 
   return {
     due: null,
+    rawDeadlineText: null,
     certainty: "none",
     startCol: 1,
     endCol: 2,
     exactTime: "No deadline stated",
+  };
+}
+
+function classifyDeterministicItemType(sentence: string): GhostItemType {
+  if (
+    /\b(follow\s*up|check\s+back|circle\s+back|chase|nudge|remind|ping\s+again)\b/i.test(
+      sentence
+    )
+  ) {
+    return "follow_up";
+  }
+  if (
+    /\b(schedule|book|set\s+up|arrange|join|attend|host)\b[^.!?]*\b(sync|call|meeting|demo|kickoff|standup|1:1|interview)\b/i.test(
+      sentence
+    )
+  ) {
+    return "event";
+  }
+  if (
+    /\b(i'll|we'll|will\s+make\s+sure|promise|commit\s+to|plan\s+to)\b/i.test(
+      sentence
+    ) &&
+    !/\b(send|share|export|deliver|submit|approve|review|draft)\b/i.test(
+      sentence
+    )
+  ) {
+    return "commitment";
+  }
+  return "task";
+}
+
+function extractConditionFromSentence(sentence: string): {
+  isConditional: boolean;
+  conditionTrigger: string | null;
+} {
+  const match = sentence.match(
+    /\b((?:if|unless|in\s+case)\s+[^,;:.!?]{4,90})/i
+  );
+  if (!match) {
+    return { isConditional: false, conditionTrigger: null };
+  }
+  return {
+    isConditional: true,
+    conditionTrigger: match[1].trim(),
   };
 }
 
@@ -439,6 +770,8 @@ export function extractGhostTasksDeterministic(params: {
     seenKeys.add(key);
 
     const deadline = extractDeadlineFromSentence(sentence);
+    const itemType = classifyDeterministicItemType(sentence);
+    const condition = extractConditionFromSentence(sentence);
 
     // Owner extraction ONLY if explicitly named with "@Name" or "Name to <verb>" / "Owner: Name"
     const ownerMatch =
@@ -454,14 +787,16 @@ export function extractGhostTasksDeterministic(params: {
       sentence
     );
 
-    const taskConfidence: TaskConfidence = isTentative
-      ? "needs_review"
-      : isDirect
-        ? "high"
-        : "medium";
+    const taskConfidence: TaskConfidence =
+      isTentative || condition.isConditional
+        ? "needs_review"
+        : isDirect
+          ? "high"
+          : "medium";
 
-    const confidenceReason =
-      taskConfidence === "high"
+    const confidenceReason = condition.isConditional
+      ? `Conditional action (${condition.conditionTrigger}); verify trigger before committing.`
+      : taskConfidence === "high"
         ? "Explicit action verb detected directly in the captured text."
         : taskConfidence === "medium"
           ? "Action or follow-up detected, but owner or scope should be confirmed."
@@ -480,14 +815,32 @@ export function extractGhostTasksDeterministic(params: {
       id: `mc-task-${sourceId}-${idx + 1}`,
       workspaceId,
       sourceId,
+      itemType,
       title,
+      originalTitle: title,
       owner,
       due: deadline.due,
+      rawDeadlineText: deadline.rawDeadlineText,
+      normalizedDueIso: null,
       deadlineCertainty: deadline.certainty,
+      isConditional: condition.isConditional,
+      conditionTrigger: condition.conditionTrigger,
       taskConfidence,
       confidenceReason,
+      confidenceBreakdown: {
+        action: isDirect ? "high" : isTentative ? "low" : "medium",
+        owner: owner ? "high" : "low",
+        deadline:
+          deadline.certainty === "explicit_datetime"
+            ? "high"
+            : deadline.certainty === "none"
+              ? "low"
+              : "medium",
+      },
+      evidenceVerified: true,
       priority,
       sourcePhrase: sentence,
+      originalSnippet: sentence,
       status: "pending",
       addedToCalendar: false,
       calendar: {
@@ -512,11 +865,71 @@ export function extractGhostTasksDeterministic(params: {
 }
 
 /**
- * Requirement #1: Reconciles newly extracted tasks on re-analysis against existing tasks
+ * Generates a stable fingerprint for candidate reconciliation across scans.
+ */
+export function buildCandidateFingerprint(
+  candidate: Pick<ManagedGhostTask, "title" | "originalTitle" | "itemType">
+): string {
+  const baseTitle = candidate.originalTitle ?? candidate.title;
+  const verb = extractActionVerbClass(baseTitle);
+  const typePrefix = candidate.itemType ?? "task";
+  return `${typePrefix}:${verb}:${normalizeTaskKey(baseTitle)}`;
+}
+
+function candidateMatchesExisting(
+  candidate: ManagedGhostTask,
+  existing: ManagedGhostTask
+): boolean {
+  const relCurrent = classifyTaskRelation(candidate, existing);
+  if (
+    relCurrent === "exact_duplicate" ||
+    relCurrent === "semantic_duplicate"
+  ) {
+    return true;
+  }
+
+  if (existing.originalTitle && existing.originalTitle !== existing.title) {
+    const relOriginal = classifyTaskRelation(candidate, {
+      title: existing.originalTitle,
+      itemType: existing.itemType,
+    });
+    if (
+      relOriginal === "exact_duplicate" ||
+      relOriginal === "semantic_duplicate"
+    ) {
+      return true;
+    }
+  }
+
+  // Check snippet match ONLY when verbs/types/recipients aren't distinct deliverables
+  if (relCurrent !== "related" && relCurrent !== "follow_up") {
+    const candidateSnippetKey = normalizeTaskKey(
+      candidate.originalSnippet ?? candidate.sourcePhrase
+    );
+    const existingSnippetKey = normalizeTaskKey(
+      existing.originalSnippet ?? existing.sourcePhrase
+    );
+    if (
+      candidateSnippetKey &&
+      existingSnippetKey &&
+      candidateSnippetKey === existingSnippetKey
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Reconciles newly extracted tasks on re-analysis against existing tasks
  * for the same source:
- * - Never overwrites accepted or user-edited tasks.
- * - Never silently recreates previously dismissed tasks.
- * - Avoids duplicate pending tasks.
+ * - Never overwrites accepted, dismissed, or user-edited tasks.
+ * - Preserves existing unedited pending candidates (keeping their DB UUID!) when they still match,
+ *   preventing duplicate DB inserts on repeated scans.
+ * - Never silently resurrects previously dismissed tasks.
+ * - Matches against both current and original (pre-edit) title/snippet.
+ * - Never merges distinct deliverables ("related") or "follow_up" items.
  */
 export function reconcileReanalyzedTasks(
   existingForSource: ManagedGhostTask[],
@@ -530,37 +943,35 @@ export function reconcileReanalyzedTasks(
   const preserved = existingForSource.filter(
     (t) => t.status === "accepted" || t.status === "dismissed" || t.userEdited
   );
-
-  // Also keep pending untouched tasks that still match or start fresh for unedited pending
-  const existingKeys = new Set<string>();
-  for (const t of preserved) {
-    existingKeys.add(normalizeTaskKey(t.title));
-    if (t.sourcePhrase) existingKeys.add(normalizeTaskKey(t.sourcePhrase));
-  }
+  const existingUneditedPending = existingForSource.filter(
+    (t) => t.status === "pending" && !t.userEdited
+  );
 
   const nextTasks: ManagedGhostTask[] = [...preserved];
   let addedCount = 0;
   let skippedCount = 0;
 
   for (const candidate of newlyExtracted) {
-    const titleKey = normalizeTaskKey(candidate.title);
-    const phraseKey = normalizeTaskKey(candidate.sourcePhrase);
-
-    const matchesExisting =
-      existingKeys.has(titleKey) ||
-      (phraseKey && existingKeys.has(phraseKey)) ||
-      preserved.some(
-        (p) => tokenOverlapRatio(p.title, candidate.title) >= 0.72
-      );
-
-    if (matchesExisting) {
+    if (nextTasks.some((existing) => candidateMatchesExisting(candidate, existing))) {
       skippedCount += 1;
       continue;
     }
 
-    existingKeys.add(titleKey);
-    if (phraseKey) existingKeys.add(phraseKey);
-    nextTasks.push(candidate);
+    // Preserve existing pending DB candidate (and its UUID) if it still matches
+    const matchedPending = existingUneditedPending.find((p) =>
+      candidateMatchesExisting(candidate, p)
+    );
+    if (matchedPending) {
+      nextTasks.push(matchedPending);
+      skippedCount += 1;
+      continue;
+    }
+
+    nextTasks.push({
+      ...candidate,
+      originalTitle: candidate.originalTitle ?? candidate.title,
+      originalSnippet: candidate.originalSnippet ?? candidate.sourcePhrase,
+    });
     addedCount += 1;
   }
 

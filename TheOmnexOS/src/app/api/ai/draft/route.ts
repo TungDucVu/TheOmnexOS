@@ -1,6 +1,7 @@
 import { streamText } from "ai";
 import { NextResponse } from "next/server";
 import { getGeminiModel } from "@/lib/ai/provider";
+import { checkDistributedRateLimit } from "@/lib/ai/rate-limit";
 import { draftRequestSchema } from "@/lib/ai/schemas";
 import { isGeminiConfigured } from "@/lib/env";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
@@ -10,6 +11,23 @@ export async function POST(request: Request) {
 
   if (configured && (!user || !supabase)) {
     return NextResponse.json({ error: "Sign in required" }, { status: 401 });
+  }
+
+  const rate = await checkDistributedRateLimit({
+    supabase: configured ? supabase : null,
+    userId: user?.id ?? null,
+    bucket: "draft_reply",
+    limit: 20,
+    windowSeconds: 60,
+  });
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many draft requests. Please wait a moment." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSec) },
+      }
+    );
   }
 
   const body = await request.json().catch(() => null);

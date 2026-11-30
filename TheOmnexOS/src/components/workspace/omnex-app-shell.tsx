@@ -67,6 +67,7 @@ import {
   type WorkspaceAiBehavior,
 } from "@/components/workspace/workspace-settings-dialog";
 import {
+  buildCandidateFingerprint,
   buildManagedTaskFromPreview,
   clearDraftStreamTimer,
   createClientId,
@@ -86,6 +87,7 @@ import {
 import {
   PREVIEW_APP_WORKSPACES,
   type DraftVoice,
+  type GhostCandidateRecord,
   type KnowledgeRecord,
   type PreviewAppWorkspace,
   type PreviewGhostTask,
@@ -246,8 +248,10 @@ function hydrateWorkspaceData(
   }));
 
   // Real authenticated workspaces NEVER receive hardcoded demo threads, docs, or tasks.
+  // Brain Vault files & guidelines (source_type === "file") live strictly in Brain Vault and NEVER enter Incoming threads.
   if (!usePreviewDemoData) {
-    const realThreads: PreviewThread[] = wsDocs.map((k, idx) => {
+    const threadDocs = wsDocs.filter((k) => k.source_type !== "file");
+    const realThreads: PreviewThread[] = threadDocs.map((k, idx) => {
       const attachedTasks =
         idx === 0
           ? wsTasks.map((t, i) => ({
@@ -370,6 +374,7 @@ export interface OmnexAppShellProps {
   initialWorkspaces: WorkspaceRecord[];
   initialKnowledge: KnowledgeRecord[];
   initialTasks: TaskRecord[];
+  initialGhostCandidates?: GhostCandidateRecord[];
   activeWorkspaceId: string;
   activeSection: WorkspaceRouteSection;
   userEmail: string | null;
@@ -379,10 +384,14 @@ export interface OmnexAppShellProps {
   embedded?: boolean;
 }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function OmnexAppShell({
   initialWorkspaces,
   initialKnowledge,
   initialTasks,
+  initialGhostCandidates = [],
   activeWorkspaceId,
   activeSection,
   userEmail,
@@ -534,7 +543,7 @@ export function OmnexAppShell({
   >(() => {
     const initial: Record<string, ManagedGhostTask[]> = {};
     for (const ws of hydratedWorkspaces) {
-      initial[ws.id] = ws.threads.flatMap((thread) =>
+      const fromThreads = ws.threads.flatMap((thread) =>
         thread.tasks.map((task) => {
           const built = buildManagedTaskFromPreview(task, ws.id, thread);
           // Persisted DB tasks in real workspaces are already accepted To-do items
@@ -543,6 +552,115 @@ export function OmnexAppShell({
             : built;
         })
       );
+
+      // In real workspaces, hydrate persisted ghost_task_candidates (pending/accepted/dismissed)
+      // separately from accepted DB tasks, then append standalone DB tasks not already linked.
+      if (!usePreviewDemoData) {
+        const persistedCandidates: ManagedGhostTask[] = initialGhostCandidates
+          .filter((c) => c.workspace_id === ws.id)
+          .map((c, i) => {
+            const matchedThread = ws.threads.find((th) => th.id === c.source_id);
+            return {
+              id: c.id,
+              workspaceId: ws.id,
+              sourceId: c.source_id ?? "manual-todo",
+              itemType: c.item_type,
+              title: c.title,
+              originalTitle: c.original_title,
+              owner: c.owner,
+              due: c.due_date,
+              rawDeadlineText: c.raw_deadline_text,
+              normalizedDueIso: c.normalized_due_iso,
+              deadlineCertainty: c.deadline_certainty,
+              isConditional: c.is_conditional,
+              conditionTrigger: c.condition_trigger,
+              taskConfidence: c.confidence,
+              confidenceReason:
+                c.confidence_reason ??
+                "Detected commitment in captured source text.",
+              evidenceVerified: c.evidence_verified,
+              priority: c.priority,
+              sourcePhrase: c.source_snippet,
+              originalSnippet: c.original_snippet,
+              status: c.review_status,
+              acceptedTaskId: c.accepted_task_id,
+              dismissReason: c.dismiss_reason ?? undefined,
+              userEdited: c.user_edited,
+              addedToCalendar: false,
+              calendar: {
+                startCol: ((i % 5) + 1) as 1 | 2 | 3 | 4 | 5,
+                endCol: ((i % 5) + 1) as 1 | 2 | 3 | 4 | 5,
+                keywords: c.title.slice(0, 20),
+                exactTime: c.due_date ?? "Unscheduled",
+              },
+              provenance: {
+                sourceId: c.source_id ?? "manual-todo",
+                sourceTitle: matchedThread?.title ?? "Captured thread",
+                sourceSender: matchedThread?.sender ?? "Manual Capture",
+                sourceChannelLabel:
+                  matchedThread?.sourceChannel.label ?? "Email · Captured",
+                sourcePhrase: c.source_snippet,
+              },
+            };
+          });
+
+        const linkedAcceptedTaskIds = new Set(
+          persistedCandidates
+            .map((c) => c.acceptedTaskId)
+            .filter((id): id is string => Boolean(id))
+        );
+        const seenIds = new Set([
+          ...persistedCandidates.map((c) => c.id),
+          ...linkedAcceptedTaskIds,
+        ]);
+
+        const unlinkedFromThreads = fromThreads.filter(
+          (t) => !seenIds.has(t.id)
+        );
+        for (const t of unlinkedFromThreads) seenIds.add(t.id);
+
+        const standaloneTasks: ManagedGhostTask[] = tasks
+          .filter((t) => t.workspace_id === ws.id && !seenIds.has(t.id))
+          .map((t, i) => ({
+            id: t.id,
+            workspaceId: ws.id,
+            sourceId: "manual-todo",
+            title: t.title,
+            originalTitle: t.title,
+            owner: null,
+            due: t.due_date ?? null,
+            deadlineCertainty: t.due_date ? "explicit_datetime" : "none",
+            taskConfidence: "high",
+            confidenceReason: "Saved To-do item.",
+            evidenceVerified: true,
+            priority: t.priority ?? "medium",
+            sourcePhrase: t.source_snippet ?? "",
+            originalSnippet: t.source_snippet ?? "",
+            status: "accepted" as const,
+            acceptedTaskId: t.id,
+            addedToCalendar: false,
+            calendar: {
+              startCol: ((i % 5) + 1) as 1 | 2 | 3 | 4 | 5,
+              endCol: ((i % 5) + 1) as 1 | 2 | 3 | 4 | 5,
+              keywords: t.title.slice(0, 20),
+              exactTime: t.due_date ?? "Unscheduled",
+            },
+            provenance: {
+              sourceId: "manual-todo",
+              sourceTitle: "Manual task",
+              sourceSender: "Manual",
+              sourceChannelLabel: "Manual · To-do",
+              sourcePhrase: t.source_snippet ?? "",
+            },
+          }));
+        initial[ws.id] = [
+          ...persistedCandidates,
+          ...unlinkedFromThreads,
+          ...standaloneTasks,
+        ];
+      } else {
+        initial[ws.id] = fromThreads;
+      }
     }
     return initial;
   });
@@ -562,6 +680,7 @@ export function OmnexAppShell({
     rawText: string;
   } | null>(null);
   const captureLockRef = useRef(false);
+  const acceptingIdsRef = useRef<Set<string>>(new Set());
 
   // Resizable panels state (persisted in localStorage)
   const [railWidth, setRailWidth] = useState<number>(DEFAULT_RAIL_WIDTH);
@@ -727,9 +846,10 @@ export function OmnexAppShell({
   const resolvedThreadIds = resolvedThreadIdsByWs[workspace.id] ?? [];
   const archivedThreadIds = archivedThreadIdsByWs[workspace.id] ?? [];
   const manualCaptures = manualCapturesByWs[workspace.id] ?? [];
+  const manualCaptureIds = new Set(manualCaptures.map((m) => m.id));
   const allThreads: PreviewThread[] = [
     ...manualCaptures,
-    ...workspace.threads,
+    ...workspace.threads.filter((t) => !manualCaptureIds.has(t.id)),
   ].filter((t) => !deletedSourceIds.includes(t.id));
 
   const workspaceManagedTasks: ManagedGhostTask[] = useMemo(() => {
@@ -1143,9 +1263,33 @@ export function OmnexAppShell({
     });
   }
 
+  function patchGhostCandidateInDb(
+    candidateId: string,
+    payload: Record<string, unknown>
+  ) {
+    if (!supabaseConfigured || !userEmail || !UUID_REGEX.test(candidateId)) {
+      return;
+    }
+    void fetch("/api/ghost-tasks", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: candidateId, ...payload }),
+    })
+      .then((res) => {
+        if (!res.ok) {
+          notify.error("Could not save Ghost Task change to database.");
+        }
+      })
+      .catch(() => {
+        notify.error("Network error while saving Ghost Task change.");
+      });
+  }
+
   async function handleAcceptGhostTask(taskId: string) {
     const target = workspaceManagedTasks.find((t) => t.id === taskId);
     if (!target || target.status === "accepted") return;
+    if (acceptingIdsRef.current.has(taskId)) return;
+    acceptingIdsRef.current.add(taskId);
 
     const nowLabel = formatShortTimestamp();
     const updatedAll = workspaceManagedTasks.map((t) =>
@@ -1164,9 +1308,41 @@ export function OmnexAppShell({
     logActivity(target.sourceId, `Ghost Task accepted: "${target.title}"`);
     notify.success("Added to To-do");
 
-    // Persist to Supabase when authenticated (never silently fabricates a calendar event)
-    if (supabaseConfigured && userEmail) {
-      try {
+    try {
+      if (supabaseConfigured && userEmail) {
+        // Prefer single atomic & idempotent Postgres RPC when candidate is persisted in DB
+        if (UUID_REGEX.test(taskId)) {
+          const rpcRes = await fetch("/api/ghost-tasks/accept", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ candidateId: taskId }),
+          });
+          if (rpcRes.ok) {
+            const data = (await rpcRes.json()) as {
+              task?: TaskRecord;
+            };
+            if (data.task?.id) {
+              updateWorkspaceTasks((list) =>
+                list.map((t) =>
+                  t.id === taskId
+                    ? { ...t, acceptedTaskId: data.task!.id }
+                    : t
+                )
+              );
+            }
+            router.refresh();
+            return;
+          }
+          const rpcErr = (await rpcRes.json().catch(() => ({}))) as {
+            migrationPending?: boolean;
+          };
+          if (!rpcErr.migrationPending) {
+            notify.error("Failed to persist accepted task. Please retry.");
+            return;
+          }
+        }
+
+        // Backward-compatible fallback when migration 0002 is not yet applied
         const res = await fetch("/api/tasks", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1183,18 +1359,29 @@ export function OmnexAppShell({
           const { task: savedTask } = (await res.json()) as {
             task?: TaskRecord;
           };
-          if (savedTask?.id && savedTask.id !== taskId) {
+          if (savedTask?.id) {
             updateWorkspaceTasks((list) =>
               list.map((t) =>
-                t.id === taskId ? { ...t, id: savedTask.id } : t
+                t.id === taskId
+                  ? { ...t, acceptedTaskId: savedTask.id }
+                  : t
               )
             );
+            patchGhostCandidateInDb(taskId, {
+              reviewStatus: "accepted",
+              acceptedTaskId: savedTask.id,
+              dismissReason: null,
+            });
           }
           router.refresh();
+        } else {
+          notify.error("Failed to save task to To-do.");
         }
-      } catch {
-        // Non-blocking fallback
       }
+    } catch {
+      notify.error("Network error while saving task to To-do.");
+    } finally {
+      acceptingIdsRef.current.delete(taskId);
     }
   }
 
@@ -1202,17 +1389,21 @@ export function OmnexAppShell({
     const target = workspaceManagedTasks.find((t) => t.id === taskId);
     if (!target || target.status !== "accepted") return;
 
+    const acceptedTaskIdToRemove = target.acceptedTaskId ?? taskId;
     const updatedAll = workspaceManagedTasks.map((t) =>
       t.id === taskId
         ? {
             ...t,
             status: "pending" as const,
             acceptedAt: undefined,
+            acceptedTaskId: null,
           }
         : t
     );
     updateWorkspaceTasks(() => updatedAll);
-    setCompletedTaskIds((prev) => prev.filter((id) => id !== taskId));
+    setCompletedTaskIds((prev) =>
+      prev.filter((id) => id !== taskId && id !== acceptedTaskIdToRemove)
+    );
     setResolvedThreadIdsByWs((prev) => ({
       ...prev,
       [workspace.id]: (prev[workspace.id] ?? []).filter(
@@ -1224,13 +1415,47 @@ export function OmnexAppShell({
     notify.info("Removed from To-do");
 
     if (supabaseConfigured && userEmail) {
-      void fetch(`/api/tasks?id=${encodeURIComponent(taskId)}`, {
-        method: "DELETE",
-      })
-        .then((res) => {
-          if (res.ok) router.refresh();
+      if (UUID_REGEX.test(taskId)) {
+        void fetch("/api/ghost-tasks/unaccept", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ candidateId: taskId }),
         })
-        .catch(() => {});
+          .then(async (res) => {
+            if (res.ok) {
+              router.refresh();
+              return;
+            }
+            const errBody = (await res.json().catch(() => ({}))) as {
+              migrationPending?: boolean;
+            };
+            if (errBody.migrationPending) {
+              patchGhostCandidateInDb(taskId, {
+                reviewStatus: "pending",
+                acceptedTaskId: null,
+              });
+              if (UUID_REGEX.test(acceptedTaskIdToRemove)) {
+                await fetch(
+                  `/api/tasks?id=${encodeURIComponent(acceptedTaskIdToRemove)}`,
+                  { method: "DELETE" }
+                );
+                router.refresh();
+              }
+            }
+          })
+          .catch(() => {
+            notify.error("Network error while removing task from To-do.");
+          });
+      } else if (UUID_REGEX.test(acceptedTaskIdToRemove)) {
+        void fetch(
+          `/api/tasks?id=${encodeURIComponent(acceptedTaskIdToRemove)}`,
+          { method: "DELETE" }
+        )
+          .then((res) => {
+            if (res.ok) router.refresh();
+          })
+          .catch(() => {});
+      }
     }
   }
 
@@ -1251,6 +1476,8 @@ export function OmnexAppShell({
       t.id === taskId
         ? {
             ...t,
+            originalTitle: t.originalTitle ?? t.title,
+            originalSnippet: t.originalSnippet ?? t.sourcePhrase,
             title: patch.title,
             due: patch.due,
             deadlineCertainty: patch.deadlineCertainty,
@@ -1275,6 +1502,44 @@ export function OmnexAppShell({
         : `Ghost Task edited: "${patch.title}"`
     );
     notify.success(acceptAfterSave ? "Saved and added to To-do" : "Task updated");
+
+    patchGhostCandidateInDb(taskId, {
+      title: patch.title,
+      dueDate: patch.due,
+      deadlineCertainty: patch.deadlineCertainty,
+      priority: patch.priority,
+      userEdited: true,
+      ...(acceptAfterSave ? { reviewStatus: "accepted", dismissReason: null } : {}),
+    });
+
+    if (acceptAfterSave && supabaseConfigured && userEmail && target.status !== "accepted") {
+      void fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspaceId: workspace.id,
+          title: patch.title,
+          dueDate: patch.due,
+          priority: patch.priority,
+          sourceSnippet: target.sourcePhrase,
+          isAiSuggested: true,
+        }),
+      })
+        .then(async (res) => {
+          if (!res.ok) return;
+          const { task: savedTask } = (await res.json()) as { task?: TaskRecord };
+          if (savedTask?.id) {
+            updateWorkspaceTasks((list) =>
+              list.map((t) =>
+                t.id === taskId ? { ...t, acceptedTaskId: savedTask.id } : t
+              )
+            );
+            patchGhostCandidateInDb(taskId, { acceptedTaskId: savedTask.id });
+          }
+          router.refresh();
+        })
+        .catch(() => {});
+    }
   }
 
   function handleDismissGhostTask(taskId: string, reason: DismissReason) {
@@ -1297,6 +1562,11 @@ export function OmnexAppShell({
       target.sourceId,
       `Ghost Task dismissed (${DISMISS_REASON_LABELS[reason]})`
     );
+
+    patchGhostCandidateInDb(taskId, {
+      reviewStatus: "dismissed",
+      dismissReason: reason,
+    });
 
     // 4-second Undo toast restoring state cleanly to pending; dismissal record remains stored after timeout
     notify.info(`Dismissed · ${DISMISS_REASON_LABELS[reason]}`, {
@@ -1324,6 +1594,11 @@ export function OmnexAppShell({
     updateWorkspaceTasks(() => updatedAll);
     markManualCaptureCompletedIfReviewed(target.sourceId, updatedAll);
     logActivity(target.sourceId, `Ghost Task restored: "${target.title}"`);
+
+    patchGhostCandidateInDb(taskId, {
+      reviewStatus: "pending",
+      dismissReason: null,
+    });
   }
 
   async function runExtractionForCapture(params: {
@@ -1346,6 +1621,10 @@ export function OmnexAppShell({
       "preview_deterministic";
 
     if (useLiveAi) {
+      const clientTimezone =
+        typeof Intl !== "undefined"
+          ? Intl.DateTimeFormat().resolvedOptions().timeZone
+          : "UTC";
       const res = await fetch("/api/ai/extract-tasks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1354,6 +1633,8 @@ export function OmnexAppShell({
           rawText,
           contentType,
           sourceTitle,
+          referenceTimeIso: new Date().toISOString(),
+          timezone: clientTimezone,
         }),
       });
       if (!res.ok) {
@@ -1362,12 +1643,23 @@ export function OmnexAppShell({
       }
       const data = (await res.json()) as {
         tasks?: Array<{
+          itemType?: "task" | "follow_up" | "event" | "commitment";
           title: string;
           owner?: string | null;
           dueDate?: string | null;
+          rawDeadlineText?: string | null;
+          normalizedDueIso?: string | null;
           deadlineCertainty?: DeadlineCertainty;
+          isConditional?: boolean;
+          conditionTrigger?: string | null;
           confidence?: "high" | "medium" | "needs_review";
           confidenceReason?: string;
+          confidenceBreakdown?: {
+            action: "high" | "medium" | "low";
+            owner: "high" | "medium" | "low";
+            deadline: "high" | "medium" | "low";
+          };
+          evidenceVerified?: boolean;
           priority?: "high" | "medium" | "low";
           sourceSnippet: string;
         }>;
@@ -1377,16 +1669,28 @@ export function OmnexAppShell({
         id: `mc-ai-${sourceId}-${idx + 1}`,
         workspaceId: workspace.id,
         sourceId,
+        itemType: item.itemType ?? "task",
         title: item.title,
+        originalTitle: item.title,
         owner: item.owner ?? null,
-        due: item.dueDate ?? null,
-        deadlineCertainty: item.deadlineCertainty ?? (item.dueDate ? "ambiguous" : "none"),
+        due: item.dueDate ?? item.rawDeadlineText ?? null,
+        rawDeadlineText: item.rawDeadlineText ?? item.dueDate ?? null,
+        normalizedDueIso: item.normalizedDueIso ?? null,
+        deadlineCertainty:
+          item.deadlineCertainty ?? (item.dueDate ? "ambiguous" : "none"),
+        isConditional: Boolean(item.isConditional),
+        conditionTrigger: item.isConditional
+          ? (item.conditionTrigger ?? null)
+          : null,
         taskConfidence: item.confidence ?? "medium",
         confidenceReason:
           item.confidenceReason ??
           "Detected commitment in captured source text.",
+        confidenceBreakdown: item.confidenceBreakdown,
+        evidenceVerified: item.evidenceVerified ?? true,
         priority: item.priority ?? "medium",
         sourcePhrase: item.sourceSnippet,
+        originalSnippet: item.sourceSnippet,
         status: "pending",
         addedToCalendar: false,
         calendar: {
@@ -1421,6 +1725,17 @@ export function OmnexAppShell({
 
     // Reconcile on re-analysis so accepted, edited, and dismissed tasks are never clobbered
     let addedCount = extractedTasks.length;
+    const existingForSourceNow = workspaceManagedTasks.filter(
+      (t) => t.sourceId === sourceId
+    );
+    const newlyAddedCandidates =
+      isReanalysis && existingForSourceNow.length > 0
+        ? reconcileReanalyzedTasks(existingForSourceNow, extractedTasks)
+            .reconciled.filter(
+              (c) => !existingForSourceNow.some((e) => e.id === c.id)
+            )
+        : extractedTasks;
+
     updateWorkspaceTasks((allTasks) => {
       const otherSourceTasks = allTasks.filter((t) => t.sourceId !== sourceId);
       const existingForSource = allTasks.filter((t) => t.sourceId === sourceId);
@@ -1434,6 +1749,66 @@ export function OmnexAppShell({
       }
       return [...extractedTasks, ...otherSourceTasks];
     });
+
+    // Persist newly extracted Ghost Task Candidates to public.ghost_task_candidates
+    if (
+      supabaseConfigured &&
+      userEmail &&
+      newlyAddedCandidates.length > 0 &&
+      UUID_REGEX.test(workspace.id)
+    ) {
+      try {
+        const persistRes = await fetch("/api/ghost-tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspaceId: workspace.id,
+            candidates: newlyAddedCandidates.map((c) => ({
+              sourceId: UUID_REGEX.test(sourceId) ? sourceId : null,
+              itemType: c.itemType ?? "task",
+              title: c.title,
+              originalTitle: c.originalTitle ?? c.title,
+              owner: c.owner,
+              dueDate: c.due,
+              rawDeadlineText: c.rawDeadlineText ?? c.due,
+              normalizedDueIso: c.normalizedDueIso ?? null,
+              deadlineCertainty: c.deadlineCertainty,
+              isConditional: Boolean(c.isConditional),
+              conditionTrigger: c.conditionTrigger ?? null,
+              confidence: c.taskConfidence,
+              confidenceReason: c.confidenceReason,
+              evidenceVerified: c.evidenceVerified ?? true,
+              priority: c.priority,
+              sourceSnippet: c.sourcePhrase,
+              originalSnippet: c.originalSnippet ?? c.sourcePhrase,
+              fingerprint: buildCandidateFingerprint(c),
+            })),
+          }),
+        });
+        if (persistRes.ok) {
+          const { candidates: savedRows } = (await persistRes.json()) as {
+            candidates?: GhostCandidateRecord[];
+          };
+          if (savedRows && savedRows.length === newlyAddedCandidates.length) {
+            const idMap = new Map<string, string>();
+            newlyAddedCandidates.forEach((localItem, idx) => {
+              const saved = savedRows[idx];
+              if (saved?.id) idMap.set(localItem.id, saved.id);
+            });
+            if (idMap.size > 0) {
+              updateWorkspaceTasks((allTasks) =>
+                allTasks.map((t) => {
+                  const dbId = idMap.get(t.id);
+                  return dbId ? { ...t, id: dbId } : t;
+                })
+              );
+            }
+          }
+        }
+      } catch {
+        // Non-blocking fallback if migration 0001 has not been applied yet
+      }
+    }
 
     setManualCapturesByWs((prev) => ({
       ...prev,
@@ -1509,16 +1884,29 @@ export function OmnexAppShell({
 
     const vaultDocName = activeDoc?.name ?? derivedTitle;
     const vaultDocSummary = activeDoc?.summary ?? payload.rawText.slice(0, 84);
+    const channelType: PreviewThread["sourceChannel"]["type"] =
+      payload.contentType === "email"
+        ? "email"
+        : payload.contentType === "message"
+          ? "slack"
+          : "notes";
 
     const captureRecord: ManualCaptureThread = {
       id: persistedSourceId,
       code: "MANUAL",
       title: derivedTitle,
-      sender: "Manual Capture",
-      initials: "MC",
+      sender:
+        payload.contentType === "email"
+          ? "Email capture"
+          : payload.contentType === "meeting_notes"
+            ? "Meeting notes"
+            : payload.contentType === "message"
+              ? "Message capture"
+              : "Manual Capture",
+      initials: payload.contentType === "email" ? "EM" : "MC",
       time: "just now",
       unread: false,
-      sourceChannel: { type: "notes", label: channelLabel },
+      sourceChannel: { type: channelType, label: channelLabel },
       body: payload.rawText,
       vaultDoc: vaultDocName,
       vaultExcerpt: vaultDocSummary,
@@ -1555,7 +1943,15 @@ export function OmnexAppShell({
                 title: derivedTitle,
                 body: payload.rawText,
                 contentType: payload.contentType,
-                sourceChannel: { type: "notes", label: channelLabel },
+                sourceChannel: {
+                  type:
+                    payload.contentType === "email"
+                      ? "email"
+                      : payload.contentType === "message"
+                        ? "slack"
+                        : "notes",
+                  label: channelLabel,
+                },
                 lifecycleState: "processing",
                 extractionError: undefined,
               }
@@ -1703,7 +2099,7 @@ export function OmnexAppShell({
           workspaceId: workspace.id,
           title: payload.title,
           content: payload.content,
-          sourceType: "note",
+          sourceType: "file",
         }),
       });
       if (!res.ok) {
@@ -1892,12 +2288,12 @@ export function OmnexAppShell({
 
   async function handleSignOut() {
     if (!supabaseConfigured) {
-      router.push("/login");
+      router.push("/");
       return;
     }
     const supabase = createClient();
     await supabase?.auth.signOut();
-    router.push("/login");
+    router.push("/");
     router.refresh();
   }
 

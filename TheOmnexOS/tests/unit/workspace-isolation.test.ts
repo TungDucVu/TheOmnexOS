@@ -51,7 +51,11 @@ describe("Zod Validation Schemas (MVP API & Ghost Task Detector)", () => {
       tasks: [
         {
           title: "Send Team plan quote to client",
+          owner: null,
           dueDate: "Tomorrow PM",
+          deadlineCertainty: "ambiguous",
+          confidence: "high",
+          confidenceReason: "Client explicitly requested the Team plan quote.",
           priority: "high",
           sourceSnippet: "Please send the Team plan quote tomorrow afternoon.",
         },

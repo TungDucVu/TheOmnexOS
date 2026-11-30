@@ -60,9 +60,52 @@ export function AuthForm({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
   const [cooldownSec, setCooldownSec] = useState(0);
   const [isPending, startTransition] = useTransition();
   const isSignUp = mode === "signup";
+
+  // Detect when user clicks verification link (same browser tab signal or Supabase session check)
+  useEffect(() => {
+    if (!emailSent || emailVerified || !supabaseConfigured) return;
+
+    const supabase = createClient();
+
+    function markVerified() {
+      setEmailVerified(true);
+    }
+
+    function onStorage(e: StorageEvent) {
+      if (e.key === "omnex_email_verified" && e.newValue) {
+        markVerified();
+      }
+    }
+
+    window.addEventListener("storage", onStorage);
+
+    const authSub = supabase?.auth.onAuthStateChange((event, session) => {
+      if (
+        (event === "SIGNED_IN" || event === "USER_UPDATED") &&
+        session?.user?.email_confirmed_at
+      ) {
+        markVerified();
+      }
+    });
+
+    const pollTimer = window.setInterval(async () => {
+      if (!supabase) return;
+      const { data } = await supabase.auth.getUser();
+      if (data.user?.email_confirmed_at) {
+        markVerified();
+      }
+    }, 3000);
+
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      authSub?.data.subscription.unsubscribe();
+      window.clearInterval(pollTimer);
+    };
+  }, [emailSent, emailVerified, supabaseConfigured]);
 
   useEffect(() => {
     if (cooldownSec <= 0) return;
@@ -295,6 +338,30 @@ export function AuthForm({
               {isSignUp ? "Sign up with email" : "Continue with email"}
             </span>
           </Button>
+        ) : emailVerified ? (
+          <div className="animate-pane-enter flex flex-col items-center gap-3 rounded-lg border border-[#4cc38a]/45 bg-[#4cc38a]/12 p-4 text-center">
+            <CheckCircle2
+              className="size-5 text-[#4cc38a]"
+              strokeWidth={1.8}
+            />
+            <span className="text-sm font-medium text-foreground">
+              You are verified
+            </span>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              <span className="text-foreground">{email.trim()}</span> is
+              confirmed. Continue to set up your private workspace.
+            </p>
+            <Button
+              type="button"
+              onClick={() => {
+                router.push("/onboarding");
+                router.refresh();
+              }}
+              className="cta-bone mt-1 h-9 w-full rounded-lg text-xs font-medium"
+            >
+              Continue to onboarding
+            </Button>
+          </div>
         ) : emailSent ? (
           <div className="animate-pane-enter flex flex-col items-center gap-2.5 rounded-lg border border-[#4cc38a]/35 bg-[#4cc38a]/10 p-4 text-center">
             <CheckCircle2

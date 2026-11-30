@@ -239,7 +239,7 @@ export function ManualCaptureDialog({
                 }}
                 placeholder="Hi Alex, please send the revised proposal by Friday 3 PM. Also, let's schedule a follow-up with the client next Monday."
                 rows={7}
-                className="min-h-[168px] resize-y text-xs leading-relaxed"
+                className="no-scrollbar h-[168px] max-h-[168px] resize-none overflow-y-auto text-xs leading-relaxed"
               />
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
                 <span className="inline-flex items-center gap-1.5 text-muted-foreground">
