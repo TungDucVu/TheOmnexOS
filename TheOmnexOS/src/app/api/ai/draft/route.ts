@@ -65,6 +65,7 @@ export async function POST(request: Request) {
         .from("knowledge_items")
         .select("title, content")
         .eq("workspace_id", parsed.data.workspaceId)
+        .neq("source_type", "email")
         .order("created_at", { ascending: false })
         .limit(8),
     ]);
@@ -102,6 +103,9 @@ export async function POST(request: Request) {
       : null,
     parsed.data.userEdits
       ? `USER'S CURRENT DRAFT / EDITS (preserve their intent and manual wording where possible):\n${parsed.data.userEdits}`
+      : null,
+    parsed.data.senderSignature
+      ? `SENDER SIGN-OFF TEMPLATE (always end the reply using this exact sender sign-off):\n${parsed.data.senderSignature}`
       : null,
     `INSTRUCTION:\n${parsed.data.instruction || "Write a grounded reply."}`,
   ].filter(Boolean);

@@ -2,7 +2,7 @@
 
 > A proactive AI operating system for individuals, teams, and B2B organizations — unifying fragmented communications, private knowledge, and operational workflows into one calm, isolated intelligence layer.
 
-**Last updated:** November 30, 2026 — 18:40 (UTC+5:30)
+**Last updated:** November 30, 2026 — 19:18 (UTC+5:30)
 
 ---
 
@@ -11,9 +11,9 @@
 The main web application lives in [`TheOmnexOS/`](./TheOmnexOS) (Next.js 16.4.6 App Router + TypeScript + Tailwind CSS v4 + shadcn/ui + Supabase RLS + Drizzle ORM + Vercel AI SDK + Vitest).
 
 ### Shipped & Verified
-- **Public Marketing & Legal**: Homepage `/`, `/contact`, `/investors`, `/pricing`, `/about`, `/docs`, `/terms` (Terms of Service covering Google OAuth, private workspaces, and MVP AI disclosure), `sitemap.ts` (19 routes), `robots.ts`, and Microsoft Clarity.
+- **Public Marketing & Legal**: Homepage `/`, `/contact`, `/investors`, `/pricing`, `/about`, `/docs`, `/terms`, `/privacy` (Terms of Service & Privacy Policy covering Google OAuth Limited Use, private workspaces, Microsoft Clarity, and MVP AI disclosure), `sitemap.ts` (19 routes), `robots.ts`, and Microsoft Clarity.
 - **Authentication & 60s Onboarding**: Email + Password and Google OAuth (`/login`, `/signup` with live cross-tab email verification), plus `/onboarding` supporting workspace creation, tone-of-voice selection, local file upload (`.md`, `.txt`, `.csv`, `.json`), and 3 selectable starter guidelines saved strictly to Brain Vault.
-- **Core Workspace (`/[slug]/[section]`)**: Multi-Workspace Isolation, Incoming Threads + Manual Capture, Brain Vault, To-do & Month Calendar, and workspace-grounded AI reply drafting.
+- **Core Workspace (`/[slug]/[section]`)**: Multi-Workspace Isolation, Incoming Threads + Manual Capture (with exact `whitespace-pre-wrap` formatting and 1-click **Save to Vault**), isolated Brain Vault (excludes raw email threads, supports document deletion), To-do & Month Calendar, and workspace-grounded AI reply drafting with per-workspace saved **Sender Templates**.
 - **Ghost Task Scanner v1 (P0–P3 Production-Hardened)**:
   - **Security & Evidence Integrity**: Wraps untrusted input in `<untrusted_source_content>` XML delimiters against prompt injection, filters injection artifacts, verifies `sourceSnippet` verbatim on the server (downgrading unverified items to `confidence: "needs_review"`), and enforces PostgreSQL-backed distributed rate limiting with **fail-closed** production behavior (`public.api_rate_limits` + `check_api_rate_limit`).
   - **Extraction Intelligence**: Explicit `itemType` classification (`task | follow_up | event | commitment`), structured conditional logic (`isConditional`, `conditionTrigger`), relative & event-based deadline intelligence (`rawDeadlineText`, `normalizedDueIso`, `deadlineCertainty`), and multi-factor `confidenceBreakdown`.

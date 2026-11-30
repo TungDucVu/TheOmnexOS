@@ -2,7 +2,7 @@
 
 Next.js 16 (App Router) + TypeScript + Tailwind CSS v4 + shadcn/ui + Supabase (Auth & PostgreSQL RLS) + Drizzle ORM + Vercel AI SDK (`@ai-sdk/google`).
 
-**Last updated:** November 30, 2026 — 18:40 (UTC+5:30)
+**Last updated:** November 30, 2026 — 19:18 (UTC+5:30)
 
 ---
 
@@ -24,14 +24,14 @@ TheOmnexOS/
 │   │   │   ├── tasks/                # Accepted To-do tasks CRUD (RLS-enforced)
 │   │   │   ├── workspaces/           # Workspace CRUD (RLS-enforced)
 │   │   │   └── health/               # Service & integration health check
-│   │   ├── about/, contact/, docs/, investors/, onboarding/, pricing/, terms/, workspace/
+│   │   ├── about/, contact/, docs/, investors/, onboarding/, pricing/, privacy/, terms/, workspace/
 │   │   ├── sitemap.ts & robots.ts    # SEO indexing configuration
 │   │   └── layout.tsx                # Root layout, fonts, theme & Microsoft Clarity
 │   ├── components/
 │   │   ├── auth/                     # AuthForm (with live cross-tab email verification)
 │   │   ├── marketing/                # SiteHeader, SiteFooter, Hero Interactive App, FAQ, Testimonials
 │   │   ├── onboarding/               # 60s onboarding flow (file upload + 3 starter Brain Vault guidelines)
-│   │   ├── workspace/                # OmnexAppShell, GhostTaskCard, ManualCaptureDialog, TodoMonthCalendar
+│   │   ├── workspace/                # OmnexAppShell, GhostTaskCard, DraftComposer (Sender Templates), ManualCaptureDialog, TodoMonthCalendar
 │   │   └── ui/                       # shadcn/ui primitives
 │   ├── db/
 │   │   ├── schema.ts                 # Drizzle ORM schema & relations

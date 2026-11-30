@@ -175,6 +175,7 @@ export const draftRequestSchema = z.object({
   threadContext: z.string().trim().max(12000).optional(),
   userEdits: z.string().trim().max(8000).optional(),
   commitments: z.array(z.string().trim().max(240)).max(12).optional(),
+  senderSignature: z.string().trim().max(400).optional(),
 });
 
 export const ghostCandidateInputSchema = z.object({

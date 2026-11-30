@@ -1,11 +1,11 @@
 # PRIVACY POLICY
 
-**Last updated: November 29, 2026**
+**Last updated: November 30, 2026**
 
-This Privacy Notice for **The Omnex Labs (in formation)** (doing business as **Omnex AI OS**) ("we," "us," or "our") describes how and why we might access, collect, store, use, and/or share ("process") your personal information when you use our services ("Services"), including when you:
+This Privacy Notice for **The Omnex Labs (in formation)** (doing business as **TheOmnexOS**) ("we," "us," or "our") describes how and why we might access, collect, store, use, and/or share ("process") your personal information when you use our services ("Services"), including when you:
 
 - Visit our website at [https://theomnexlabs.com](https://theomnexlabs.com) or any website of ours that links to this Privacy Notice.
-- Use Omnex Labs AI OS, an AI operating system and brain for fast decisions.
+- Use **TheOmnexOS**, an AI operating system and brain for fast decisions.
 - Engage with us in other related ways, including marketing or events.
 
 **Questions or concerns?** If you do not agree with our policies and practices, please do not use our Services. For questions or concerns, contact [legal@theomnexlabs.com](mailto:legal@theomnexlabs.com).
@@ -61,14 +61,14 @@ The personal information we collect depends on the context of your interactions 
 - Usernames
 - Contact preferences
 - Contact or authentication data
-- Billing addresses
-- Debit/credit card numbers
+- Billing addresses (if and when paid plans are introduced in the future)
+- Payment method details (processed by third-party payment processors if and when paid plans are introduced in the future)
 
-**Sensitive information.** We do not process sensitive information.
+**Sensitive information.** We do not knowingly collect or process sensitive personal information.
 
-**Payment data.** We may collect data necessary to process your payment if you choose to make purchases, such as your payment instrument number and the security code associated with it. All payment data is handled and stored by PayPal and Stripe. Their privacy notices are available at [PayPal](https://www.paypal.com/us/legalhub/privacy-full) and [Stripe](https://stripe.com/privacy).
+**Payment data.** The Services are currently provided as an early-stage Minimum Viable Product (MVP) without active paid billing. If and when paid subscription plans launch in the future and you choose to make a purchase, payment data will be handled and stored directly by third-party payment processors (such as PayPal or Stripe). Their privacy notices are available at [PayPal](https://www.paypal.com/us/legalhub/privacy-full) and [Stripe](https://stripe.com/privacy).
 
-**Social media login data.** We may offer registration using existing social media account details, such as Facebook or X logins. If you choose this option, we collect the information described in [Section 7](#7-how-do-we-handle-your-social-logins).
+**Social media login data.** We offer sign-in through Google OAuth. If you choose this option, we receive only your name, email address, and profile picture (avatar) from Google, as described in [Section 7](#7-how-do-we-handle-your-social-logins).
 
 All personal information you provide must be true, complete, and accurate, and you must notify us of any changes.
 
@@ -82,7 +82,7 @@ Like many businesses, we also collect information through cookies and similar te
 
 - **Log and Usage Data.** Service-related, diagnostic, usage, and performance information automatically collected by our servers and recorded in log files. Depending on how you interact with us, this may include IP address, device information, browser type and settings, date/time stamps, pages and files viewed, searches, features used, and device event information such as system activity, error reports, and hardware settings.
 - **Device Data.** Information about your computer, phone, tablet, or other device used to access the Services. Depending on the device, this may include IP address (or proxy server), device and application identification numbers, browser type, hardware model, Internet service provider and/or mobile carrier, operating system, and system configuration information.
-- **Location Data.** Information about your device's location, which may be precise or imprecise. Collection depends on the type and settings of your device. We may use GPS and other technologies to collect geolocation data, including location based on your IP address. You can opt out by refusing access or disabling Location settings on your device. If you opt out, some aspects of the Services may not be available.
+- **Location Data.** The Services are not designed to collect precise GPS or device-location data.
 
 ### Google API
 
@@ -162,24 +162,22 @@ Categories of third parties may include:
 We may also share personal information in these situations:
 
 - **Business Transfers.** In connection with, or during negotiations of, any merger, sale of company assets, financing, or acquisition of all or a portion of our business by another company.
-- **Google Maps Platform APIs.** We may share information with certain Google Maps Platform APIs (e.g., Google Maps API and Places API). Google Maps uses GPS, Wi-Fi, and cell towers to estimate location. The notice states GPS is accurate to about 20 meters, while Wi-Fi and cell towers help improve accuracy where GPS signals are weak, such as indoors. This data helps Google Maps provide directions but is not always perfectly precise.
 - **Affiliates.** We may share information with affiliates and require them to honor this Privacy Notice. Affiliates include our parent company and subsidiaries, joint venture partners, or other companies that we control or that are under common control with us.
 
 ## 5. DO WE USE COOKIES AND OTHER TRACKING TECHNOLOGIES?
 
 **In short:** We may use cookies and other tracking technologies to collect and store your information.
 
-We may use cookies and similar tracking technologies (like web beacons and pixels) to gather information when you interact with our Services. Some online tracking technologies help maintain the security of our Services and your account, prevent crashes, fix bugs, save preferences, and assist with basic site functions.
+We may use cookies and similar tracking technologies (like web beacons, pixels, and browser local storage) to gather information when you interact with our Services. Essential cookies and session tokens help maintain the security of our Services and your account (including Supabase authentication sessions), prevent crashes, fix bugs, save workspace preferences, and assist with core site functions.
 
-We also permit third parties and service providers to use online tracking technologies on our Services for analytics and advertising, including to help manage and display advertisements or tailor advertisements to your interests. Their technology may provide advertising about products and services tailored to your interests, which may appear on our Services or other websites.
+We also use **Microsoft Clarity** on our public marketing pages to understand how visitors interact with our website through behavioral metrics, heatmaps, and aggregated usage analytics so we can improve usability and performance. Microsoft Clarity's data practices are governed by the [Microsoft Privacy Statement](https://privacy.microsoft.com/privacystatement).
 
-To the extent these technologies are deemed to be a "sale"/"sharing" (including targeted advertising, as defined under applicable laws) under applicable US state laws, you can opt out by submitting a request as described in [Section 14](#14-do-united-states-residents-have-specific-privacy-rights).
+We do not currently use targeted advertising technologies or Google Analytics on the Services. If our use of cookies or tracking technologies changes, we will update this Privacy Notice and, where required, provide appropriate choices or obtain consent.
 
-Specific information about how we use these technologies and how you can refuse certain cookies is set out in our Cookie Notice.
+We do not currently use the Services for targeted advertising or sell personal information. If our data practices change in a way that constitutes a sale or sharing of personal information under applicable US state privacy laws, we will provide any required notice and opt-out method.
 
-### Google Analytics
+Most web browsers allow you to manage, block, or delete cookies through browser settings. Disabling essential authentication cookies may prevent you from signing in to your workspace.
 
-We may share information with Google Analytics to track and analyze use of the Services. To opt out of Google Analytics tracking across the Services, visit [Google Analytics Opt-out](https://tools.google.com/dlpage/gaoptout). For more information, visit [Google Privacy & Terms](https://policies.google.com/privacy).
 
 ## 6. DO WE OFFER ARTIFICIAL INTELLIGENCE-BASED PRODUCTS?
 
@@ -189,41 +187,42 @@ As part of our Services, we offer products, features, or tools powered by artifi
 
 ### Use of AI Technologies
 
-We provide AI Products through third-party service providers ("AI Service Providers"), including Google Cloud AI. As outlined in this Privacy Notice, your input, output, and personal information will be shared with and processed by these AI Service Providers to enable your use of the AI Products for purposes outlined in [Section 3](#3-what-legal-bases-do-we-rely-on-to-process-your-personal-information). You must not use AI Products in any way that violates the terms or policies of any AI Service Provider.
+We provide AI Products through third-party AI service providers ("AI Service Providers"), currently **Google's Gemini API** (on its Free Tier during the MVP stage). As outlined in this Privacy Notice, the inputs you submit to AI features (such as captured threads, notes, and drafting instructions) and resulting outputs are transmitted to and processed by these AI Service Providers to enable your use of the AI Products for purposes outlined in [Section 3](#3-what-legal-bases-do-we-rely-on-to-process-your-personal-information). You must not use AI Products in any way that violates the terms or policies of any AI Service Provider.
 
 ### Our AI Products
 
 Our AI Products are designed for:
 
-- AI applications
-- AI document generation
-- AI translation
-- AI research
-- AI search
-- AI insights
-- Machine learning models
-- Natural language processing
-- Text analysis
-- Video analysis
-- Video generation
+- Ghost Task detection and structured action extraction
+- Workspace-grounded AI reply drafting
+- Natural language processing and text analysis
+- AI insights and productivity workflows
 
 ### How We Process Your Data Using AI
 
-All personal information processed using our AI Products is handled in line with this Privacy Notice and our agreement with third parties. The notice states this ensures high security and safeguards personal information throughout the process.
+All personal information and workspace context processed using our AI Products is handled in line with this Privacy Notice, our [Terms of Service](https://theomnexlabs.com/terms), and our database-layer Multi-Workspace Isolation controls (PostgreSQL Row Level Security). See [Section 15](#15-how-we-handle-your-ai-context-and-private-data) and [Section 16](#16-third-party-ai-processing-and-google-api-compliance) for full details on MVP Free Tier AI processing.
 
 ## 7. HOW DO WE HANDLE YOUR SOCIAL LOGINS?
 
-**In short:** If you choose to register or log in to our Services using a social media account, we may have access to certain information about you.
+**In short:** If you choose to sign in to our Services using Google OAuth, we receive limited profile information from your Google account.
 
-Our Services offer the ability to register and log in using third-party social media account details (like Facebook or X logins). If you choose this, we receive certain profile information from your social media provider. This may vary by provider but will often include your name, email address, friends list, and profile picture, as well as other information you choose to make public on that platform.
+When you choose Google sign-in, Google shares the profile information required to authenticate your account. This information is limited to:
 
-We use the information received only for purposes described in this Privacy Notice or otherwise made clear to you on the relevant Services. We do not control, and are not responsible for, other uses of your personal information by your third-party social media provider. We recommend reviewing its privacy notice to understand how it collects, uses, and shares your personal information and how to set privacy preferences on its sites and apps.
+- Your name
+- Your email address
+- Your profile picture (avatar)
+
+We do not request or collect your Google contacts, friends list, Google Drive files, Gmail contents, or other Google account data through the sign-in process.
+
+We use the information received from Google only to create or authenticate your account, display the relevant account profile details, provide the Services, and maintain account security. We do not use Google OAuth data for targeted advertising.
+
+Our use and transfer of information received from Google APIs will comply with the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. You can manage or revoke the app's access through your Google Account security settings.
 
 ## 8. IS YOUR INFORMATION TRANSFERRED INTERNATIONALLY?
 
 **In short:** We may transfer, store, and process your information in countries other than your own.
 
-Our servers are located in the United States. Regardless of your location, your information may be transferred to, stored by, and processed by us in our facilities and in the facilities of third parties with whom we may share your personal information (see [Section 4](#4-when-and-with-whom-do-we-share-your-personal-information)), including facilities in the United States and other countries.
+Our cloud infrastructure and service providers operate in the United States and other jurisdictions. Regardless of your location, your information may be transferred to, stored by, and processed by us and our third-party service providers (see [Section 4](#4-when-and-with-whom-do-we-share-your-personal-information)) in the United States and other jurisdictions where our cloud infrastructure providers operate.
 
 If you are a resident of the European Economic Area (EEA), United Kingdom (UK), or Switzerland, these countries may not necessarily have data protection or similar laws as comprehensive as those in your country. However, we will take necessary measures to protect your personal information in accordance with this Privacy Notice and applicable law.
 
@@ -241,15 +240,19 @@ When we have no ongoing legitimate business need to process personal information
 
 ## 10. HOW DO WE KEEP YOUR INFORMATION SAFE?
 
-**Section listed in the supplied table of contents; its full text was not included in the supplied screenshots.**
+**In short:** We use reasonable organizational, administrative, and technical safeguards designed to protect the personal information we process.
 
-The summary at the beginning of the supplied notice says that the company has organizational and technical processes and procedures in place to protect personal information. It also says that no electronic transmission over the internet or information storage technology can be guaranteed 100% secure, and therefore the company cannot promise or guarantee that hackers, cybercriminals, or other unauthorized third parties will not defeat security and improperly collect, access, steal, or modify information.
+We maintain safeguards intended to protect personal information against accidental or unlawful destruction, loss, alteration, unauthorized disclosure, or access. These measures may include access controls, limiting access to personnel and service providers who need information to perform their duties, and using service providers that are expected to protect information they process on our behalf.
+
+No method of transmitting information over the internet or storing information electronically is completely secure. Accordingly, although we take reasonable steps to protect your personal information, we cannot guarantee its absolute security. You use the Services and transmit information at your own risk.
+
+If we become aware of a personal-data breach that we are legally required to report, we will provide notice to affected individuals and/or relevant authorities as required by applicable law.
 
 ## 11. DO WE COLLECT INFORMATION FROM MINORS?
 
 **In short:** We do not knowingly collect data from or market to children under 18 years of age or the equivalent age as specified by law in your jurisdiction.
 
-We do not knowingly collect, solicit data from, or market to children under 18 years of age or the equivalent age as specified by law in your jurisdiction, nor do we knowingly sell such personal information. By using the Services, you represent that you are at least 18 or the equivalent age as specified by law in your jurisdiction, or that you are the parent or guardian of such a minor and consent to such minor dependent's use of the Services.
+We do not knowingly collect, solicit data from, or market to anyone under 18 years of age, nor do we knowingly sell such personal information. The Services are intended solely for adults aged 18 and older. By using the Services, you represent that you are at least 18 years of age. We do not permit individuals under 18 to create an account or use the Services.
 
 If we learn that personal information from users less than 18 years of age or the equivalent age as specified by law in your jurisdiction has been collected, we will deactivate the account and take reasonable measures to promptly delete such data from our records. If you become aware of any data we may have collected from children under age 18 or the equivalent age as specified by law in your jurisdiction, contact [legal@theomnexlabs.com](mailto:legal@theomnexlabs.com).
 
@@ -326,22 +329,22 @@ California law requires us to let you know how we respond to web browser DNT sig
 
 ### Categories of Personal Information We Collect
 
-The table below reflects the categories of personal information stated as collected in the past twelve (12) months in the supplied notice. The examples are illustrative and do not reflect all personal information we collect.
+The table below identifies the categories of personal information we collect in connection with the Services. The examples are illustrative.
 
 | Category | Examples | Collected |
 |---|---|---:|
-| A. Identifiers | Contact details, such as real name, alias, postal address, telephone or mobile contact number, online identifier, Internet Protocol address, email address, and account name | Yes |
-| B. Personal information as defined in the California Customer Records statute | Name, contact information, education, employment, employment history, and financial information | Yes |
-| C. Protected classification characteristics under state or federal law | Gender, age, date of birth, race and ethnicity, national origin, marital status, and other demographic data | Yes |
-| D. Commercial information | Transaction information, purchase history, financial details, and payment information | Yes |
-| E. Biometric information | Fingerprints and voiceprints | Yes |
-| F. Internet or other similar network activity | Browsing history, search history, online behavior, interest data, and interactions with our and other websites, applications, systems, and advertisements | Yes |
-| G. Geolocation data | Device location | Yes |
-| H. Audio, electronic, sensory, or similar information | Images and audio, video or call recordings created in connection with business activities | Yes |
-| I. Professional or employment-related information | Business contact details, work history, and professional qualifications if you apply for a job with us | Yes |
-| J. Education information | Student records and directory information | Yes |
-| K. Inferences drawn from collected personal information | Inferences drawn from collected personal information to create a profile or summary about preferences and characteristics | No |
-| Sensitive personal information | — | No |
+| A. Identifiers | Name, email address, username, account identifier, and basic online identifiers such as IP address | Yes |
+| B. Personal information as defined in the California Customer Records statute | Name, email address, account details, and billing/customer-record information | Yes |
+| C. Protected classification characteristics under state or federal law | Characteristics such as race, ethnicity, gender, age, or marital status | No |
+| D. Commercial information | Purchase, subscription, transaction, and billing/payment records (planned for future paid plans; not collected during current free MVP) | No (planned for future paid plans) |
+| E. Biometric information | Fingerprints, voiceprints, facial geometry, or other biometric identifiers | No |
+| F. Internet or other similar network activity | Service logs, diagnostic data, usage events, and interactions with the Services | Yes |
+| G. Geolocation data | Precise GPS or device-location data | No |
+| H. Audio, electronic, sensory, or similar information | Audio recordings, video recordings, or other sensory recordings | No |
+| I. Professional or employment-related information | Employment history, professional qualifications, and job-related information | No |
+| J. Education information | Student records or education history | No |
+| K. Inferences drawn from collected personal information | Profiles or summaries inferred from personal information to predict preferences or characteristics | No |
+| Sensitive personal information | Sensitive personal information as defined by applicable privacy laws | No |
 
 We may also collect other personal information outside these categories through instances where you interact with us in person, online, by phone, or by mail in the context of:
 
@@ -351,38 +354,66 @@ We may also collect other personal information outside these categories through 
 
 We use and retain the collected personal information as needed to provide the Services or for:
 
-- Categories A–J: As long as the user has an account with us.
+- Categories A, B, D, and F: For as long as reasonably necessary to provide and secure the Services, maintain account and billing records, meet legal obligations, resolve disputes, and enforce agreements.
 
 ### Sources of Personal Information
 
-The supplied screenshot directs readers to the section "What Information Do We Collect?" for more information about the sources of personal information collected.
+See [Section 1 ("What Information Do We Collect?")](#1-what-information-do-we-collect) for details on the sources of personal information we collect directly from you, through Google OAuth (when you choose Google sign-in), and automatically via service logs and analytics.
 
 ---
 
 ## 15. HOW WE HANDLE YOUR AI CONTEXT AND PRIVATE DATA
 
-This section appears in the supplied table of contents, but its body text was not included in the supplied screenshots.
+We process the information you submit to or create within your private workspaces (including captured emails, notes, Brain Vault documents, tasks, prompts, and generated outputs) to provide the requested features, maintain service functionality, enforce Multi-Workspace Isolation via PostgreSQL Row Level Security, protect the Services, troubleshoot issues, and improve reliability.
+
+The Omnex Labs does not sell your User Data and does not use your private User Data to train our own proprietary AI models.
+
+**Current MVP AI Infrastructure Notice:** During the current Minimum Viable Product (MVP) stage, AI features are powered by **Google's Gemini API on its Free Tier**. Under Google's Gemini API Free Tier terms, Google may review or use submitted prompts and outputs to improve Google's products and machine learning models. Accordingly, you should not submit highly sensitive, regulated, or strictly confidential information to AI-powered features during the MVP stage. Dedicated paid AI tiers with zero-training commitments are planned for future releases.
+
+Please do not submit information that you are not authorized to share or that you do not want processed to provide the requested feature. You are responsible for ensuring that you have the rights and permissions needed to submit information to the Services.
+
+We retain AI context, prompts, files, and outputs only for as long as reasonably necessary to provide the relevant feature, maintain security, meet legal obligations, resolve disputes, and enforce our agreements. Where deletion is requested and no legal or operational exception applies, we will take reasonable steps to delete the relevant information from active systems. Residual copies may remain in protected backups until they are overwritten or deleted in the ordinary course.
 
 ## 16. THIRD-PARTY AI PROCESSING AND GOOGLE API COMPLIANCE
 
-This section appears in the supplied table of contents, but its body text was not included in the supplied screenshots. The available screenshots separately state that AI Products are provided through third-party providers, including Google Cloud AI, and that Google API data use will adhere to the Google API Services User Data Policy, including Limited Use requirements. See [Section 1](#1-what-information-do-we-collect) and [Section 6](#6-do-we-offer-artificial-intelligence-based-products).
+Some features of the Services may rely on third-party infrastructure or AI service providers to process information and return requested results. When information is sent to such a provider, it is limited to what is reasonably necessary to operate the feature you requested. We require applicable service providers to protect information processed on our behalf and to use it only for authorized purposes, subject to the relevant service terms and agreements.
+
+### Google OAuth
+
+If you use Google OAuth to sign in, we receive only your name, email address, and profile picture (avatar) for account authentication and related account functions. We do not request Google contacts, friends lists, Gmail contents, Google Drive files, or unrelated Google account data through Google OAuth.
+
+Our access to and use of information received from Google APIs will comply with the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including its Limited Use requirements. We do not use Google OAuth data for targeted advertising or sell it.
+
+### Third-party AI providers
+
+When you use an AI-powered feature, the content needed to fulfill your request may be processed by the applicable AI service provider. The categories of information involved depend on the feature and the content you choose to submit. We take steps to use providers under arrangements intended to protect the information they process for us. Do not submit sensitive or confidential information unless you are authorized to do so and understand the processing required by that feature.
 
 ## 17. DO WE MAKE UPDATES TO THIS NOTICE?
 
-This section appears in the supplied table of contents, but its body text was not included in the supplied screenshots.
+**In short:** Yes. We will update this Privacy Notice when necessary to remain accurate and comply with applicable requirements.
+
+We may update this Privacy Notice from time to time. The updated version will be indicated by a revised "Last updated" date at the top of this notice. If we make material changes, we may notify you by prominently posting a notice on the Services or by sending you a direct notification, where appropriate or required by law.
+
+We encourage you to review this Privacy Notice periodically to stay informed about how we protect your information. Your continued use of the Services after an updated notice becomes effective is subject to the updated notice to the extent permitted by applicable law.
 
 ## 18. HOW CAN YOU CONTACT US ABOUT THIS NOTICE?
 
-This section appears in the supplied table of contents, but its body text was not included in the supplied screenshots. The contact email shown elsewhere in the supplied notice is [legal@theomnexlabs.com](mailto:legal@theomnexlabs.com).
+If you have questions or comments about this notice, you may contact us at:
+
+**The Omnex Labs (in formation), doing business as TheOmnexOS**  
+Delaware, United States  
+Phone: (+84) 799 989 677  
+Email: [legal@theomnexlabs.com](mailto:legal@theomnexlabs.com)  
+Website: [https://theomnexlabs.com](https://theomnexlabs.com)
+
+If you are required by applicable law to contact us through a postal address, please use the contact details made available on our website or request the appropriate mailing address by email.
 
 ## 19. HOW CAN YOU REVIEW, UPDATE, OR DELETE THE DATA WE COLLECT FROM YOU?
 
-This section appears in the supplied table of contents, but its body text was not included in the supplied screenshots. The available text says that users may review or change account information through account settings and may request account termination; see [Section 12](#12-what-are-your-privacy-rights).
+Depending on the laws that apply to you, you may have the right to request access to, correction of, or deletion of personal information we hold about you. You may also have the right to receive a copy of certain information, restrict or object to certain processing, or withdraw consent where processing is based on consent.
 
----
+To submit a privacy request, email [legal@theomnexlabs.com](mailto:legal@theomnexlabs.com) with the subject line **Privacy Request**. Please describe the request and provide enough information for us to identify the account concerned. We may need to verify your identity before acting on the request and may ask for additional information where permitted by law.
 
-## SOURCE AND TRANSCRIPTION NOTES
+You may also review or update account information through your account settings, where those controls are available. You can request account deletion by contacting us at the email address above. We will respond to and handle requests within the time limits required by applicable law. Certain information may need to be retained where required or permitted by law, for security, fraud prevention, dispute resolution, or compliance purposes.
 
-This Markdown document was transcribed and structured from the screenshots supplied in the conversation. Some screenshots were low-resolution. The wording has been lightly normalized for readability, punctuation, and Markdown formatting; it is not a legal review.
-
-The screenshots include the table of contents for Sections 1–19, but do not include the full body text for Sections 15–19 or the full body text for Section 10. Section 10 above therefore contains only the security statement available in the opening summary. Please compare this transcription against the original published notice before relying on it as a legally authoritative version.
+If you submit a request through an authorized agent, we may require proof of the agent's authority and may separately verify your identity, as permitted by applicable law.

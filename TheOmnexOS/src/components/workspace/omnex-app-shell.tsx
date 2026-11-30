@@ -236,7 +236,9 @@ function hydrateWorkspaceData(
   const wsDocs = knowledge.filter((k) => k.workspace_id === ws.id);
   const wsTasks = tasks.filter((t) => t.workspace_id === ws.id);
 
-  const realDocs = wsDocs.map((k) => ({
+  // Brain Vault only stores reference files & notes (never raw incoming email threads)
+  const vaultDocs = wsDocs.filter((k) => k.source_type !== "email");
+  const realDocs = vaultDocs.map((k) => ({
     id: k.id,
     name: k.title,
     summary:
@@ -1089,9 +1091,91 @@ export function OmnexAppShell({
     }
   }
 
+  async function handleSaveThreadToVault(thread: PreviewThread) {
+    if (embedded) return;
+    const alreadySaved = workspace.docs.some(
+      (d) =>
+        d.name.trim().toLowerCase() === thread.title.trim().toLowerCase() &&
+        d.content.trim() === thread.body.trim()
+    );
+    if (alreadySaved) {
+      notify.info("Already saved in Brain Vault");
+      return;
+    }
+
+    if (supabaseConfigured && userEmail && UUID_REGEX.test(workspace.id)) {
+      try {
+        const res = await fetch("/api/knowledge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspaceId: workspace.id,
+            title: thread.title.slice(0, 160),
+            content: thread.body.slice(0, 20000),
+            sourceType: "file",
+          }),
+        });
+        if (!res.ok) {
+          notify.error("Could not save thread to Brain Vault.");
+          return;
+        }
+        const { item } = (await res.json()) as { item?: KnowledgeRecord };
+        if (item) {
+          setKnowledge((prev) => [item, ...prev]);
+        }
+        logActivity(thread.id, `Saved to Brain Vault: "${thread.title}"`);
+        notify.success("Saved to Brain Vault");
+        router.refresh();
+        return;
+      } catch {
+        notify.error("Network error while saving to Brain Vault.");
+        return;
+      }
+    }
+
+    const localItem: KnowledgeRecord = {
+      id: createClientId("vault-doc"),
+      workspace_id: workspace.id,
+      title: thread.title.slice(0, 160),
+      content: thread.body,
+      source_type: "file",
+      created_at: new Date().toISOString(),
+    };
+    setKnowledge((prev) => [localItem, ...prev]);
+    logActivity(thread.id, `Saved to Brain Vault: "${thread.title}"`);
+    notify.success("Saved to Brain Vault");
+  }
+
+  async function handleDeleteVaultDoc(docId: string) {
+    if (embedded) return;
+    const remaining = workspace.docs.filter((d) => d.id !== docId);
+    setKnowledge((prev) => prev.filter((k) => k.id !== docId));
+    setSelectedDocId(remaining[0]?.id ?? "");
+
+    if (supabaseConfigured && userEmail && UUID_REGEX.test(docId)) {
+      try {
+        const res = await fetch(
+          `/api/knowledge?id=${encodeURIComponent(docId)}`,
+          { method: "DELETE" }
+        );
+        if (!res.ok) {
+          notify.error("Failed to delete document from Brain Vault.");
+          return;
+        }
+        notify.success("Deleted from Brain Vault");
+        router.refresh();
+      } catch {
+        notify.error("Network error while deleting document.");
+      }
+    } else {
+      notify.success("Deleted from Brain Vault");
+    }
+  }
+
   async function handleRegenerateDraft(
     instruction: string,
-    overrideTone?: ComposerTone
+    overrideTone?: ComposerTone,
+    senderSignature?: string
   ) {
     if (!activeThread) return;
     clearStream();
@@ -1120,6 +1204,7 @@ export function OmnexAppShell({
             threadContext: `${activeThread.title}\nFrom: ${activeThread.sender}\n${activeThread.body}`,
             userEdits: draftText.trim() ? draftText : undefined,
             commitments,
+            senderSignature: senderSignature?.trim() || undefined,
           }),
         });
         if (!res.ok || !res.body) {
@@ -3026,6 +3111,16 @@ export function OmnexAppShell({
 
                     <button
                       type="button"
+                      onClick={() => void handleSaveThreadToVault(activeThread)}
+                      title="Save this thread into Brain Vault as permanent workspace reference"
+                      className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-white/[0.02] px-2 text-[11px] text-muted-foreground transition-colors duration-150 hover:border-primary/40 hover:text-foreground"
+                    >
+                      <BookOpen className="size-3" strokeWidth={1.6} />
+                      <span>Save to Vault</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => handleToggleArchiveThread(activeThread.id)}
                       title={
                         isActiveThreadArchived
@@ -3133,7 +3228,7 @@ export function OmnexAppShell({
                     </span>
                   </div>
 
-                  <p className="text-[13px] leading-relaxed text-foreground/85">
+                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-foreground/85">
                     {bodySegments.map((seg, idx) => {
                       if (!seg.taskId) {
                         return <span key={idx}>{seg.text}</span>;
@@ -3392,6 +3487,7 @@ export function OmnexAppShell({
               <DraftComposer
                 silent={embedded}
                 disableExpand={embedded}
+                workspaceId={workspace.id}
                 workspaceShortName={workspace.shortName}
                 draftText={draftText}
                 tone={composerTone}
@@ -3413,8 +3509,8 @@ export function OmnexAppShell({
                   }
                 }}
                 onChangeTone={(nextTone) => setComposerTone(nextTone)}
-                onRegenerate={(inst, toneOverride) =>
-                  void handleRegenerateDraft(inst, toneOverride)
+                onRegenerate={(inst, toneOverride, senderSig) =>
+                  void handleRegenerateDraft(inst, toneOverride, senderSig)
                 }
                 onMarkReady={handleMarkDraftReady}
                 onOpenVaultDoc={(docId) => {
@@ -3539,9 +3635,22 @@ export function OmnexAppShell({
                         {activeDoc.updated}
                       </span>
                     </div>
-                    <span className="rounded border border-[#4cc38a]/35 bg-[#4cc38a]/10 px-2 py-0.5 font-mono text-[10px] text-[#4cc38a]">
-                      Workspace only
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded border border-[#4cc38a]/35 bg-[#4cc38a]/10 px-2 py-0.5 font-mono text-[10px] text-[#4cc38a]">
+                        Workspace only
+                      </span>
+                      {!embedded ? (
+                        <button
+                          type="button"
+                          aria-label={`Delete ${activeDoc.name}`}
+                          title="Delete from Brain Vault"
+                          onClick={() => void handleDeleteVaultDoc(activeDoc.id)}
+                          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-border bg-white/[0.02] text-muted-foreground transition-colors duration-150 hover:border-destructive/40 hover:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" strokeWidth={1.6} />
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
 
                   <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
