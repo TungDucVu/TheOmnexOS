@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   Clock,
   Mail,
-  MessageSquare,
   Shield,
 } from "lucide-react";
 import { ContactFaq } from "@/components/marketing/contact-faq";
@@ -26,12 +25,6 @@ const CONTACT_CHANNELS = [
     value: "sale@theomnexlabs.com",
     href: "mailto:sale@theomnexlabs.com",
     icon: Mail,
-  },
-  {
-    label: "Product Demo",
-    value: "demo@app.theomnexlabs.com",
-    href: "mailto:demo@app.theomnexlabs.com",
-    icon: MessageSquare,
   },
   {
     label: "Legal & Privacy",
