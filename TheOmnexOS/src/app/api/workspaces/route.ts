@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
 import {
   workspaceCreateSchema,
   workspaceUpdateSchema,
 } from "@/lib/ai/schemas";
+
+const uuidSchema = z.string().uuid();
 
 export async function GET() {
   const { user, supabase, configured } = await getAuthenticatedUser();
@@ -110,4 +113,39 @@ export async function PATCH(request: Request) {
   }
 
   return NextResponse.json({ workspace: data });
+}
+
+export async function DELETE(request: Request) {
+  const { user, supabase, configured } = await getAuthenticatedUser();
+  if (!configured) {
+    return NextResponse.json(
+      { error: "Supabase not configured" },
+      { status: 503 }
+    );
+  }
+  if (!user || !supabase) {
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id") ?? "";
+  if (!uuidSchema.safeParse(id).success) {
+    return NextResponse.json(
+      { error: "Invalid workspace ID" },
+      { status: 400 }
+    );
+  }
+
+  // RLS + explicit user_id check; cascades knowledge_items, tasks, and ghost_task_candidates
+  const { error } = await supabase
+    .from("workspaces")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id);
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ deleted: true });
 }

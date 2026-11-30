@@ -2,12 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { resolveRelativeDeadline } from "@/lib/date-resolver";
 import { cn } from "@/lib/utils";
 
 export interface TodoCalendarEntry {
   id: string;
   title: string;
   due: string;
+  normalizedDueIso?: string | null;
   exactTime: string;
   endCol: number;
   done: boolean;
@@ -46,53 +48,52 @@ const MONTH_ABBR_MAP: Record<string, number> = {
 };
 
 /**
- * Resolves a To-do item's deadline to a { year, month (0-11), day (1-31) } date.
- * Returns null if the task has no resolvable deadline date.
+ * Resolves a To-do item's deadline to a { year, month (0-11), day (1-31) } date
+ * in the user's local timezone. Returns null if the task has no resolvable deadline date.
  */
 function resolveTaskDeadlineDate(
   entry: TodoCalendarEntry,
-  defaultYear: number
+  referenceTimeIso: string,
+  timezone: string
 ): { year: number; month: number; day: number } | null {
-  const raw = `${entry.due} ${entry.exactTime}`.trim();
+  // 1. Prefer server-resolved normalizedDueIso (YYYY-MM-DD or YYYY-MM-DDTHH:mm)
+  if (entry.normalizedDueIso) {
+    const iso = entry.normalizedDueIso.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+    if (iso) {
+      return {
+        year: Number(iso[1]),
+        month: Math.max(0, Math.min(11, Number(iso[2]) - 1)),
+        day: Number(iso[3]),
+      };
+    }
+  }
 
-  // 1. ISO date e.g. 2026-10-29
-  const iso = raw.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
-  if (iso) {
+  // 2. Resolve due or exactTime deterministically against user's local date & timezone
+  const resolved =
+    resolveRelativeDeadline(entry.due, referenceTimeIso, timezone) ??
+    resolveRelativeDeadline(entry.exactTime, referenceTimeIso, timezone);
+  if (resolved) {
     return {
-      year: Number(iso[1]),
-      month: Math.max(0, Math.min(11, Number(iso[2]) - 1)),
-      day: Number(iso[3]),
+      year: resolved.year,
+      month: resolved.month,
+      day: resolved.day,
     };
   }
 
-  // 2. Named month + day e.g. "Nov 3", "Oct 27"
+  // 3. Fallback for named month + day if formatted unusually
+  const raw = `${entry.due} ${entry.exactTime}`.trim();
   const named = raw.match(
     /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/i
   );
   if (named) {
     const mIdx = MONTH_ABBR_MAP[named[1].toLowerCase().slice(0, 3)];
     if (mIdx !== undefined) {
-      return { year: defaultYear, month: mIdx, day: Number(named[2]) };
+      return {
+        year: new Date(referenceTimeIso).getFullYear(),
+        month: mIdx,
+        day: Number(named[2]),
+      };
     }
-  }
-
-  // 3. Weekday + day number from workspace baseline week (Mon 27..Fri 31 Oct, Sat 1..Sun 2 Nov 2026)
-  const dayNumMatch = raw.match(
-    /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s+(\d{1,2})\b/i
-  );
-  if (dayNumMatch) {
-    const d = Number(dayNumMatch[2]);
-    if (d >= 27 && d <= 31) return { year: defaultYear, month: 9, day: d };
-    if (d >= 1 && d <= 2) return { year: defaultYear, month: 10, day: d };
-    if (d >= 1 && d <= 31) return { year: defaultYear, month: 9, day: d };
-  }
-
-  // 4. Fallback to workspace baseline week endCol (1 = Oct 27 .. 5 = Oct 31, 6 = Nov 1, 7 = Nov 2)
-  if (entry.endCol >= 1 && entry.endCol <= 5) {
-    return { year: defaultYear, month: 9, day: 26 + entry.endCol };
-  }
-  if (entry.endCol >= 6 && entry.endCol <= 7) {
-    return { year: defaultYear, month: 10, day: entry.endCol - 5 };
   }
 
   return null;
@@ -109,9 +110,18 @@ export function TodoMonthCalendar({
   activeTodoId,
   onSelectTodo,
 }: TodoMonthCalendarProps) {
-  // Default to October 2026 (matches workspace baseline)
-  const [viewYear, setViewYear] = useState(2026);
-  const [viewMonth, setViewMonth] = useState(9); // 0-indexed: 9 = October
+  const today = useMemo(() => {
+    const now = new Date();
+    return {
+      year: now.getFullYear(),
+      month: now.getMonth(),
+      day: now.getDate(),
+    };
+  }, []);
+
+  // Default to the user's current local year & month
+  const [viewYear, setViewYear] = useState(today.year);
+  const [viewMonth, setViewMonth] = useState(today.month);
   const [pickerOpen, setPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement | null>(null);
 
@@ -165,9 +175,14 @@ export function TodoMonthCalendar({
 
     const byDay = new Map<number, TodoCalendarEntry[]>();
     let count = 0;
+    const nowIso = new Date().toISOString();
+    const clientTz =
+      typeof Intl !== "undefined"
+        ? Intl.DateTimeFormat().resolvedOptions().timeZone
+        : "UTC";
 
     for (const entry of entries) {
-      const resolved = resolveTaskDeadlineDate(entry, viewYear);
+      const resolved = resolveTaskDeadlineDate(entry, nowIso, clientTz);
       if (!resolved) continue;
       if (resolved.year === viewYear && resolved.month === viewMonth) {
         const list = byDay.get(resolved.day) ?? [];
@@ -282,12 +297,12 @@ export function TodoMonthCalendar({
           <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
             {monthEventCount} {monthEventCount === 1 ? "deadline" : "deadlines"}
           </span>
-          {viewYear !== 2026 || viewMonth !== 9 ? (
+          {viewYear !== today.year || viewMonth !== today.month ? (
             <button
               type="button"
               onClick={() => {
-                setViewYear(2026);
-                setViewMonth(9);
+                setViewYear(today.year);
+                setViewMonth(today.month);
                 setPickerOpen(false);
               }}
               className="cursor-pointer rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground transition-colors hover:border-white/20 hover:text-foreground"
@@ -314,7 +329,10 @@ export function TodoMonthCalendar({
       <div className="no-scrollbar grid min-h-0 flex-1 auto-rows-fr grid-cols-7 overflow-y-auto">
         {cells.map((dayNum, idx) => {
           const dayItems = dayNum !== null ? (entriesByDay.get(dayNum) ?? []) : [];
-          const isToday = viewYear === 2026 && viewMonth === 9 && dayNum === 27;
+          const isToday =
+            viewYear === today.year &&
+            viewMonth === today.month &&
+            dayNum === today.day;
 
           return (
             <div

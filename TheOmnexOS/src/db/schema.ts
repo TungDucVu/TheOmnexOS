@@ -118,10 +118,50 @@ export const ghostTaskCandidates = pgTable(
   ]
 );
 
+export const vaultRules = pgTable(
+  "vault_rules",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    sourceDocId: uuid("source_doc_id")
+      .notNull()
+      .references(() => knowledgeItems.id, { onDelete: "cascade" }),
+    ruleType: text("rule_type").notNull(),
+    appliesTo: text("applies_to").array().notNull(),
+    title: text("title").notNull(),
+    originalTitle: text("original_title").notNull(),
+    triggerCondition: text("trigger_condition").notNull(),
+    expectedAction: text("expected_action").notNull(),
+    defaultOwner: text("default_owner"),
+    defaultOwnerId: uuid("default_owner_id"),
+    sourceSnippet: text("source_snippet").notNull(),
+    originalSnippet: text("original_snippet").notNull(),
+    evidenceVerified: boolean("evidence_verified").notNull().default(true),
+    reviewStatus: text("review_status").notNull().default("pending_review"),
+    isActive: boolean("is_active").notNull().default(false),
+    isStale: boolean("is_stale").notNull().default(false),
+    userEdited: boolean("user_edited").notNull().default(false),
+    sourceContentHash: text("source_content_hash").notNull(),
+    fingerprint: text("fingerprint").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("idx_vault_rules_ws_active").on(table.workspaceId, table.isActive),
+  ]
+);
+
 export const workspacesRelations = relations(workspaces, ({ many }) => ({
   knowledgeItems: many(knowledgeItems),
   tasks: many(tasks),
   ghostTaskCandidates: many(ghostTaskCandidates),
+  vaultRules: many(vaultRules),
 }));
 
 export const knowledgeItemsRelations = relations(knowledgeItems, ({ one }) => ({
@@ -156,6 +196,17 @@ export const ghostTaskCandidatesRelations = relations(
   })
 );
 
+export const vaultRulesRelations = relations(vaultRules, ({ one }) => ({
+  workspace: one(workspaces, {
+    fields: [vaultRules.workspaceId],
+    references: [workspaces.id],
+  }),
+  sourceDoc: one(knowledgeItems, {
+    fields: [vaultRules.sourceDocId],
+    references: [knowledgeItems.id],
+  }),
+}));
+
 export type Workspace = typeof workspaces.$inferSelect;
 export type NewWorkspace = typeof workspaces.$inferInsert;
 export type KnowledgeItem = typeof knowledgeItems.$inferSelect;
@@ -164,3 +215,5 @@ export type Task = typeof tasks.$inferSelect;
 export type NewTask = typeof tasks.$inferInsert;
 export type GhostTaskCandidate = typeof ghostTaskCandidates.$inferSelect;
 export type NewGhostTaskCandidate = typeof ghostTaskCandidates.$inferInsert;
+export type VaultRule = typeof vaultRules.$inferSelect;
+export type NewVaultRule = typeof vaultRules.$inferInsert;

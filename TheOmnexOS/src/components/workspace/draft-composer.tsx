@@ -30,6 +30,14 @@ import { cn } from "@/lib/utils";
 
 export type ComposerTone = "professional" | "friendly" | "concise";
 
+export interface AppliedVaultRuleRef {
+  id: string;
+  title: string;
+  ruleType?: string;
+  sourceDocId: string;
+  sourceDocName?: string | null;
+}
+
 const TONE_OPTIONS: readonly { id: ComposerTone; label: string }[] = [
   { id: "professional", label: "Professional" },
   { id: "friendly", label: "Friendly" },
@@ -70,6 +78,7 @@ interface DraftComposerProps {
   isLiveAi: boolean;
   errorMessage: string | null;
   vaultReferences: { id: string; name: string }[];
+  appliedVaultRules?: AppliedVaultRuleRef[];
   onChangeDraft: (nextText: string) => void;
   onChangeTone: (nextTone: ComposerTone) => void;
   onRegenerate: (
@@ -79,6 +88,7 @@ interface DraftComposerProps {
   ) => void;
   onMarkReady: () => void;
   onOpenVaultDoc: (docId: string) => void;
+  onOpenVaultRule?: (docId: string, ruleId: string) => void;
   onCopySuccess?: () => void;
   silent?: boolean;
   disableExpand?: boolean;
@@ -94,11 +104,13 @@ export function DraftComposer({
   isLiveAi,
   errorMessage,
   vaultReferences,
+  appliedVaultRules = [],
   onChangeDraft,
   onChangeTone,
   onRegenerate,
   onMarkReady,
   onOpenVaultDoc,
+  onOpenVaultRule,
   onCopySuccess,
   silent = false,
   disableExpand = false,
@@ -372,6 +384,42 @@ export function DraftComposer({
               ))
             )}
           </div>
+
+          {/* Approved Brain Vault Rules influencing this draft */}
+          {appliedVaultRules.length > 0 ? (
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-border/50 pt-1.5 text-[10px]">
+              <span className="font-mono text-[#4cc38a]">
+                Active rules ({appliedVaultRules.length}):
+              </span>
+              {appliedVaultRules.slice(0, 4).map((rule) => (
+                <button
+                  key={rule.id}
+                  type="button"
+                  title={
+                    rule.sourceDocName
+                      ? `${rule.title} · From ${rule.sourceDocName}`
+                      : rule.title
+                  }
+                  onClick={() => {
+                    if (onOpenVaultRule) {
+                      onOpenVaultRule(rule.sourceDocId, rule.id);
+                    } else {
+                      onOpenVaultDoc(rule.sourceDocId);
+                    }
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#4cc38a]/30 bg-[#4cc38a]/10 px-1.5 py-0.5 font-mono text-[10px] text-[#4cc38a] transition-colors duration-150 hover:border-[#4cc38a]/55 hover:bg-[#4cc38a]/15"
+                >
+                  <Sparkles className="size-2.5 shrink-0" strokeWidth={1.6} />
+                  <span className="max-w-[160px] truncate">{rule.title}</span>
+                </button>
+              ))}
+              {appliedVaultRules.length > 4 ? (
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  +{appliedVaultRules.length - 4} more
+                </span>
+              ) : null}
+            </div>
+          ) : null}
 
           {/* Action Bar (Honest Send State + Copy + Mark Ready) */}
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-1.5">

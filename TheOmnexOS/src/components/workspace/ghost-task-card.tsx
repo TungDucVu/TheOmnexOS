@@ -20,6 +20,7 @@ import {
   parseInitialDeadlineWheel,
   type DeadlineWheelValue,
 } from "@/components/workspace/deadline-wheel-picker";
+import { resolveRelativeDeadline } from "@/lib/date-resolver";
 import { cn } from "@/lib/utils";
 import {
   CONFIDENCE_META,
@@ -133,7 +134,9 @@ export function GhostTaskCard({
   const [editTitle, setEditTitle] = useState(task.title);
   const [hasDeadline, setHasDeadline] = useState(Boolean(task.due));
   const [editWheel, setEditWheel] = useState<DeadlineWheelValue>(() =>
-    parseInitialDeadlineWheel(task.due ?? task.calendar.exactTime)
+    parseInitialDeadlineWheel(
+      task.normalizedDueIso ?? task.due ?? task.calendar.exactTime
+    )
   );
   const [editPriority, setEditPriority] = useState<"high" | "medium" | "low">(
     task.priority
@@ -144,12 +147,30 @@ export function GhostTaskCard({
   const isAccepted = task.status === "accepted";
   const isDismissed = task.status === "dismissed";
 
+  // Ensure relative strings (including previously saved tasks) display their resolved local date
+  const resolvedDisplayDue = (() => {
+    if (!task.due) return null;
+    if (task.deadlineCertainty === "event_based") return task.due;
+    const tz =
+      typeof Intl !== "undefined"
+        ? Intl.DateTimeFormat().resolvedOptions().timeZone
+        : "UTC";
+    const resolved = resolveRelativeDeadline(
+      task.normalizedDueIso ?? task.due,
+      new Date().toISOString(),
+      tz
+    );
+    return resolved ? resolved.displayLabel : task.due;
+  })();
+
   function openEditMode() {
     if (disableEdit) return;
     setEditTitle(task.title);
     setHasDeadline(Boolean(task.due));
     setEditWheel(
-      parseInitialDeadlineWheel(task.due ?? task.calendar.exactTime)
+      parseInitialDeadlineWheel(
+        task.normalizedDueIso ?? task.due ?? task.calendar.exactTime
+      )
     );
     setEditPriority(task.priority);
     setDismissOpen(false);
@@ -269,7 +290,7 @@ export function GhostTaskCard({
           )}
         >
           <Clock className="size-2.5 shrink-0" strokeWidth={1.6} />
-          <span>{task.due ?? "No deadline stated"}</span>
+          <span>{resolvedDisplayDue ?? "No deadline stated"}</span>
           {deadlineInfo.needsConfirmation ? (
             <span className="text-[#e5a93c]/90">· Confirm</span>
           ) : null}
@@ -279,6 +300,22 @@ export function GhostTaskCard({
           <span className="inline-flex items-center gap-1 rounded border border-border bg-white/[0.02] px-1.5 py-0.5 text-muted-foreground">
             <User className="size-2.5 shrink-0" strokeWidth={1.6} />
             <span>{task.owner}</span>
+          </span>
+        ) : null}
+
+        {task.triggeredByRuleTitle ? (
+          <span
+            title={
+              task.triggeredByDocName
+                ? `${task.taskOrigin === "sop_inferred" ? "SOP-inferred" : "Rule-routed"} via Brain Vault (${task.triggeredByDocName}): ${task.triggeredByRuleTitle}`
+                : `Brain Vault rule: ${task.triggeredByRuleTitle}`
+            }
+            className="inline-flex max-w-[220px] items-center gap-1 truncate rounded border border-primary/35 bg-primary/12 px-1.5 py-0.5 text-primary"
+          >
+            <span className="truncate">
+              {task.taskOrigin === "sop_inferred" ? "SOP · " : "Rule · "}
+              {task.triggeredByRuleTitle}
+            </span>
           </span>
         ) : null}
 

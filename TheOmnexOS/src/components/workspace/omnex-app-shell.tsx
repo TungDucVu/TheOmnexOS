@@ -45,6 +45,7 @@ import { OmnexLoadingScreen } from "@/components/ui/omnex-loading-screen";
 import { Spinner } from "@/components/ui/spinner";
 import {
   DraftComposer,
+  type AppliedVaultRuleRef,
   type ComposerTone,
 } from "@/components/workspace/draft-composer";
 import { GhostTaskCard } from "@/components/workspace/ghost-task-card";
@@ -59,6 +60,10 @@ import {
 import { ResizeHandle } from "@/components/workspace/resize-handle";
 import { TodoMonthCalendar } from "@/components/workspace/todo-month-calendar";
 import {
+  VaultRulesPanel,
+  type VaultRuleEditPatch,
+} from "@/components/workspace/vault-rules-panel";
+import {
   WorkspaceCommandDialog,
   type CommandSearchItem,
 } from "@/components/workspace/workspace-command-dialog";
@@ -66,6 +71,15 @@ import {
   WorkspaceSettingsDialog,
   type WorkspaceAiBehavior,
 } from "@/components/workspace/workspace-settings-dialog";
+import {
+  computeVaultContentHash,
+  detectVaultRuleConflicts,
+  extractVaultRulesDeterministic,
+  mapVaultRuleRecord,
+  rankRelevantVaultRules,
+  reconcileVaultRules,
+  type ManagedVaultRule,
+} from "@/lib/vault-rules";
 import {
   buildCandidateFingerprint,
   buildManagedTaskFromPreview,
@@ -93,9 +107,11 @@ import {
   type PreviewGhostTask,
   type PreviewThread,
   type TaskRecord,
+  type VaultRuleRecord,
   type WorkspaceRecord,
 } from "@/lib/sample-data";
 import { createClient } from "@/lib/supabase/client";
+import { resolveRelativeDeadline } from "@/lib/date-resolver";
 import { cn } from "@/lib/utils";
 import {
   sectionToView,
@@ -120,6 +136,54 @@ const DEV_SANDBOX_STORAGE_KEY = "omnex_dev_sandbox_v1";
 
 type TodoFilter = "all" | "open" | "done";
 type ThreadFilter = "all" | "unread" | "with_tasks";
+type VaultFilter = "all" | "active" | "review";
+
+interface VaultBodySegment {
+  text: string;
+  ruleId?: string;
+}
+
+function buildHighlightedVaultSegments(
+  body: string,
+  rules: ManagedVaultRule[]
+): VaultBodySegment[] {
+  const matches: { start: number; end: number; ruleId: string }[] = [];
+
+  for (const rule of rules) {
+    if (!rule.sourceSnippet) continue;
+    const idx = body.indexOf(rule.sourceSnippet);
+    if (idx !== -1) {
+      matches.push({
+        start: idx,
+        end: idx + rule.sourceSnippet.length,
+        ruleId: rule.id,
+      });
+    }
+  }
+
+  matches.sort((a, b) => a.start - b.start);
+
+  const segments: VaultBodySegment[] = [];
+  let cursor = 0;
+
+  for (const match of matches) {
+    if (match.start < cursor) continue;
+    if (match.start > cursor) {
+      segments.push({ text: body.slice(cursor, match.start) });
+    }
+    segments.push({
+      text: body.slice(match.start, match.end),
+      ruleId: match.ruleId,
+    });
+    cursor = match.end;
+  }
+
+  if (cursor < body.length) {
+    segments.push({ text: body.slice(cursor) });
+  }
+
+  return segments.length > 0 ? segments : [{ text: body }];
+}
 
 interface BodySegment {
   text: string;
@@ -377,6 +441,7 @@ export interface OmnexAppShellProps {
   initialKnowledge: KnowledgeRecord[];
   initialTasks: TaskRecord[];
   initialGhostCandidates?: GhostCandidateRecord[];
+  initialVaultRules?: VaultRuleRecord[];
   activeWorkspaceId: string;
   activeSection: WorkspaceRouteSection;
   userEmail: string | null;
@@ -394,6 +459,7 @@ export function OmnexAppShell({
   initialKnowledge,
   initialTasks,
   initialGhostCandidates = [],
+  initialVaultRules = [],
   activeWorkspaceId,
   activeSection,
   userEmail,
@@ -488,6 +554,26 @@ export function OmnexAppShell({
     PREVIEW_APP_WORKSPACES[0];
 
   const [threadsDropdownOpen, setThreadsDropdownOpen] = useState<boolean>(true);
+  const [vaultDropdownOpen, setVaultDropdownOpen] = useState<boolean>(true);
+  const [vaultSearch, setVaultSearch] = useState<string>("");
+  const [vaultFilter, setVaultFilter] = useState<VaultFilter>("all");
+  const [analyzingDocId, setAnalyzingDocId] = useState<string | null>(null);
+  const [vaultAnalyzeError, setVaultAnalyzeError] = useState<string | null>(null);
+  const [linkedVaultRuleId, setLinkedVaultRuleId] = useState<string | null>(null);
+  const vaultHighlightRefs = useRef<Record<string, HTMLSpanElement | null>>({});
+  const [vaultRulesByWs, setVaultRulesByWs] = useState<
+    Record<string, ManagedVaultRule[]>
+  >(() => {
+    const docNameById = new Map(initialKnowledge.map((k) => [k.id, k.title]));
+    const grouped: Record<string, ManagedVaultRule[]> = {};
+    for (const r of initialVaultRules) {
+      const mapped = mapVaultRuleRecord(r, docNameById.get(r.source_doc_id));
+      const list = grouped[r.workspace_id] ?? [];
+      list.push(mapped);
+      grouped[r.workspace_id] = list;
+    }
+    return grouped;
+  });
   const [selectedThreadId, setSelectedThreadId] = useState<string>(
     workspace.threads[0]?.id ?? ""
   );
@@ -511,6 +597,9 @@ export function OmnexAppShell({
   );
   const [draftReadyByThread, setDraftReadyByThread] = useState<
     Record<string, boolean>
+  >({});
+  const [appliedDraftRulesByThread, setAppliedDraftRulesByThread] = useState<
+    Record<string, AppliedVaultRuleRef[]>
   >({});
   const [draftError, setDraftError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
@@ -936,6 +1025,61 @@ export function OmnexAppShell({
     workspace.docs[0] ??
     null;
 
+  const workspaceVaultRules = useMemo(
+    () => vaultRulesByWs[workspace.id] ?? [],
+    [vaultRulesByWs, workspace.id]
+  );
+
+  const workspaceRuleConflicts = useMemo(
+    () => detectVaultRuleConflicts(workspaceVaultRules),
+    [workspaceVaultRules]
+  );
+
+  const activeDocRules = useMemo(
+    () =>
+      activeDoc
+        ? workspaceVaultRules.filter((r) => r.sourceDocId === activeDoc.id)
+        : [],
+    [activeDoc, workspaceVaultRules]
+  );
+
+  const activeDocSegments = useMemo(
+    () =>
+      activeDoc
+        ? buildHighlightedVaultSegments(
+            activeDoc.content,
+            activeDocRules.filter((r) => r.reviewStatus !== "dismissed")
+          )
+        : [],
+    [activeDoc, activeDocRules]
+  );
+
+  const filteredVaultDocs = useMemo(() => {
+    const q = vaultSearch.trim().toLowerCase();
+    return workspace.docs.filter((doc) => {
+      if (
+        q &&
+        !doc.name.toLowerCase().includes(q) &&
+        !doc.summary.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      const docRules = workspaceVaultRules.filter(
+        (r) => r.sourceDocId === doc.id && r.reviewStatus !== "dismissed"
+      );
+      const activeCount = docRules.filter(
+        (r) => r.isActive && r.reviewStatus === "approved"
+      ).length;
+      const pendingCount = docRules.filter(
+        (r) => !r.isActive || r.reviewStatus !== "approved"
+      ).length;
+
+      if (vaultFilter === "active") return activeCount > 0;
+      if (vaultFilter === "review") return pendingCount > 0 || docRules.length === 0;
+      return true;
+    });
+  }, [workspace.docs, vaultSearch, vaultFilter, workspaceVaultRules]);
+
   // To-do entries: ONLY accepted tasks (Ghost Tasks must be explicitly accepted first; survives source deletion)
   const allWorkspaceEntries = workspaceManagedTasks
     .filter((t) => t.status === "accepted")
@@ -950,6 +1094,7 @@ export function OmnexAppShell({
             ? ("explicit" as const)
             : ("relative" as const),
         deadlineCertainty: task.deadlineCertainty,
+        normalizedDueIso: task.normalizedDueIso ?? null,
         addedToCalendar: Boolean(task.addedToCalendar),
         priority: task.priority,
         status: task.status,
@@ -967,11 +1112,22 @@ export function OmnexAppShell({
         threadId: task.sourceId,
         threadTitle: task.provenance.sourceTitle,
         sourceDeleted: Boolean(task.provenance.sourceDeleted),
-        vaultDoc: sourceThread?.vaultDoc ?? activeDoc?.name ?? "Brain Vault",
+        owner: task.owner,
+        taskOrigin: task.taskOrigin ?? "explicit",
+        triggeredByRuleId: task.triggeredByRuleId ?? null,
+        triggeredByRuleTitle: task.triggeredByRuleTitle ?? null,
+        triggeredByDocName: task.triggeredByDocName ?? null,
+        vaultDoc:
+          task.triggeredByDocName ??
+          sourceThread?.vaultDoc ??
+          activeDoc?.name ??
+          "Brain Vault",
         vaultExcerpt:
-          sourceThread?.vaultExcerpt ??
-          activeDoc?.summary ??
-          "No vault document linked yet.",
+          task.triggeredByRuleTitle
+            ? `${task.taskOrigin === "sop_inferred" ? "SOP-inferred" : "Rule-routed"}: ${task.triggeredByRuleTitle}`
+            : (sourceThread?.vaultExcerpt ??
+              activeDoc?.summary ??
+              "No vault document linked yet."),
         startCol: task.calendar.startCol,
         endCol: task.calendar.endCol,
         keywords: task.calendar.keywords,
@@ -979,12 +1135,55 @@ export function OmnexAppShell({
       };
     });
 
-  const visibleTodoEntries = allWorkspaceEntries.filter((entry) => {
-    const isDone = completedTaskIds.includes(entry.id);
-    if (todoFilter === "open") return !isDone;
-    if (todoFilter === "done") return isDone;
-    return true;
-  });
+  const visibleTodoEntries = (() => {
+    const filtered = allWorkspaceEntries.filter((entry) => {
+      const isDone = completedTaskIds.includes(entry.id);
+      if (todoFilter === "open") return !isDone;
+      if (todoFilter === "done") return isDone;
+      return true;
+    });
+
+    const nowIso = new Date().toISOString();
+    const clientTz =
+      typeof Intl !== "undefined"
+        ? Intl.DateTimeFormat().resolvedOptions().timeZone
+        : "UTC";
+
+    const getSortTimestamp = (entry: (typeof filtered)[number]): number => {
+      if (entry.normalizedDueIso) {
+        const m = entry.normalizedDueIso.match(
+          /^(\d{4})-(\d{1,2})-(\d{1,2})(?:T(\d{2}):(\d{2}))?/
+        );
+        if (m) {
+          return Date.UTC(
+            Number(m[1]),
+            Number(m[2]) - 1,
+            Number(m[3]),
+            Number(m[4] ?? "23"),
+            Number(m[5] ?? "59")
+          );
+        }
+      }
+      const resolved =
+        resolveRelativeDeadline(entry.due, nowIso, clientTz) ??
+        resolveRelativeDeadline(entry.exactTime, nowIso, clientTz);
+      if (resolved) {
+        const tm = resolved.normalizedIso.match(/T(\d{2}):(\d{2})$/);
+        return Date.UTC(
+          resolved.year,
+          resolved.month,
+          resolved.day,
+          Number(tm?.[1] ?? "23"),
+          Number(tm?.[2] ?? "59")
+        );
+      }
+      return Number.POSITIVE_INFINITY;
+    };
+
+    return [...filtered].sort(
+      (a, b) => getSortTimestamp(a) - getSortTimestamp(b)
+    );
+  })();
 
   const activeTodoEntry =
     visibleTodoEntries.find((entry) => entry.id === selectedTodoId) ??
@@ -1150,6 +1349,12 @@ export function OmnexAppShell({
     if (embedded) return;
     const remaining = workspace.docs.filter((d) => d.id !== docId);
     setKnowledge((prev) => prev.filter((k) => k.id !== docId));
+    setVaultRulesByWs((prev) => ({
+      ...prev,
+      [workspace.id]: (prev[workspace.id] ?? []).filter(
+        (r) => r.sourceDocId !== docId
+      ),
+    }));
     setSelectedDocId(remaining[0]?.id ?? "");
 
     if (supabaseConfigured && userEmail && UUID_REGEX.test(docId)) {
@@ -1169,6 +1374,355 @@ export function OmnexAppShell({
       }
     } else {
       notify.success("Deleted from Brain Vault");
+    }
+  }
+
+  function updateWorkspaceVaultRules(
+    updater: (prev: ManagedVaultRule[]) => ManagedVaultRule[]
+  ) {
+    setVaultRulesByWs((prev) => ({
+      ...prev,
+      [workspace.id]: updater(prev[workspace.id] ?? []),
+    }));
+  }
+
+  async function handleAnalyzeVaultDoc(doc: {
+    id: string;
+    name: string;
+    content: string;
+  }) {
+    if (embedded || analyzingDocId) return;
+    setAnalyzingDocId(doc.id);
+    setVaultAnalyzeError(null);
+
+    const contentHash = computeVaultContentHash(doc.content);
+    const useLiveAi = Boolean(
+      supabaseConfigured && userEmail && geminiConfigured && UUID_REGEX.test(workspace.id)
+    );
+
+    try {
+      let extracted: ManagedVaultRule[] = [];
+
+      if (useLiveAi) {
+        const res = await fetch("/api/ai/analyze-vault", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspaceId: workspace.id,
+            sourceDocId: doc.id,
+            docTitle: doc.name,
+            content: doc.content,
+          }),
+        });
+
+        const json = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          rules?: Array<{
+            ruleType: ManagedVaultRule["ruleType"];
+            appliesTo: ManagedVaultRule["appliesTo"];
+            title: string;
+            triggerCondition: string;
+            expectedAction: string;
+            defaultOwner: string | null;
+            sourceSnippet: string;
+            evidenceVerified: boolean;
+            fingerprint: string;
+          }>;
+          sourceContentHash?: string;
+        };
+
+        if (!res.ok) {
+          const message =
+            json.error ?? `SOP analysis failed (HTTP ${res.status}).`;
+          setVaultAnalyzeError(message);
+          notify.error(message);
+          return;
+        }
+
+        const effectiveHash = json.sourceContentHash ?? contentHash;
+        extracted = (json.rules ?? []).map((r, idx) => ({
+          id: createClientId(`vr-${idx}`),
+          workspaceId: workspace.id,
+          sourceDocId: doc.id,
+          sourceDocName: doc.name,
+          ruleType: r.ruleType,
+          appliesTo: r.appliesTo,
+          title: r.title,
+          originalTitle: r.title,
+          triggerCondition: r.triggerCondition,
+          expectedAction: r.expectedAction,
+          defaultOwner: r.defaultOwner,
+          defaultOwnerId: null,
+          sourceSnippet: r.sourceSnippet,
+          originalSnippet: r.sourceSnippet,
+          evidenceVerified: r.evidenceVerified,
+          reviewStatus: "pending_review",
+          isActive: false,
+          isStale: false,
+          userEdited: false,
+          sourceContentHash: effectiveHash,
+          fingerprint: r.fingerprint,
+        }));
+      } else {
+        extracted = extractVaultRulesDeterministic({
+          content: doc.content,
+          workspaceId: workspace.id,
+          sourceDocId: doc.id,
+          sourceDocName: doc.name,
+        });
+      }
+
+      const existingForDoc = workspaceVaultRules.filter(
+        (r) => r.sourceDocId === doc.id
+      );
+      const { reconciled, added, skippedCount } = reconcileVaultRules(
+        existingForDoc,
+        extracted,
+        contentHash
+      );
+
+      let finalReconciled = reconciled;
+
+      if (
+        added.length > 0 &&
+        supabaseConfigured &&
+        userEmail &&
+        UUID_REGEX.test(workspace.id) &&
+        UUID_REGEX.test(doc.id)
+      ) {
+        try {
+          const persistRes = await fetch("/api/vault-rules", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              workspaceId: workspace.id,
+              rules: added.map((r) => ({
+                sourceDocId: doc.id,
+                ruleType: r.ruleType,
+                appliesTo: r.appliesTo.length > 0 ? r.appliesTo : ["ghost_tasks", "email_drafts"],
+                title: r.title.slice(0, 200),
+                originalTitle: r.originalTitle.slice(0, 200),
+                triggerCondition: r.triggerCondition.slice(0, 400),
+                expectedAction: r.expectedAction.slice(0, 500),
+                defaultOwner: r.defaultOwner ? r.defaultOwner.slice(0, 120) : null,
+                defaultOwnerId: r.defaultOwnerId,
+                sourceSnippet: (r.sourceSnippet || r.title).slice(0, 1000),
+                originalSnippet: (r.originalSnippet || r.sourceSnippet || r.title).slice(0, 1000),
+                evidenceVerified: r.evidenceVerified,
+                sourceContentHash: r.sourceContentHash.slice(0, 120),
+                fingerprint: r.fingerprint.slice(0, 240),
+              })),
+            }),
+          });
+          if (persistRes.ok) {
+            const persistJson = (await persistRes.json()) as {
+              rules?: VaultRuleRecord[];
+            };
+            if (persistJson.rules && persistJson.rules.length > 0) {
+              const idByFingerprint = new Map(
+                persistJson.rules.map((row) => [row.fingerprint, row.id])
+              );
+              finalReconciled = reconciled.map((rule) => {
+                const persistedId = idByFingerprint.get(rule.fingerprint);
+                return persistedId ? { ...rule, id: persistedId } : rule;
+              });
+            }
+            router.refresh();
+          } else {
+            const errJson = (await persistRes.json().catch(() => ({}))) as {
+              error?: string;
+            };
+            notify.error(
+              errJson.error
+                ? `Could not save Vault rules: ${errJson.error}`
+                : `Could not save Vault rules (HTTP ${persistRes.status}).`
+            );
+          }
+        } catch {
+          notify.error("Network error while saving Vault rules.");
+        }
+      }
+
+      updateWorkspaceVaultRules((prev) => [
+        ...prev.filter((r) => r.sourceDocId !== doc.id),
+        ...finalReconciled,
+      ]);
+
+      if (added.length > 0) {
+        notify.success(
+          `Extracted ${added.length} ${added.length === 1 ? "rule" : "rules"} · Review & approve to activate`
+        );
+      } else if (skippedCount > 0) {
+        notify.info("No new rules found — existing rules preserved.");
+      } else {
+        notify.info("No actionable SOPs or policies detected in this document.");
+      }
+    } catch {
+      const message = "Network error while analyzing Brain Vault document.";
+      setVaultAnalyzeError(message);
+      notify.error(message);
+    } finally {
+      setAnalyzingDocId(null);
+    }
+  }
+
+  function handleToggleVaultRuleActive(ruleId: string, nextActive: boolean) {
+    updateWorkspaceVaultRules((prev) =>
+      prev.map((r) =>
+        r.id === ruleId
+          ? {
+              ...r,
+              isActive: nextActive,
+              reviewStatus: nextActive ? "approved" : "pending_review",
+              isStale: false,
+            }
+          : r
+      )
+    );
+
+    if (supabaseConfigured && userEmail && UUID_REGEX.test(ruleId)) {
+      void fetch("/api/vault-rules", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: ruleId,
+          isActive: nextActive,
+          reviewStatus: nextActive ? "approved" : "pending_review",
+          isStale: false,
+        }),
+      })
+        .then((res) => {
+          if (res.ok) router.refresh();
+        })
+        .catch(() => {});
+    }
+
+    notify.success(
+      nextActive
+        ? "Rule approved & activated for this workspace"
+        : "Rule deactivated (pending approval)"
+    );
+  }
+
+  function handleEditVaultRule(ruleId: string, patch: VaultRuleEditPatch) {
+    updateWorkspaceVaultRules((prev) =>
+      prev.map((r) =>
+        r.id === ruleId
+          ? {
+              ...r,
+              title: patch.title,
+              triggerCondition: patch.triggerCondition,
+              expectedAction: patch.expectedAction,
+              defaultOwner: patch.defaultOwner,
+              userEdited: true,
+              isStale: false,
+            }
+          : r
+      )
+    );
+
+    if (supabaseConfigured && userEmail && UUID_REGEX.test(ruleId)) {
+      void fetch("/api/vault-rules", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: ruleId,
+          title: patch.title,
+          triggerCondition: patch.triggerCondition,
+          expectedAction: patch.expectedAction,
+          defaultOwner: patch.defaultOwner,
+          userEdited: true,
+          isStale: false,
+        }),
+      })
+        .then((res) => {
+          if (res.ok) router.refresh();
+        })
+        .catch(() => {});
+    }
+
+    notify.success("Rule updated");
+  }
+
+  function handleDismissVaultRule(ruleId: string) {
+    updateWorkspaceVaultRules((prev) =>
+      prev.map((r) =>
+        r.id === ruleId
+          ? { ...r, reviewStatus: "dismissed", isActive: false }
+          : r
+      )
+    );
+
+    if (supabaseConfigured && userEmail && UUID_REGEX.test(ruleId)) {
+      void fetch("/api/vault-rules", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: ruleId,
+          reviewStatus: "dismissed",
+          isActive: false,
+        }),
+      })
+        .then((res) => {
+          if (res.ok) router.refresh();
+        })
+        .catch(() => {});
+    }
+  }
+
+  function handleRestoreVaultRule(ruleId: string) {
+    updateWorkspaceVaultRules((prev) =>
+      prev.map((r) =>
+        r.id === ruleId
+          ? { ...r, reviewStatus: "pending_review", isActive: false }
+          : r
+      )
+    );
+
+    if (supabaseConfigured && userEmail && UUID_REGEX.test(ruleId)) {
+      void fetch("/api/vault-rules", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: ruleId,
+          reviewStatus: "pending_review",
+          isActive: false,
+        }),
+      })
+        .then((res) => {
+          if (res.ok) router.refresh();
+        })
+        .catch(() => {});
+    }
+  }
+
+  async function handleDeleteVaultRule(ruleId: string) {
+    updateWorkspaceVaultRules((prev) => prev.filter((r) => r.id !== ruleId));
+
+    if (supabaseConfigured && userEmail && UUID_REGEX.test(ruleId)) {
+      try {
+        const res = await fetch(
+          `/api/vault-rules?id=${encodeURIComponent(ruleId)}`,
+          { method: "DELETE" }
+        );
+        if (!res.ok) {
+          notify.error("Could not delete rule from database.");
+          return;
+        }
+        router.refresh();
+      } catch {
+        notify.error("Network error while deleting rule.");
+        return;
+      }
+    }
+    notify.success("Rule deleted");
+  }
+
+  function handleFocusVaultRuleSnippet(ruleId: string) {
+    setLinkedVaultRuleId(ruleId);
+    const el = vaultHighlightRefs.current[ruleId];
+    if (el) {
+      el.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }
 
@@ -1210,6 +1764,22 @@ export function OmnexAppShell({
         if (!res.ok || !res.body) {
           const err = (await res.json().catch(() => ({}))) as { error?: string };
           throw new Error(err.error ?? "Draft generation failed");
+        }
+        const appliedHeader = res.headers.get("X-Omnex-Applied-Rules");
+        if (appliedHeader) {
+          try {
+            const parsedRules = JSON.parse(
+              decodeURIComponent(appliedHeader)
+            ) as AppliedVaultRuleRef[];
+            if (Array.isArray(parsedRules)) {
+              setAppliedDraftRulesByThread((prev) => ({
+                ...prev,
+                [activeThread.id]: parsedRules,
+              }));
+            }
+          } catch {
+            // Ignore malformed header
+          }
         }
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -1747,6 +2317,10 @@ export function OmnexAppShell({
           evidenceVerified?: boolean;
           priority?: "high" | "medium" | "low";
           sourceSnippet: string;
+          taskOrigin?: "explicit" | "sop_inferred";
+          triggeredByRuleId?: string | null;
+          triggeredByRuleTitle?: string | null;
+          triggeredByDocName?: string | null;
         }>;
       };
       extractionMode = "live_ai";
@@ -1778,6 +2352,10 @@ export function OmnexAppShell({
         originalSnippet: item.sourceSnippet,
         status: "pending",
         addedToCalendar: false,
+        taskOrigin: item.taskOrigin ?? "explicit",
+        triggeredByRuleId: item.triggeredByRuleId ?? null,
+        triggeredByRuleTitle: item.triggeredByRuleTitle ?? null,
+        triggeredByDocName: item.triggeredByDocName ?? null,
         calendar: {
           startCol: 2,
           endCol: 4,
@@ -2145,31 +2723,54 @@ export function OmnexAppShell({
    * Requirement #2: Deleting a manual capture NEVER cascade-deletes accepted To-do tasks.
    * Surviving accepted tasks retain minimum provenance metadata (`sourceDeleted: true`).
    */
-  function handleDeleteManualCapture(capture: ManualCaptureThread) {
+  async function handleDeleteManualCapture(thread: PreviewThread) {
     setDeletedSourceIdsByWs((prev) => ({
       ...prev,
-      [workspace.id]: [...(prev[workspace.id] ?? []), capture.id],
+      [workspace.id]: [...(prev[workspace.id] ?? []), thread.id],
+    }));
+    setKnowledge((prev) => prev.filter((k) => k.id !== thread.id));
+    setManualCapturesByWs((prev) => ({
+      ...prev,
+      [workspace.id]: (prev[workspace.id] ?? []).filter(
+        (item) => item.id !== thread.id
+      ),
     }));
     updateWorkspaceTasks((list) =>
       list
-        .filter((t) => !(t.sourceId === capture.id && t.status !== "accepted"))
+        .filter((t) => !(t.sourceId === thread.id && t.status !== "accepted"))
         .map((t) =>
-          t.sourceId === capture.id
+          t.sourceId === thread.id
             ? {
-              ...t,
-              provenance: {
-                ...t.provenance,
-                sourceDeleted: true,
-              },
-            }
+                ...t,
+                provenance: {
+                  ...t.provenance,
+                  sourceDeleted: true,
+                },
+              }
             : t
         )
     );
-    const nextFallback = allThreads.find((t) => t.id !== capture.id);
-    if (nextFallback) {
-      setSelectedThreadId(nextFallback.id);
+    const nextFallback = allThreads.find((t) => t.id !== thread.id);
+    setSelectedThreadId(nextFallback?.id ?? "");
+
+    if (supabaseConfigured && userEmail && UUID_REGEX.test(thread.id)) {
+      try {
+        const res = await fetch(
+          `/api/knowledge?id=${encodeURIComponent(thread.id)}`,
+          { method: "DELETE" }
+        );
+        if (!res.ok) {
+          notify.error("Could not delete context from database.");
+          return;
+        }
+        router.refresh();
+      } catch {
+        notify.error("Network error while deleting context.");
+        return;
+      }
     }
-    notify.success("Capture deleted · Accepted To-do tasks preserved");
+
+    notify.success("Context deleted · Accepted To-do tasks preserved");
   }
 
   async function handleAddVaultDoc(payload: {
@@ -2281,37 +2882,67 @@ export function OmnexAppShell({
     notify.success("Added to To-do");
   }
 
-  function handleDeleteTodoTask(taskId: string) {
+  async function handleDeleteTodoTask(taskId: string) {
+    const target = workspaceManagedTasks.find((t) => t.id === taskId);
+    const dbTaskId = target?.acceptedTaskId ?? taskId;
+
     updateWorkspaceTasks((list) => list.filter((t) => t.id !== taskId));
-    setCompletedTaskIds((prev) => prev.filter((id) => id !== taskId));
+    setCompletedTaskIds((prev) =>
+      prev.filter((id) => id !== taskId && id !== dbTaskId)
+    );
     if (selectedTodoId === taskId) setSelectedTodoId("");
 
     if (supabaseConfigured && userEmail) {
-      void fetch(`/api/tasks?id=${encodeURIComponent(taskId)}`, {
-        method: "DELETE",
-      })
-        .then((res) => {
-          if (res.ok) router.refresh();
-        })
-        .catch(() => {});
+      try {
+        const requests: Promise<Response>[] = [];
+        if (UUID_REGEX.test(dbTaskId)) {
+          requests.push(
+            fetch(`/api/tasks?id=${encodeURIComponent(dbTaskId)}`, {
+              method: "DELETE",
+            })
+          );
+        }
+        if (UUID_REGEX.test(taskId)) {
+          requests.push(
+            fetch(`/api/ghost-tasks?id=${encodeURIComponent(taskId)}`, {
+              method: "DELETE",
+            })
+          );
+        }
+        const results = await Promise.all(requests);
+        if (results.some((r) => !r.ok)) {
+          notify.error("Could not delete task from database.");
+          return;
+        }
+        router.refresh();
+      } catch {
+        notify.error("Network error while deleting task.");
+        return;
+      }
     }
     notify.success("Task deleted");
   }
 
   function handleToggleCompleteTask(taskId: string) {
+    const target = workspaceManagedTasks.find((t) => t.id === taskId);
+    const dbTaskId = target?.acceptedTaskId ?? taskId;
     const willBeDone = !completedTaskIds.includes(taskId);
     setCompletedTaskIds((prev) =>
       willBeDone ? [...prev, taskId] : prev.filter((id) => id !== taskId)
     );
-    if (supabaseConfigured && userEmail) {
+    if (supabaseConfigured && userEmail && UUID_REGEX.test(dbTaskId)) {
       void fetch("/api/tasks", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: taskId,
+          id: dbTaskId,
           status: willBeDone ? "done" : "todo",
         }),
-      }).catch(() => {});
+      })
+        .then((res) => {
+          if (res.ok) router.refresh();
+        })
+        .catch(() => {});
     }
   }
 
@@ -2773,6 +3404,7 @@ export function OmnexAppShell({
               const Icon = item.icon;
               const isActive = activeView === item.id;
               const isThreadsItem = item.id === "threads";
+              const isVaultItem = item.id === "vault";
               const href = buildWorkspacePath(workspace.name, item.section);
 
               return (
@@ -2789,6 +3421,7 @@ export function OmnexAppShell({
                       href={href}
                       onClick={(e) => {
                         if (isThreadsItem) setThreadsDropdownOpen(true);
+                        if (isVaultItem) setVaultDropdownOpen(true);
                         if (embedded) {
                           e.preventDefault();
                           setEmbeddedSection(item.section);
@@ -2822,6 +3455,24 @@ export function OmnexAppShell({
                             className={cn(
                               "size-3 transition-transform duration-150",
                               threadsDropdownOpen && "rotate-180"
+                            )}
+                            strokeWidth={1.75}
+                          />
+                        </button>
+                      ) : isVaultItem ? (
+                        <button
+                          type="button"
+                          aria-label="Toggle Brain Vault documents list"
+                          aria-expanded={vaultDropdownOpen}
+                          onClick={() =>
+                            setVaultDropdownOpen((prev) => !prev)
+                          }
+                          className="inline-flex size-4 cursor-pointer items-center justify-center rounded hover:text-foreground"
+                        >
+                          <ChevronDown
+                            className={cn(
+                              "size-3 transition-transform duration-150",
+                              vaultDropdownOpen && "rotate-180"
                             )}
                             strokeWidth={1.75}
                           />
@@ -2965,6 +3616,143 @@ export function OmnexAppShell({
                                 </span>
                                 <span className="shrink-0 text-[9px] text-muted-foreground/70">
                                   {thread.time}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  ) : null}
+
+                  {/* Nested Brain Vault Dropdown (mirrors Incoming Threads search/filter/list) */}
+                  {isVaultItem && vaultDropdownOpen ? (
+                    <div className="ml-3.5 flex flex-col gap-1.5 border-l border-border pl-2">
+                      <div className="flex flex-col gap-1">
+                        <div className="relative flex items-center">
+                          <Search
+                            className="pointer-events-none absolute left-2 size-3 text-muted-foreground"
+                            strokeWidth={1.6}
+                          />
+                          <input
+                            type="search"
+                            value={vaultSearch}
+                            onChange={(e) => setVaultSearch(e.target.value)}
+                            placeholder="Filter docs..."
+                            aria-label="Filter Brain Vault documents"
+                            className="h-6.5 w-full rounded border border-border bg-white/[0.02] pr-2 pl-6 text-[11px] text-foreground placeholder:text-muted-foreground/70 focus:border-white/20 focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[9px]">
+                          <div className="flex items-center gap-1">
+                            {(
+                              [
+                                { id: "all", label: "All" },
+                                { id: "active", label: "Active" },
+                                { id: "review", label: "Review" },
+                              ] as const
+                            ).map((f) => (
+                              <button
+                                key={f.id}
+                                type="button"
+                                onClick={() => setVaultFilter(f.id)}
+                                className={cn(
+                                  "cursor-pointer rounded border px-1.5 py-0.5 transition-colors duration-150",
+                                  vaultFilter === f.id
+                                    ? "border-primary/40 bg-primary/12 text-foreground"
+                                    : "border-transparent text-muted-foreground hover:text-foreground"
+                                )}
+                              >
+                                {f.label}
+                              </button>
+                            ))}
+                          </div>
+                          {!embedded ? (
+                            <button
+                              type="button"
+                              onClick={() => setAddDocOpen(true)}
+                              className="inline-flex cursor-pointer items-center gap-0.5 rounded border border-border px-1.5 py-0.5 text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                            >
+                              <Plus className="size-2.5" strokeWidth={1.8} />
+                              <span>Add</span>
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {filteredVaultDocs.length === 0 ? (
+                        <div className="rounded-md border border-dashed border-border/80 px-2 py-3 text-center text-[11px] text-muted-foreground">
+                          {vaultSearch || vaultFilter !== "all"
+                            ? "No matching docs"
+                            : "No Brain Vault docs"}
+                        </div>
+                      ) : (
+                        filteredVaultDocs.map((doc) => {
+                          const isSelected =
+                            activeView === "vault" && doc.id === activeDoc?.id;
+                          const docRules = workspaceVaultRules.filter(
+                            (r) =>
+                              r.sourceDocId === doc.id &&
+                              r.reviewStatus !== "dismissed"
+                          );
+                          const activeRuleCount = docRules.filter(
+                            (r) => r.isActive && r.reviewStatus === "approved"
+                          ).length;
+                          const pendingRuleCount =
+                            docRules.length - activeRuleCount;
+
+                          return (
+                            <button
+                              key={doc.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => {
+                                setSelectedDocId(doc.id);
+                                setVaultAnalyzeError(null);
+                                setLinkedVaultRuleId(null);
+                                if (effectiveSection !== "brain_vault") {
+                                  navigateWorkspace(
+                                    workspace.name,
+                                    "brain_vault"
+                                  );
+                                }
+                              }}
+                              className={cn(
+                                "flex cursor-pointer flex-col gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
+                                isSelected
+                                  ? "bg-white/[0.06] text-foreground"
+                                  : "text-muted-foreground hover:bg-white/[0.03] hover:text-foreground"
+                              )}
+                            >
+                              <div className="flex items-center justify-between gap-1.5">
+                                <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[11px] font-medium leading-tight">
+                                  <FileText
+                                    className="size-3 shrink-0 text-primary"
+                                    strokeWidth={1.6}
+                                  />
+                                  <span className="truncate">{doc.name}</span>
+                                </span>
+                                {activeRuleCount > 0 ? (
+                                  <span className="shrink-0 rounded border border-[#4cc38a]/35 bg-[#4cc38a]/10 px-1 py-px font-mono text-[9px] tabular-nums text-[#4cc38a]">
+                                    {activeRuleCount}
+                                  </span>
+                                ) : pendingRuleCount > 0 ? (
+                                  <span className="shrink-0 rounded border border-primary/35 bg-primary/10 px-1 py-px font-mono text-[9px] tabular-nums text-primary">
+                                    {pendingRuleCount}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <div className="flex items-center justify-between gap-1 font-mono text-[10px] text-muted-foreground">
+                                <span className="truncate">
+                                  {activeRuleCount > 0
+                                    ? `${activeRuleCount} active`
+                                    : pendingRuleCount > 0
+                                      ? `${pendingRuleCount} to review`
+                                      : "Not analyzed"}
+                                </span>
+                                <span className="shrink-0 text-[9px] text-muted-foreground/70">
+                                  {doc.updated}
                                 </span>
                               </div>
                             </button>
@@ -3132,16 +3920,21 @@ export function OmnexAppShell({
                       <Archive className="size-3" strokeWidth={1.6} />
                     </button>
 
-                    {activeManualCapture ? (
+                    {!embedded && (activeManualCapture || !usePreviewDemoData) ? (
                       <>
                         <button
                           type="button"
                           onClick={() => {
+                            const inferredType: ManualCaptureContentType =
+                              activeManualCapture?.contentType ??
+                              (activeThread.sourceChannel.type === "email"
+                                ? "email"
+                                : "other");
                             setEditingCapture({
-                              sourceId: activeManualCapture.id,
-                              contentType: activeManualCapture.contentType,
-                              sourceTitle: activeManualCapture.title,
-                              rawText: activeManualCapture.body,
+                              sourceId: activeThread.id,
+                              contentType: inferredType,
+                              sourceTitle: activeThread.title,
+                              rawText: activeThread.body,
                             });
                             setCaptureError(null);
                             setCaptureDialogOpen(true);
@@ -3153,10 +3946,10 @@ export function OmnexAppShell({
                         </button>
                         <button
                           type="button"
-                          aria-label="Delete manual capture"
-                          title="Delete capture (accepted To-do tasks are preserved)"
+                          aria-label="Delete context"
+                          title="Delete context (accepted To-do tasks are preserved)"
                           onClick={() =>
-                            handleDeleteManualCapture(activeManualCapture)
+                            void handleDeleteManualCapture(activeThread)
                           }
                           className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-border bg-white/[0.02] text-muted-foreground transition-colors duration-150 hover:border-destructive/40 hover:text-destructive"
                         >
@@ -3499,6 +4292,24 @@ export function OmnexAppShell({
                   id: d.id,
                   name: d.name,
                 }))}
+                appliedVaultRules={
+                  activeThread && appliedDraftRulesByThread[activeThread.id]
+                    ? appliedDraftRulesByThread[activeThread.id]
+                    : activeThread
+                      ? rankRelevantVaultRules(
+                          workspaceVaultRules,
+                          `${activeThread.title} ${activeThread.body}`,
+                          "email_drafts",
+                          6
+                        ).map((r) => ({
+                          id: r.id,
+                          title: r.title,
+                          ruleType: r.ruleType,
+                          sourceDocId: r.sourceDocId,
+                          sourceDocName: r.sourceDocName ?? null,
+                        }))
+                      : []
+                }
                 onChangeDraft={(next) => {
                   setDraftText(next);
                   if (activeDraftReady && activeThread) {
@@ -3517,6 +4328,11 @@ export function OmnexAppShell({
                   setSelectedDocId(docId);
                   navigateWorkspace(workspace.name, "brain_vault");
                 }}
+                onOpenVaultRule={(docId, ruleId) => {
+                  setSelectedDocId(docId);
+                  setLinkedVaultRuleId(ruleId);
+                  navigateWorkspace(workspace.name, "brain_vault");
+                }}
                 onCopySuccess={() => {
                   if (activeThread) {
                     logActivity(activeThread.id, "Draft copied to clipboard");
@@ -3527,16 +4343,16 @@ export function OmnexAppShell({
           </div>
         ) : null}
 
-        {/* VIEW 2: BRAIN VAULT (Resizable Split) */}
+        {/* VIEW 2: BRAIN VAULT (3-Pane: Left Rail Doc List | Center Document Viewer | Right Workspace Rules & SOPs) */}
         {activeView === "vault" ? (
           <div
             ref={splitContainerRef}
-            className="animate-pane-enter relative grid grid-cols-1 lg:grid-cols-[var(--split-left)_minmax(0,1fr)]"
+            className="animate-pane-enter relative grid grid-cols-1 lg:min-h-0 lg:grid-cols-[var(--split-left)_minmax(0,1fr)] lg:overflow-hidden"
             style={{ "--split-left": `${splitPct.vault}%` } as React.CSSProperties}
           >
             {!embedded ? (
               <ResizeHandle
-                label="Resize Brain Vault list and document panels"
+                label="Resize Brain Vault document and rules panels"
                 className="left-[var(--split-left)]"
                 valueNow={Math.round(splitPct.vault)}
                 valueMin={28}
@@ -3545,89 +4361,14 @@ export function OmnexAppShell({
                 onReset={handleResetInnerSplit}
               />
             ) : null}
-            <div className="flex flex-col gap-3 border-b border-border bg-[#0b0c0f] p-5 lg:border-r lg:border-b-0 lg:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-foreground">
-                    Brain Vault documents
-                  </span>
-                  <span className="font-mono text-[10px] text-muted-foreground">
-                    {workspace.shortName} only
-                  </span>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    if (!embedded) setAddDocOpen(true);
-                  }}
-                  className="h-7 gap-1 px-2.5 text-[11px]"
-                >
-                  <Plus className="size-3" strokeWidth={1.8} />
-                  <span>Add document</span>
-                </Button>
-              </div>
 
-              <div className="flex flex-col gap-2">
-                {workspace.docs.length === 0 ? (
-                  <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-border bg-white/[0.015] p-4 text-xs text-muted-foreground">
-                    <span>No Brain Vault documents in {workspace.name} yet.</span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setAddDocOpen(true)}
-                      className="h-7 gap-1 px-2.5 text-[11px]"
-                    >
-                      <Plus className="size-3" strokeWidth={1.8} />
-                      <span>Add document</span>
-                    </Button>
-                  </div>
-                ) : (
-                  workspace.docs.map((doc) => {
-                    const isSelected = doc.id === activeDoc?.id;
-                    return (
-                      <button
-                        key={doc.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => setSelectedDocId(doc.id)}
-                        className={cn(
-                          "flex cursor-pointer flex-col gap-1 rounded-lg border p-3.5 text-left transition-colors duration-150",
-                          isSelected
-                            ? "border-primary/45 bg-[#161522]"
-                            : "border-border bg-white/[0.02] hover:bg-white/[0.04]"
-                        )}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-foreground">
-                            <FileText
-                              className="size-3.5 text-primary"
-                              strokeWidth={1.6}
-                            />
-                            {doc.name}
-                          </span>
-                          <span className="font-mono text-[10px] text-muted-foreground">
-                            {doc.updated}
-                          </span>
-                        </div>
-                        <span className="text-xs text-muted-foreground">
-                          {doc.summary}
-                        </span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-between gap-6 bg-[#111216] p-5 lg:p-6">
+            {/* CENTER PANE: Selected Brain Vault Document Viewer */}
+            <div className="flex flex-col justify-between gap-4 border-b border-border bg-[#0b0c0f] p-5 lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-b-0 lg:p-6">
               {activeDoc ? (
-                <div className="flex flex-col gap-4">
-                  <div className="flex items-center justify-between border-b border-border pb-3">
-                    <div className="flex flex-col gap-0.5">
-                      <h1 className="font-mono text-sm font-medium text-foreground">
+                <div className="flex min-h-0 flex-1 flex-col gap-4">
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <h1 className="truncate font-mono text-sm font-medium text-foreground">
                         {activeDoc.name}
                       </h1>
                       <span className="text-xs text-muted-foreground">
@@ -3635,10 +4376,22 @@ export function OmnexAppShell({
                         {activeDoc.updated}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                       <span className="rounded border border-[#4cc38a]/35 bg-[#4cc38a]/10 px-2 py-0.5 font-mono text-[10px] text-[#4cc38a]">
                         Workspace only
                       </span>
+                      {!embedded ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setAddDocOpen(true)}
+                          className="h-7 gap-1 px-2 text-[11px]"
+                        >
+                          <Plus className="size-3" strokeWidth={1.8} />
+                          <span>Add doc</span>
+                        </Button>
+                      ) : null}
                       {!embedded ? (
                         <button
                           type="button"
@@ -3653,20 +4406,64 @@ export function OmnexAppShell({
                     </div>
                   </div>
 
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
-                    {activeDoc.content}
-                  </p>
+                  <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pr-1">
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
+                      {activeDocSegments.map((seg, idx) =>
+                        seg.ruleId ? (
+                          <span
+                            key={`${seg.ruleId}-${idx}`}
+                            ref={(el) => {
+                              if (seg.ruleId) {
+                                vaultHighlightRefs.current[seg.ruleId] = el;
+                              }
+                            }}
+                            onMouseEnter={() =>
+                              setLinkedVaultRuleId(seg.ruleId ?? null)
+                            }
+                            onMouseLeave={() => setLinkedVaultRuleId(null)}
+                            className={cn(
+                              "cursor-pointer rounded px-0.5 transition-colors duration-150",
+                              linkedVaultRuleId === seg.ruleId
+                                ? "bg-primary/25 text-foreground ring-1 ring-primary/50"
+                                : "bg-primary/10 text-foreground/95 hover:bg-primary/20"
+                            )}
+                          >
+                            {seg.text}
+                          </span>
+                        ) : (
+                          <span key={`plain-${idx}`}>{seg.text}</span>
+                        )
+                      )}
+                    </p>
+                  </div>
                 </div>
               ) : (
-                <div className="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-center text-xs text-muted-foreground">
-                  <BookOpen className="size-5 text-muted-foreground/60" strokeWidth={1.5} />
-                  <span>Select or add a document to inspect its contents.</span>
+                <div className="flex flex-1 flex-col items-center justify-center gap-3 py-12 text-center text-xs text-muted-foreground">
+                  <BookOpen
+                    className="size-5 text-muted-foreground/60"
+                    strokeWidth={1.5}
+                  />
+                  <span>
+                    No Brain Vault document selected in {workspace.name}.
+                  </span>
+                  {!embedded ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setAddDocOpen(true)}
+                      className="h-7 gap-1 px-2.5 text-[11px]"
+                    >
+                      <Plus className="size-3" strokeWidth={1.8} />
+                      <span>Add document</span>
+                    </Button>
+                  ) : null}
                 </div>
               )}
 
-              <div className="flex items-center justify-between rounded-lg border border-border bg-white/[0.02] px-3.5 py-2.5 text-xs text-muted-foreground">
+              <div className="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-border bg-white/[0.02] px-3.5 py-2.5 text-xs text-muted-foreground">
                 <span>
-                  Used to ground replies strictly inside{" "}
+                  Approved rules apply strictly inside{" "}
                   <span className="text-foreground">{workspace.name}</span>.
                 </span>
                 <Link
@@ -3684,6 +4481,28 @@ export function OmnexAppShell({
                 </Link>
               </div>
             </div>
+
+            {/* RIGHT PANE: AI-Inferred Workspace Rules & SOPs */}
+            <VaultRulesPanel
+              docId={activeDoc?.id ?? null}
+              docName={activeDoc?.name ?? null}
+              rules={activeDocRules}
+              conflicts={workspaceRuleConflicts}
+              isAnalyzing={Boolean(activeDoc && analyzingDocId === activeDoc.id)}
+              analyzeError={vaultAnalyzeError}
+              highlightedRuleId={linkedVaultRuleId}
+              onHighlightRule={setLinkedVaultRuleId}
+              onFocusSnippet={handleFocusVaultRuleSnippet}
+              onAnalyze={() => {
+                if (activeDoc) void handleAnalyzeVaultDoc(activeDoc);
+              }}
+              onToggleActive={handleToggleVaultRuleActive}
+              onSaveEdit={handleEditVaultRule}
+              onDismiss={handleDismissVaultRule}
+              onRestore={handleRestoreVaultRule}
+              onDelete={(ruleId) => void handleDeleteVaultRule(ruleId)}
+              disabled={embedded}
+            />
           </div>
         ) : null}
 
@@ -3885,6 +4704,7 @@ export function OmnexAppShell({
                       id: entry.id,
                       title: entry.title,
                       due: entry.due,
+                      normalizedDueIso: entry.normalizedDueIso,
                       exactTime: entry.exactTime,
                       endCol: entry.endCol,
                       done: completedTaskIds.includes(entry.id),
@@ -3980,16 +4800,46 @@ export function OmnexAppShell({
                         {activeTodoEntry.sender} · {activeTodoEntry.threadTitle}
                       </span>
                     </div>
-                    <div className="flex flex-col gap-0.5 rounded-lg border border-border bg-[#0b0c0f] p-3">
-                      <span className="font-mono text-[10px] text-muted-foreground">
-                        Linked Brain Vault doc
-                      </span>
+                    <div className="flex flex-col gap-1 rounded-lg border border-border bg-[#0b0c0f] p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {activeTodoEntry.triggeredByRuleTitle
+                            ? activeTodoEntry.taskOrigin === "sop_inferred"
+                              ? "Triggered by Brain Vault SOP"
+                              : "Routed by Brain Vault rule"
+                            : "Linked Brain Vault doc"}
+                        </span>
+                        {activeTodoEntry.owner ? (
+                          <span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-px font-mono text-[9px] text-primary">
+                            Owner: {activeTodoEntry.owner}
+                          </span>
+                        ) : null}
+                      </div>
                       <span className="font-mono text-xs text-foreground">
                         {activeTodoEntry.vaultDoc}
                       </span>
                       <span className="text-[11px] text-muted-foreground">
                         {activeTodoEntry.vaultExcerpt}
                       </span>
+                      {activeTodoEntry.triggeredByRuleId ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const matchedRule = workspaceVaultRules.find(
+                              (r) => r.id === activeTodoEntry.triggeredByRuleId
+                            );
+                            if (matchedRule) {
+                              setSelectedDocId(matchedRule.sourceDocId);
+                              setLinkedVaultRuleId(matchedRule.id);
+                            }
+                            navigateWorkspace(workspace.name, "brain_vault");
+                          }}
+                          className="mt-1 inline-flex w-fit cursor-pointer items-center gap-1 font-mono text-[10px] text-primary hover:underline"
+                        >
+                          <span>Inspect rule in Brain Vault</span>
+                          <ArrowUpRight className="size-3" strokeWidth={1.6} />
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -4070,6 +4920,44 @@ export function OmnexAppShell({
           }));
           notify.success(`AI behavior set to ${next}`);
         }}
+        onDeleteWorkspace={
+          embedded
+            ? undefined
+            : async () => {
+                const targetId = workspace.id;
+                const targetName = workspace.name;
+                if (supabaseConfigured && userEmail && UUID_REGEX.test(targetId)) {
+                  const res = await fetch(
+                    `/api/workspaces?id=${encodeURIComponent(targetId)}`,
+                    { method: "DELETE" }
+                  );
+                  if (!res.ok) {
+                    const err = (await res.json().catch(() => ({}))) as {
+                      error?: string;
+                    };
+                    notify.error(err.error ?? "Failed to delete workspace");
+                    return;
+                  }
+                }
+
+                const remaining = workspaces.filter((w) => w.id !== targetId);
+                setWorkspaces(remaining);
+                setKnowledge((prev) =>
+                  prev.filter((k) => k.workspace_id !== targetId)
+                );
+                setSettingsOpen(false);
+                notify.success(`Deleted workspace "${targetName}"`);
+
+                if (remaining.length > 0) {
+                  router.push(
+                    buildWorkspacePath(remaining[0]!.name, "incoming_threads")
+                  );
+                } else {
+                  router.push("/");
+                }
+                router.refresh();
+              }
+        }
       />
 
       {/* Quick-add dialogs for Brain Vault and To-do */}

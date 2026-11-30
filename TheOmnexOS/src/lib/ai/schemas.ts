@@ -155,6 +155,20 @@ export const ghostTaskItemSchema = z.object({
   sourceSnippet: z
     .string()
     .describe("Exact verbatim quote from the text showing the commitment or request"),
+  taskOrigin: z
+    .enum(["explicit", "sop_inferred"])
+    .optional()
+    .default("explicit")
+    .describe(
+      "'explicit' if the task is stated directly in the message; 'sop_inferred' if the task is triggered by an approved Workspace Brain Vault SOP rule whose trigger condition is genuinely satisfied by the message."
+    ),
+  triggeredByRuleId: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      "ID of the approved Workspace Brain Vault rule that triggered this task or assigned its owner, or null if not driven by a Vault rule."
+    ),
 });
 
 export const extractTasksOutputSchema = z.object({
@@ -216,6 +230,103 @@ export const ghostCandidateUpdateSchema = z.object({
   dueDate: z.string().trim().max(120).nullable().optional(),
   deadlineCertainty: deadlineCertaintySchema.optional(),
   priority: z.enum(["low", "medium", "high"]).optional(),
+  userEdited: z.boolean().optional(),
+});
+
+export const vaultRuleTypeSchema = z.enum([
+  "owner_routing",
+  "sop_trigger",
+  "sla_deadline",
+  "escalation_rule",
+  "response_policy",
+  "response_style",
+  "communication_guardrail",
+]);
+
+export const vaultRuleTargetSchema = z.enum(["ghost_tasks", "email_drafts"]);
+
+export const analyzeVaultRequestSchema = z.object({
+  workspaceId: z.string().uuid("Invalid workspace ID"),
+  sourceDocId: z.string().uuid("Invalid document ID"),
+  docTitle: z.string().trim().min(1).max(160),
+  content: z
+    .string()
+    .trim()
+    .min(10, "Document needs at least 10 characters to analyze")
+    .max(20000),
+});
+
+export const vaultRuleExtractedItemSchema = z.object({
+  ruleType: vaultRuleTypeSchema.describe(
+    "Classify the rule: owner_routing (default owner/team), sop_trigger (when X -> do Y), sla_deadline (turnaround/deadline standard), escalation_rule (exceptions/disputes -> approver/team), response_policy (policy requirements in replies), response_style (tone/voice), communication_guardrail (prohibitions/never promise X)."
+  ),
+  appliesTo: z
+    .array(vaultRuleTargetSchema)
+    .min(1)
+    .default(["ghost_tasks", "email_drafts"])
+    .describe("Which AI workflows this rule governs: ghost_tasks, email_drafts, or both."),
+  title: z.string().describe("Short, clear rule name (max 80 chars)"),
+  triggerCondition: z
+    .string()
+    .describe(
+      "Specific condition under which this rule activates (e.g. 'Client requests a refund within 14 days'). Never fabricate overly broad triggers."
+    ),
+  expectedAction: z
+    .string()
+    .describe(
+      "Exact required or prohibited action matching the modality ('must' vs 'may' vs 'never') of the source text."
+    ),
+  defaultOwner: z
+    .string()
+    .nullable()
+    .describe(
+      "Responsible person or team ONLY if explicitly named in the document, otherwise null."
+    ),
+  sourceSnippet: z
+    .string()
+    .describe("Exact verbatim quote from the document supporting this rule."),
+});
+
+export const extractVaultRulesOutputSchema = z.object({
+  summary: z.string().describe("One-sentence summary of the document's operational purpose"),
+  rules: z
+    .array(vaultRuleExtractedItemSchema)
+    .describe("Structured operational, routing, SLA, policy, and guardrail rules extracted from the document"),
+});
+
+export const vaultRuleInputSchema = z.object({
+  sourceDocId: z.string().uuid("Invalid document ID"),
+  ruleType: vaultRuleTypeSchema,
+  appliesTo: z.array(vaultRuleTargetSchema).min(1).default(["ghost_tasks", "email_drafts"]),
+  title: z.string().trim().min(1).max(200),
+  originalTitle: z.string().trim().min(1).max(200).optional(),
+  triggerCondition: z.string().trim().min(1).max(400),
+  expectedAction: z.string().trim().min(1).max(500),
+  defaultOwner: z.string().trim().max(120).nullable().optional(),
+  defaultOwnerId: z.string().uuid().nullable().optional(),
+  sourceSnippet: z.string().trim().min(1).max(1000),
+  originalSnippet: z.string().trim().min(1).max(1000).optional(),
+  evidenceVerified: z.boolean().default(true),
+  sourceContentHash: z.string().trim().min(1).max(120),
+  fingerprint: z.string().trim().min(1).max(240),
+});
+
+export const vaultRuleBatchCreateSchema = z.object({
+  workspaceId: z.string().uuid("Invalid workspace ID"),
+  rules: z.array(vaultRuleInputSchema).min(1).max(30),
+});
+
+export const vaultRuleUpdateSchema = z.object({
+  id: z.string().uuid("Invalid rule ID"),
+  ruleType: vaultRuleTypeSchema.optional(),
+  appliesTo: z.array(vaultRuleTargetSchema).min(1).optional(),
+  title: z.string().trim().min(1).max(200).optional(),
+  triggerCondition: z.string().trim().min(1).max(400).optional(),
+  expectedAction: z.string().trim().min(1).max(500).optional(),
+  defaultOwner: z.string().trim().max(120).nullable().optional(),
+  reviewStatus: z.enum(["pending_review", "approved", "dismissed"]).optional(),
+  isActive: z.boolean().optional(),
+  isStale: z.boolean().optional(),
   userEdited: z.boolean().optional(),
 });
 

@@ -1,14 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import {
+  AlertTriangle,
   BellOff,
   CheckCircle2,
   Lock,
   ScanText,
   Sparkles,
+  Trash2,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Dialog,
   DialogContent,
@@ -83,6 +88,7 @@ interface WorkspaceSettingsDialogProps {
   supabaseConfigured: boolean;
   aiBehavior: WorkspaceAiBehavior;
   onChangeAiBehavior: (next: WorkspaceAiBehavior) => void;
+  onDeleteWorkspace?: () => Promise<void> | void;
 }
 
 export function WorkspaceSettingsDialog({
@@ -93,9 +99,39 @@ export function WorkspaceSettingsDialog({
   supabaseConfigured,
   aiBehavior,
   onChangeAiBehavior,
+  onDeleteWorkspace,
 }: WorkspaceSettingsDialogProps) {
+  const [deleteStep, setDeleteStep] = useState<"idle" | "step1" | "step2">(
+    "idle"
+  );
+  const [confirmName, setConfirmName] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  function handleDialogOpenChange(nextOpen: boolean) {
+    if (!nextOpen) {
+      setDeleteStep("idle");
+      setConfirmName("");
+      setIsDeleting(false);
+    }
+    onOpenChange(nextOpen);
+  }
+
+  const nameMatches = confirmName.trim() === workspaceName.trim();
+
+  async function handleConfirmDelete() {
+    if (!onDeleteWorkspace || !nameMatches || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      await onDeleteWorkspace();
+      setDeleteStep("idle");
+      setConfirmName("");
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent className="border-border bg-[#0b0c0f] text-foreground sm:max-w-[580px]">
         <DialogHeader>
           <div className="flex items-center justify-between gap-2 pr-6">
@@ -115,7 +151,7 @@ export function WorkspaceSettingsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex max-h-[65vh] flex-col gap-5 overflow-y-auto pr-1">
+        <div className="no-scrollbar flex max-h-[65vh] flex-col gap-5 overflow-y-auto pr-1">
           {/* 1. AI Behavior */}
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-foreground">
@@ -192,7 +228,136 @@ export function WorkspaceSettingsDialog({
             </div>
           </div>
 
-          {/* 3. Company Brain Permissions & RLS Isolation */}
+          {/* 3. Danger Zone: 2-step Workspace Deletion */}
+          {onDeleteWorkspace ? (
+            <div className="flex flex-col gap-2.5 border-t border-destructive/25 pt-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive">
+                  <AlertTriangle className="size-3.5" strokeWidth={1.6} />
+                  <span>Danger zone</span>
+                </span>
+              </div>
+
+              {deleteStep === "idle" ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-destructive/[0.04] px-3 py-2.5">
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-xs font-medium text-foreground">
+                      Delete this workspace
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Permanently remove {workspaceName} and all of its threads,
+                      Brain Vault docs, and tasks.
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDeleteStep("step1")}
+                    className="h-7 shrink-0 gap-1.5 border-destructive/40 bg-transparent px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <Trash2 className="size-3" strokeWidth={1.6} />
+                    <span>Delete workspace</span>
+                  </Button>
+                </div>
+              ) : null}
+
+              {deleteStep === "step1" ? (
+                <div className="flex flex-col gap-3 rounded-lg border border-destructive/40 bg-destructive/[0.07] p-3">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-medium text-foreground">
+                      Are you sure you want to delete &ldquo;{workspaceName}&rdquo;?
+                    </span>
+                    <span className="text-[11px] leading-relaxed text-muted-foreground">
+                      This action cannot be undone. Every thread, Brain Vault
+                      document, Ghost Task, and To-do item inside this workspace
+                      will be permanently deleted.
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDeleteStep("idle")}
+                      className="h-7 px-2.5 text-xs"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setConfirmName("");
+                        setDeleteStep("step2");
+                      }}
+                      className="h-7 border-destructive/50 bg-destructive/15 px-3 text-xs text-destructive hover:bg-destructive/25 hover:text-destructive"
+                    >
+                      Yes, I&apos;m sure
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+
+              {deleteStep === "step2" ? (
+                <div className="flex flex-col gap-3 rounded-lg border border-destructive/50 bg-destructive/[0.09] p-3">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-medium text-foreground">
+                      Final confirmation
+                    </span>
+                    <span className="text-[11px] leading-relaxed text-muted-foreground">
+                      Type{" "}
+                      <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-foreground">
+                        {workspaceName}
+                      </span>{" "}
+                      below to permanently delete this workspace.
+                    </span>
+                  </div>
+                  <Input
+                    value={confirmName}
+                    onChange={(e) => setConfirmName(e.target.value)}
+                    placeholder={workspaceName}
+                    aria-label="Type workspace name to confirm deletion"
+                    disabled={isDeleting}
+                    className="h-8 border-destructive/35 bg-[#090a0d] text-xs"
+                  />
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={isDeleting}
+                      onClick={() => {
+                        setDeleteStep("idle");
+                        setConfirmName("");
+                      }}
+                      className="h-7 px-2.5 text-xs"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      disabled={!nameMatches || isDeleting}
+                      onClick={() => void handleConfirmDelete()}
+                      className="h-7 gap-1.5 px-3 text-xs"
+                    >
+                      {isDeleting ? (
+                        <Spinner data-icon="inline-start" />
+                      ) : (
+                        <Trash2 className="size-3" strokeWidth={1.6} />
+                      )}
+                      <span>Permanently delete</span>
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* 4. Company Brain Permissions & RLS Isolation */}
           <div className="flex flex-col gap-2 border-t border-border pt-4">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
@@ -236,7 +401,7 @@ export function WorkspaceSettingsDialog({
           <Button
             type="button"
             size="sm"
-            onClick={() => onOpenChange(false)}
+            onClick={() => handleDialogOpenChange(false)}
             className="cta-bone px-4 text-xs font-medium"
           >
             Done

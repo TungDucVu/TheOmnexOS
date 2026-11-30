@@ -4,7 +4,14 @@ import { getGeminiModel } from "@/lib/ai/provider";
 import { checkDistributedRateLimit } from "@/lib/ai/rate-limit";
 import { draftRequestSchema } from "@/lib/ai/schemas";
 import { isGeminiConfigured } from "@/lib/env";
+import type { VaultRuleRecord } from "@/lib/sample-data";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
+import {
+  formatApprovedVaultRulesBlock,
+  mapVaultRuleRecord,
+  rankRelevantVaultRules,
+  type ManagedVaultRule,
+} from "@/lib/vault-rules";
 
 export async function POST(request: Request) {
   const { user, supabase, configured } = await getAuthenticatedUser();
@@ -52,10 +59,11 @@ export async function POST(request: Request) {
   let workspaceName = "Default Workspace";
   let toneOfVoice = "Direct, concise, solution-first";
   let knowledgeContext = "No documents in Brain Vault yet.";
+  let injectedRules: ManagedVaultRule[] = [];
 
   // Enforce tenant isolation strictly via RLS-scoped Supabase queries (never trust client context)
   if (configured && supabase) {
-    const [wsResult, knowledgeResult] = await Promise.all([
+    const [wsResult, knowledgeResult, rulesResult] = await Promise.all([
       supabase
         .from("workspaces")
         .select("id, name, tone_of_voice")
@@ -63,11 +71,19 @@ export async function POST(request: Request) {
         .single(),
       supabase
         .from("knowledge_items")
-        .select("title, content")
+        .select("id, title, content")
         .eq("workspace_id", parsed.data.workspaceId)
         .neq("source_type", "email")
         .order("created_at", { ascending: false })
         .limit(8),
+      supabase
+        .from("vault_rules")
+        .select("*")
+        .eq("workspace_id", parsed.data.workspaceId)
+        .eq("is_active", true)
+        .eq("review_status", "approved")
+        .order("created_at", { ascending: false })
+        .limit(50),
     ]);
 
     if (wsResult.error || !wsResult.data) {
@@ -80,12 +96,43 @@ export async function POST(request: Request) {
     workspaceName = wsResult.data.name;
     toneOfVoice = wsResult.data.tone_of_voice;
 
+    const docNameById = new Map<string, string>();
     if (knowledgeResult.data && knowledgeResult.data.length > 0) {
+      for (const item of knowledgeResult.data as Array<{
+        id?: string;
+        title: string;
+        content: string;
+      }>) {
+        if (item.id) docNameById.set(item.id, item.title);
+      }
       knowledgeContext = knowledgeResult.data
         .map((item) => `### ${item.title}\n${item.content.slice(0, 1500)}`)
         .join("\n\n");
     }
+
+    if (
+      !rulesResult.error &&
+      Array.isArray(rulesResult.data) &&
+      rulesResult.data.length > 0
+    ) {
+      const mapped = (rulesResult.data as VaultRuleRecord[]).map((r) =>
+        mapVaultRuleRecord(r, docNameById.get(r.source_doc_id))
+      );
+      const rankingText = [
+        parsed.data.threadContext ?? "",
+        parsed.data.instruction ?? "",
+        (parsed.data.commitments ?? []).join(" "),
+      ].join(" ");
+      injectedRules = rankRelevantVaultRules(
+        mapped,
+        rankingText,
+        "email_drafts",
+        12
+      );
+    }
   }
+
+  const rulesPromptBlock = formatApprovedVaultRulesBlock(injectedRules);
 
   const toneGuidance =
     parsed.data.tone === "friendly"
@@ -110,16 +157,46 @@ export async function POST(request: Request) {
     `INSTRUCTION:\n${parsed.data.instruction || "Write a grounded reply."}`,
   ].filter(Boolean);
 
+  const systemLines = [
+    `You are the drafting assistant for TheOmnexOS, strictly scoped to workspace "${workspaceName}".`,
+    `Workspace voice: ${toneOfVoice}. Requested tone: ${toneGuidance}`,
+    "Preserve all facts from the original thread, detected commitments, Brain Vault references, and any manual edits the user already made. Never invent facts, never claim an email has been sent, and NEVER promise or approve unconfirmed actions (e.g., refunds, discounts, exceptions) without explicit approval.",
+    `---\nWORKSPACE BRAIN VAULT:\n${knowledgeContext}\n---`,
+  ];
+
+  if (rulesPromptBlock) {
+    systemLines.push(
+      "",
+      "APPROVED WORKSPACE POLICIES, STYLE & GUARDRAILS (MUST OBEY):",
+      rulesPromptBlock,
+      "Policy enforcement:",
+      "- Strictly obey every communication_guardrail (never promise unapproved actions or violate prohibitions).",
+      "- Apply matching response_policy and escalation_rule requirements (e.g., request missing verification details such as transaction IDs when policy requires verification).",
+      "- Follow response_style rules while honoring the user's requested tone."
+    );
+  }
+
   const result = streamText({
     model: getGeminiModel(),
-    system: [
-      `You are the drafting assistant for TheOmnexOS, strictly scoped to workspace "${workspaceName}".`,
-      `Workspace voice: ${toneOfVoice}. Requested tone: ${toneGuidance}`,
-      "Preserve all facts from the original thread, detected commitments, Brain Vault references, and any manual edits the user already made. Never invent facts or claim an email has been sent.",
-      `---\nWORKSPACE BRAIN VAULT:\n${knowledgeContext}\n---`,
-    ].join("\n"),
+    system: systemLines.join("\n"),
     prompt: promptParts.join("\n\n"),
   });
 
-  return result.toTextStreamResponse();
+  const appliedRulesHeader = encodeURIComponent(
+    JSON.stringify(
+      injectedRules.map((r) => ({
+        id: r.id,
+        title: r.title,
+        ruleType: r.ruleType,
+        sourceDocId: r.sourceDocId,
+        sourceDocName: r.sourceDocName ?? null,
+      }))
+    )
+  );
+
+  return result.toTextStreamResponse({
+    headers: {
+      "X-Omnex-Applied-Rules": appliedRulesHeader,
+    },
+  });
 }

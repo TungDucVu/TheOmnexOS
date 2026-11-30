@@ -219,3 +219,39 @@ export async function PATCH(request: Request) {
 
   return NextResponse.json({ candidate: data });
 }
+
+export async function DELETE(request: Request) {
+  const { user, supabase, configured } = await getAuthenticatedUser();
+  if (!configured) {
+    return NextResponse.json(
+      { error: "Supabase is not configured" },
+      { status: 503 }
+    );
+  }
+  if (!user || !supabase) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id") ?? "";
+  if (!uuidSchema.safeParse(id).success) {
+    return NextResponse.json(
+      { error: "Invalid candidate ID" },
+      { status: 400 }
+    );
+  }
+
+  const { error } = await supabase
+    .from("ghost_task_candidates")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    if (error.code === "42P01" || error.message.includes("ghost_task_candidates")) {
+      return NextResponse.json({ deleted: true, migrationPending: true });
+    }
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ deleted: true });
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { resolveRelativeDeadline } from "@/lib/date-resolver";
 import { cn } from "@/lib/utils";
 
 export interface DeadlineWheelValue {
@@ -65,11 +66,12 @@ export function formatDeadlineWheelValue(v: DeadlineWheelValue): string {
 export function parseInitialDeadlineWheel(
   raw: string | null | undefined
 ): DeadlineWheelValue {
+  const now = new Date();
   const fallback: DeadlineWheelValue = {
     hour: 15,
-    day: 27,
-    month: 9, // Oct
-    year: 2026,
+    day: now.getDate(),
+    month: now.getMonth(),
+    year: Math.max(2025, Math.min(2030, now.getFullYear())),
   };
   if (!raw || !raw.trim()) return fallback;
 
@@ -77,6 +79,13 @@ export function parseInitialDeadlineWheel(
   let day = fallback.day;
   let month = fallback.month;
   let year = fallback.year;
+
+  // Time-of-day default hour hints
+  if (/\bmorning\b/i.test(raw)) hour = 9;
+  else if (/\bnoon\b/i.test(raw)) hour = 12;
+  else if (/\bafternoon\b/i.test(raw)) hour = 15;
+  else if (/\beod|end\s+of\s+day\b/i.test(raw)) hour = 17;
+  else if (/\bevening\b/i.test(raw)) hour = 18;
 
   // Parse explicit clock time (e.g. "15:00", "3:00 PM", "11 AM")
   const colonMatch = raw.match(/\b(\d{1,2}):\d{2}\s*(am|pm)?\b/i);
@@ -88,6 +97,20 @@ export function parseInitialDeadlineWheel(
     if (meridiem === "pm" && h < 12) h += 12;
     if (meridiem === "am" && h === 12) h = 0;
     hour = Math.max(0, Math.min(23, h));
+  }
+
+  // First try timezone-aware deterministic resolution ("tomorrow", "next Monday", "December 3", ISO dates, etc.)
+  const clientTz =
+    typeof Intl !== "undefined"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone
+      : "UTC";
+  const resolved = resolveRelativeDeadline(raw, now.toISOString(), clientTz);
+  if (resolved) {
+    year = Math.max(2025, Math.min(2030, resolved.year));
+    month = resolved.month;
+    day = resolved.day;
+    const maxDay = daysInMonthCount(year, month);
+    return { hour, day: Math.max(1, Math.min(maxDay, day)), month, year };
   }
 
   // Parse year if present

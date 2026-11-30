@@ -63,6 +63,38 @@ export interface GhostCandidateRecord {
   updated_at: string;
 }
 
+export interface VaultRuleRecord {
+  id: string;
+  workspace_id: string;
+  source_doc_id: string;
+  rule_type:
+    | "owner_routing"
+    | "sop_trigger"
+    | "sla_deadline"
+    | "escalation_rule"
+    | "response_policy"
+    | "response_style"
+    | "communication_guardrail";
+  applies_to: string[];
+  title: string;
+  original_title: string;
+  trigger_condition: string;
+  expected_action: string;
+  default_owner: string | null;
+  default_owner_id: string | null;
+  source_snippet: string;
+  original_snippet: string;
+  evidence_verified: boolean;
+  review_status: "pending_review" | "approved" | "dismissed";
+  is_active: boolean;
+  is_stale: boolean;
+  user_edited: boolean;
+  source_content_hash: string;
+  fingerprint: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export const TONE_PRESETS = [
   "Direct, concise, solution-first",
   "Warm, casual, peer-to-peer",

@@ -141,6 +141,10 @@ export interface ManagedGhostTask {
   acceptedAt?: string;
   userEdited?: boolean;
   addedToCalendar?: boolean;
+  taskOrigin?: "explicit" | "sop_inferred";
+  triggeredByRuleId?: string | null;
+  triggeredByRuleTitle?: string | null;
+  triggeredByDocName?: string | null;
   calendar: {
     startCol: number;
     endCol: number;
