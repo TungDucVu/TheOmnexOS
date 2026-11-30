@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -15,18 +15,10 @@ interface NavDropdownItem {
   href: string;
 }
 
-interface NavGroupFooter {
-  badge: string;
-  text: string;
-  ctaLabel: string;
-  href: string;
-}
-
 interface NavGroup {
   label: string;
   href?: string;
   items?: NavDropdownItem[];
-  footer?: NavGroupFooter;
 }
 
 const NAV_GROUPS: NavGroup[] = [
@@ -60,12 +52,6 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/security",
       },
     ],
-    footer: {
-      badge: "New",
-      text: "Try the live 3-pane interactive workspace",
-      ctaLabel: "Open workspace",
-      href: "/workspace",
-    },
   },
   {
     label: "Solutions",
@@ -91,12 +77,6 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/enterprise",
       },
     ],
-    footer: {
-      badge: "New",
-      text: "Launch your first isolated workspace in 60 seconds",
-      ctaLabel: "Sign up",
-      href: "/signup",
-    },
   },
   {
     label: "Resources",
@@ -128,12 +108,6 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/changelog",
       },
     ],
-    footer: {
-      badge: "New",
-      text: "Self-host with Docker Compose & PostgreSQL RLS",
-      ctaLabel: "Read docs",
-      href: "/docs",
-    },
   },
   {
     label: "Pricing",
@@ -163,12 +137,6 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/contact",
       },
     ],
-    footer: {
-      badge: "New",
-      text: "Your workspace data never trains public AI models",
-      ctaLabel: "Learn more",
-      href: "/security",
-    },
   },
   {
     label: "Investors",
@@ -303,28 +271,6 @@ export function HeaderNav() {
                       })}
                     </div>
                   </div>
-
-                  {/* Linear-style bottom bar */}
-                  {group.footer ? (
-                    <div className="flex items-center justify-between gap-3 px-2.5 pt-2 pb-1 text-[11px]">
-                      <div className="flex items-center gap-1.5 truncate">
-                        <span className="font-medium text-foreground">
-                          {group.footer.badge}
-                        </span>
-                        <span className="truncate text-muted-foreground">
-                          {group.footer.text}
-                        </span>
-                      </div>
-                      <Link
-                        href={group.footer.href}
-                        onClick={() => setOpenMenu(null)}
-                        className="inline-flex shrink-0 items-center gap-1 text-muted-foreground transition-colors duration-150 hover:text-foreground"
-                      >
-                        <span>{group.footer.ctaLabel}</span>
-                        <ArrowRight className="size-3" strokeWidth={1.75} />
-                      </Link>
-                    </div>
-                  ) : null}
                 </div>
               </div>
             ) : null}

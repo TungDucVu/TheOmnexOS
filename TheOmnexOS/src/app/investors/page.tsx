@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { InvestorInquiryForm } from "@/components/marketing/investor-inquiry-form";
 import {
   DifferentiationVisualGrid,
   FragmentationDiagram,
@@ -583,9 +582,12 @@ export default function InvestorsPage() {
                   <span className="font-mono text-muted-foreground">
                     Investor Contact
                   </span>
-                  <span className="text-foreground">
-                    [Insert official investor email]
-                  </span>
+                  <a
+                    href="mailto:sale@theomnexlabs.com"
+                    className="text-foreground transition-colors hover:text-primary"
+                  >
+                    sale@theomnexlabs.com
+                  </a>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-mono text-muted-foreground">
@@ -609,8 +611,37 @@ export default function InvestorsPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-7">
-              <InvestorInquiryForm />
+            <div className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-card/30 p-6 sm:p-8 lg:col-span-7">
+              <div className="flex flex-col gap-3">
+                <h3 className="text-lg font-medium tracking-[-0.015em] text-foreground">
+                  Request the investor deck or schedule a founder call
+                </h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  All investor inquiries, deck requests, and partnership
+                  conversations are routed directly to our founding team through
+                  our dedicated Contact page.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link
+                  href="/contact#contact-form"
+                  className={cn(
+                    buttonVariants({ size: "lg" }),
+                    "cta-bone h-10 px-5 text-sm font-medium"
+                  )}
+                >
+                  Go to Contact form
+                </Link>
+                <Link
+                  href="/workspace"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "lg" }),
+                    "h-10 px-5 text-sm font-medium"
+                  )}
+                >
+                  Try live workspace
+                </Link>
+              </div>
             </div>
           </div>
         </section>

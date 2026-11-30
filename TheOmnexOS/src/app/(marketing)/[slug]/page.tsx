@@ -421,30 +421,6 @@ const MARKETING_PAGES: Record<string, PlaceholderPageSpec> = {
       },
     ],
   },
-  contact: {
-    section: "Company",
-    sectionHref: "/",
-    title: "Contact Omnex Labs",
-    summary:
-      "Questions about agency rollouts, enterprise self-hosting, or workspace setup? Reach out to our team.",
-    highlights: [
-      {
-        title: "Product walkthroughs",
-        detail:
-          "Explore the interactive workspace directly or schedule a guided session for your team.",
-      },
-      {
-        title: "Security & enterprise",
-        detail:
-          "Discuss PostgreSQL RLS architecture and standalone Docker deployment.",
-      },
-      {
-        title: "Direct support",
-        detail:
-          "Fast, engineer-backed answers for active workspace users.",
-      },
-    ],
-  },
   privacy: {
     section: "Legal",
     sectionHref: "/",

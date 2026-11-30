@@ -251,17 +251,8 @@ export default function HomePage() {
         <section className="relative overflow-hidden">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-60"
-          >
-            <Image
-              src="/brand/omnex-investor-beam.gif"
-              alt=""
-              fill
-              unoptimized
-              className="object-cover object-center mix-blend-screen"
-            />
-            <div className="absolute inset-0 bg-[linear-gradient(to_bottom,var(--background)_0%,transparent_30%,transparent_70%,var(--background)_100%)]" />
-          </div>
+            className="hero-violet-stage pointer-events-none absolute inset-0"
+          />
 
           <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:py-28">
             <div className="flex flex-col items-center gap-6 text-center">

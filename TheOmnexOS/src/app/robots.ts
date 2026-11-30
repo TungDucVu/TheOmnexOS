@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/workspace", "/onboarding", "/api/", "/auth/"],
+        disallow: ["/workspace", "/onboarding", "/api/", "/auth/", "/dev/"],
       },
     ],
     sitemap: "https://theomnexlabs.com/sitemap.xml",
