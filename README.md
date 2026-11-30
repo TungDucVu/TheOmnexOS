@@ -1,83 +1,83 @@
 # TheOmnexOS — Company Brain & Proactive AI Operating System
 
-> Hệ điều hành AI chủ động cho công việc cá nhân, đội nhóm và doanh nghiệp B2B — kết nối dữ liệu rời rạc, tri thức nội bộ và quy trình vận hành thành một lớp trí tuệ thống nhất.
+> A proactive AI operating system for individuals, teams, and B2B organizations — unifying fragmented communications, private knowledge, and operational workflows into one calm, isolated intelligence layer.
 
-**Last updated:** November 30, 2026 — 18:24 (UTC+5:30)
+**Last updated:** November 30, 2026 — 18:40 (UTC+5:30)
 
 ---
 
-## 1. Trạng thái triển khai hiện tại (MVP v1)
+## 1. Current Implementation Status (MVP v1)
 
-Ứng dụng chính nằm trong thư mục [`TheOmnexOS/`](./TheOmnexOS) (Next.js 16.4.6 App Router + TypeScript + Tailwind CSS v4 + shadcn/ui + Supabase RLS + Drizzle ORM + Vercel AI SDK + Vitest).
+The main web application lives in [`TheOmnexOS/`](./TheOmnexOS) (Next.js 16.4.6 App Router + TypeScript + Tailwind CSS v4 + shadcn/ui + Supabase RLS + Drizzle ORM + Vercel AI SDK + Vitest).
 
-### Đã hoàn thiện & kiểm chứng
-- **Public Marketing & Legal**: Trang chủ `/`, `/contact`, `/investors`, `/pricing`, `/about`, `/docs`, `/terms` (bản Terms of Service chuẩn Google OAuth & MVP AI notice), `sitemap.ts` (19 routes), `robots.ts`, Microsoft Clarity.
-- **Authentication & Onboarding 60s**: Email + Password & Google OAuth (`/login`, `/signup` với tự động cập nhật trạng thái xác thực email cross-tab), `/onboarding` hỗ trợ tạo Workspace, chọn giọng văn, tải file cục bộ (`.md`, `.txt`, `.csv`, `.json`) và chọn 3 starter guidelines lưu riêng vào Brain Vault.
-- **Core Workspace (`/[slug]/[section]`)**: Multi-Workspace Isolation, Incoming Threads + Manual Capture, Brain Vault, To-do & Month Calendar, AI Reply Drafting theo ngữ cảnh Workspace.
+### Shipped & Verified
+- **Public Marketing & Legal**: Homepage `/`, `/contact`, `/investors`, `/pricing`, `/about`, `/docs`, `/terms` (Terms of Service covering Google OAuth, private workspaces, and MVP AI disclosure), `sitemap.ts` (19 routes), `robots.ts`, and Microsoft Clarity.
+- **Authentication & 60s Onboarding**: Email + Password and Google OAuth (`/login`, `/signup` with live cross-tab email verification), plus `/onboarding` supporting workspace creation, tone-of-voice selection, local file upload (`.md`, `.txt`, `.csv`, `.json`), and 3 selectable starter guidelines saved strictly to Brain Vault.
+- **Core Workspace (`/[slug]/[section]`)**: Multi-Workspace Isolation, Incoming Threads + Manual Capture, Brain Vault, To-do & Month Calendar, and workspace-grounded AI reply drafting.
 - **Ghost Task Scanner v1 (P0–P3 Production-Hardened)**:
-  - **Bảo mật & Evidence Integrity**: Bọc input trong `<untrusted_source_content>` chống prompt injection, lọc injection artifact, đối chiếu verbatim `sourceSnippet` phía server (hạ `confidence → needs_review` nếu không khớp), rate limiter phân tán trên Postgres có chế độ **fail-closed** ở production (`public.api_rate_limits` + `check_api_rate_limit`).
-  - **Extraction Intelligence**: Phân loại `itemType` (`task | follow_up | event | commitment`), bảo toàn điều kiện (`isConditional`, `conditionTrigger`), nhận diện deadline tương đối & theo sự kiện (`rawDeadlineText`, `normalizedDueIso`, `deadlineCertainty`), và `confidenceBreakdown`.
-  - **Persistent Reconciliation & Smart Deduplication**: Tách riêng `public.ghost_task_candidates` khỏi `public.tasks`, giữ bất biến `original_title`/`original_snippet`, không gộp các đầu việc khác hành động hoặc khác người nhận (`Review` vs `Send`, `Alice` vs `Bob`), không hồi sinh task đã Dismiss khi quét lại, và **Accept / Unaccept nguyên tử, idempotent** qua Postgres RPC (`accept_ghost_candidate`, `unaccept_ghost_candidate`).
-- **Database & Migrations (đã áp dụng live trên Supabase)**:
+  - **Security & Evidence Integrity**: Wraps untrusted input in `<untrusted_source_content>` XML delimiters against prompt injection, filters injection artifacts, verifies `sourceSnippet` verbatim on the server (downgrading unverified items to `confidence: "needs_review"`), and enforces PostgreSQL-backed distributed rate limiting with **fail-closed** production behavior (`public.api_rate_limits` + `check_api_rate_limit`).
+  - **Extraction Intelligence**: Explicit `itemType` classification (`task | follow_up | event | commitment`), structured conditional logic (`isConditional`, `conditionTrigger`), relative & event-based deadline intelligence (`rawDeadlineText`, `normalizedDueIso`, `deadlineCertainty`), and multi-factor `confidenceBreakdown`.
+  - **Persistent Reconciliation & Smart Deduplication**: Keeps `public.ghost_task_candidates` strictly separate from accepted `public.tasks`, preserves immutable `original_title`/`original_snippet` after edits, never merges distinct deliverables or distinct recipients (`Review` vs `Send`, `Alice` vs `Bob`), never resurrects dismissed candidates on re-scan, and performs **atomic, idempotent Accept / Unaccept** via PostgreSQL RPCs (`accept_ghost_candidate`, `unaccept_ghost_candidate`).
+- **Database & Migrations (Applied Live on Supabase)**:
   - `0000_init_rls.sql`: `workspaces`, `knowledge_items`, `tasks` + RLS.
   - `0001_ghost_task_candidates_rls.sql`: `ghost_task_candidates` + RLS.
-  - `0002_ghost_tasks_hardening_rls.sql`: partial unique indexes, atomic Accept/Unaccept RPCs (`SECURITY INVOKER`), và Postgres rate limiting.
-- **Kiểm thử & Đánh giá**:
-  - **Deterministic Tests (`npm test`)**: **7/7 test files, 29/29 tests pass** (cô lập workspace, mocked-Gemini API route, fail-closed rate limit, schema, dedup & reconciliation regression).
-  - **Live Gemini Evaluation (50/50 email cố định, Free Tier `gemini-flash-lite-latest`)**: **100.0% precision**, **100.0% recall**, **97.9% owner accuracy**, **100.0% deadline/conditional/verbatim snippet validity**, **7/7 negative FYI clean**, **7/7 prompt injection blocked** (lưu tại `TheOmnexOS/scripts/eval-results.json`).
+  - `0002_ghost_tasks_hardening_rls.sql`: partial unique indexes, atomic `SECURITY INVOKER` Accept/Unaccept RPCs, and PostgreSQL distributed rate limiting.
+- **Testing & Evaluation**:
+  - **Deterministic Tests (`npm test`)**: **7/7 test files, 29/29 tests passing** (multi-workspace isolation, mocked-Gemini API route tests, fail-closed rate limiter, schema validation, deduplication & reconciliation regression).
+  - **Live Gemini Evaluation (50/50 fixed labeled emails, Free Tier `gemini-flash-lite-latest`)**: **100.0% precision**, **100.0% recall**, **97.9% owner accuracy**, **100.0% deadline / conditional / verbatim snippet validity**, **7/7 negative FYI clean**, **7/7 prompt injection blocked** (persisted in `TheOmnexOS/scripts/eval-results.json`).
 
-### Lệnh phát triển nhanh (`TheOmnexOS/`)
+### Quick Start (`TheOmnexOS/`)
 ```bash
 cd TheOmnexOS
-npm run dev                                              # Chạy dev server (localhost:3000)
-npm test                                                 # Chạy 29 deterministic unit/regression tests
-npx tsc --noEmit && npm run lint && npm run build        # Kiểm tra type, lint và build production
-npx tsx scripts/eval-ghost-tasks.ts --delay-ms=5500      # Chạy / resume bộ eval live 50 email
+npm run dev                                              # Start local dev server (localhost:3000)
+npm test                                                 # Run 29 deterministic unit & regression tests
+npx tsc --noEmit && npm run lint && npm run build        # Typecheck, lint, and production build
+npx tsx scripts/eval-ghost-tasks.ts --delay-ms=5500      # Run / resume 50-email live Gemini eval
 ```
 
 ---
 
-## 2. Tech Stack & Nguyên tắc kiến trúc
+## 2. Tech Stack & Architecture Principles
 
-Team **không tiếp tục dùng codebase cũ** (`/TheOmnexOS_old/`, đã được `.gitignore`), mà xây mới hoàn toàn theo kiến trúc **TypeScript-first**:
+The team built the application from scratch using a **TypeScript-first** stack (legacy code in `/TheOmnexOS_old/` is gitignored and kept strictly for historical reference):
 
-| Tầng (Layer) | Công nghệ lựa chọn | Vai trò trong TheOmnexOS |
+| Layer | Technology | Role in TheOmnexOS |
 | :--- | :--- | :--- |
-| **Framework (FE + BE)** | **Next.js 16 (App Router) + TypeScript** | Gộp chung Marketing Website (SSR chuẩn SEO) và Core Web App (`/onboarding`, `/[slug]/[section]`) trong 1 repo duy nhất. |
-| **UI & Styling** | **Tailwind CSS v4 + shadcn/ui** | Giao diện **Dark Mode + Purple/Violet** hiện đại, tái sử dụng component chuẩn (Sidebar, Workspace Switcher, Command Palette). |
-| **Database + Vector + Auth** | **Supabase (PostgreSQL + `pgvector` + RLS + Auth)** | Auth (Email/Google OAuth), **Row Level Security (RLS)** cô lập dữ liệu Multi-Workspace, atomic RPCs, Postgres rate limiting, `pgvector` cho RAG Phase 2. |
-| **ORM & Migration** | **Drizzle ORM + SQL Migrations** | Quản lý schema (`workspaces`, `knowledge_items`, `tasks`, `ghost_task_candidates`, `api_rate_limits`) type-safe và migration idempotent. |
-| **AI Layer** | **Vercel AI SDK + Google Gemini (`@ai-sdk/google`)** | Streaming UI và **Structured Output (Zod)** cho Ghost Task Detector & Reply Drafting (dễ đổi model qua biến `GEMINI_MODEL`). |
-| **Testing & Evals** | **Vitest + Resumable 50-Email Eval Harness** | Test cô lập dữ liệu, mocked-Gemini API routes, reconciliation regression và eval live có lưu tiến độ. |
+| **Framework (FE + BE)** | **Next.js 16 (App Router) + TypeScript** | Unifies the SEO-optimized Marketing Website and Core Web App (`/onboarding`, `/[slug]/[section]`) in a single repository. |
+| **UI & Styling** | **Tailwind CSS v4 + shadcn/ui** | Dark Mode + Violet/Purple design system with reusable primitives (Sidebar, Workspace Switcher, Command Palette). |
+| **Database + Vector + Auth** | **Supabase (PostgreSQL + `pgvector` + RLS + Auth)** | Email/Google OAuth, **Row Level Security (RLS)** for Multi-Workspace Isolation, atomic RPCs, PostgreSQL rate limiting, and `pgvector` for Phase 2 RAG. |
+| **ORM & Migrations** | **Drizzle ORM + SQL Migrations** | Type-safe schema (`workspaces`, `knowledge_items`, `tasks`, `ghost_task_candidates`, `api_rate_limits`) and idempotent SQL migrations. |
+| **AI Layer** | **Vercel AI SDK + Google Gemini (`@ai-sdk/google`)** | Streaming UI and **Structured Output (Zod)** for Ghost Task Detector & Reply Drafting (model configurable via `GEMINI_MODEL`). |
+| **Testing & Evals** | **Vitest + Resumable 50-Email Eval Harness** | Workspace isolation tests, mocked-Gemini route tests, reconciliation regression, and resumable live evaluation. |
 
-### Nguyên tắc bảo mật sống còn
-1. **Cô lập Multi-Workspace ở tầng Database, KHÔNG dựa vào Prompt AI**: Mọi truy vấn dữ liệu, RPC (`SECURITY INVOKER`) và tìm kiếm phải khóa cứng theo `workspace_id` bằng **PostgreSQL RLS** và JWT đã xác thực ở server.
-2. **Bảo vệ `service_role` key**: Không dùng `service_role` key cho request người dùng thông thường (vì sẽ bỏ qua RLS); luôn chuyển tiếp session/token của user để RLS có hiệu lực.
+### Non-Negotiable Security Rules
+1. **Database-Layer Multi-Workspace Isolation (Never Prompt-Only)**: All data queries, `SECURITY INVOKER` RPCs, and vector searches are locked to `workspace_id` via **PostgreSQL RLS** and server-verified JWT identity.
+2. **Protect the `service_role` Key**: Never use the `service_role` key for normal user-facing requests (as it bypasses RLS); always forward the authenticated user session so RLS policies apply.
 
 ---
 
-## 3. Lộ trình phát triển Infrastructure riêng (3 nấc)
+## 3. Self-Hosted & Enterprise Infrastructure Roadmap (3 Tiers)
 
-Nhờ stack **Next.js + Drizzle + PostgreSQL/`pgvector` + Vercel AI SDK** hoàn toàn mở và ít vendor lock-in, dự án có thể chủ động chuyển sang hạ tầng riêng theo **3 nấc** tương ứng với quy mô khách hàng:
+Because **Next.js + Drizzle + PostgreSQL/`pgvector` + Vercel AI SDK** are open and portable, the platform can scale cleanly across 3 infrastructure tiers with minimal vendor lock-in:
 
-### Nấc 1: Tự chủ hạ tầng gọn nhẹ & tiết kiệm nhất (VPS + Docker + PaaS mã nguồn mở)
-*Phù hợp khi bắt đầu có người dùng thật, cần tối ưu chi phí cloud hoặc đặt server tại Việt Nam/Singapore để kiểm soát dữ liệu.*
-* **Quản trị deploy**: Thuê VPS mạnh (Hetzner, DigitalOcean, hoặc VPS VN) và cài **Coolify** hoặc **Dokploy** (giữ trải nghiệm `git push` tự deploy như Vercel).
-* **Đóng gói Docker**:
-  * **App**: Next.js build chế độ `output: 'standalone'`.
-  * **Database & Vector**: Self-hosted Supabase (Docker) hoặc PostgreSQL + `pgvector` thuần (chỉ cần đổi `DATABASE_URL`).
-  * **Storage & Queue**: **MinIO** (thay S3) + **Redis / BullMQ** (cho OmniFlow background jobs).
-  * **AI Gateway**: **LiteLLM Proxy** (quản lý quota theo Workspace, tự fallback model, dễ cắm thêm model AI tự host qua **vLLM / Ollama**).
+### Tier 1: Lean Self-Hosted Infrastructure (VPS + Docker + Open-Source PaaS)
+*Ideal for early production traffic, predictable cloud costs, or regional data residency (e.g. Singapore/Vietnam).*
+* **Deployment**: Provision a VPS (Hetzner, DigitalOcean, or regional cloud) with **Coolify** or **Dokploy** for `git push` deployments.
+* **Docker Stack**:
+  * **App**: Next.js built with `output: 'standalone'`.
+  * **Database & Vector**: Self-hosted Supabase (Docker) or standard PostgreSQL + `pgvector` (switch via `DATABASE_URL`).
+  * **Storage & Queue**: **MinIO** (S3-compatible) + **Redis / BullMQ** for OmniFlow background jobs.
+  * **AI Gateway**: **LiteLLM Proxy** for per-workspace quota enforcement, fallback routing, and self-hosted models (**vLLM / Ollama**).
 
-### Nấc 2: Hạ tầng Cloud riêng chuẩn B2B Enterprise (AWS / GCP + Terraform)
-*Phù hợp khi bán gói Team/Enterprise cần cam kết SLA cao, tuân thủ **Core Shield / SOC 2** và tách mạng riêng.*
-* **Compute**: Chạy container trên **AWS ECS Fargate** hoặc **Google Cloud Run**.
-* **Database**: **AWS RDS** hoặc **Cloud SQL (PostgreSQL + `pgvector`)** có backup tự động, mã hóa ổ đĩa và Data Residency theo khu vực.
-* **Bảo mật & Mạng**: Cloudflare WAF ở lớp ngoài, toàn bộ DB và AI Worker nằm trong **Private VPC**, quản lý khóa mã hóa qua KMS.
-* **IaC**: Dùng **Terraform** quản lý toàn bộ hạ tầng bằng code để dễ nhân bản Staging/Production.
+### Tier 2: B2B Enterprise Private Cloud (AWS / GCP + Terraform)
+*Ideal for Team/Enterprise plans requiring high SLAs, **Core Shield / SOC 2** alignment, and isolated networking.*
+* **Compute**: **AWS ECS Fargate** or **Google Cloud Run** for managed autoscaling.
+* **Database**: **AWS RDS** or **Cloud SQL (PostgreSQL + `pgvector`)** with automated backups, encryption at rest, and regional data residency.
+* **Security & Networking**: Cloudflare WAF at the edge, DB and AI workers inside a **Private VPC**, KMS-managed encryption keys.
+* **IaC**: **Terraform** for reproducible Staging and Production environments.
 
-### Nấc 3: Triển khai riêng cho tập đoàn (BYOC / On-Premise)
-*Chỉ triển khai khi có hợp đồng Enterprise lớn yêu cầu dữ liệu không rời khỏi hạ tầng nội bộ của khách hàng:*
-* Đóng gói toàn bộ hệ thống (Next.js + Worker + PostgreSQL/`pgvector` + LiteLLM/vLLM) thành **Helm Chart (Kubernetes)** hoặc **Docker bundle** để cài đặt trực tiếp vào VPC riêng của khách hàng.
+### Tier 3: Enterprise BYOC / On-Premise
+*For large enterprise agreements requiring data to stay strictly inside customer-owned infrastructure:*
+* Package the full stack (Next.js + Worker + PostgreSQL/`pgvector` + LiteLLM/vLLM) as a **Helm Chart (Kubernetes)** or **Docker bundle** deployed directly inside the customer's VPC.
 
-> **Nguyên tắc chống Vendor Lock-in từ Phase 1**: Viết toàn bộ truy vấn DB qua **Drizzle ORM + SQL chuẩn** và gọi AI qua **Vercel AI SDK** (open-source), hạn chế phụ thuộc sâu vào các tính năng độc quyền của Vercel hay Supabase Edge Functions để sẵn sàng đóng gói Docker chuyển hạ tầng bất cứ lúc nào.
+> **Anti-Vendor-Lock-In Principle**: Keep all database access in **Drizzle ORM + standard SQL** and AI calls behind **Vercel AI SDK** so the entire stack can be containerized and migrated at any time.

@@ -2,7 +2,7 @@
 
 Next.js 16 (App Router) + TypeScript + Tailwind CSS v4 + shadcn/ui + Supabase (Auth & PostgreSQL RLS) + Drizzle ORM + Vercel AI SDK (`@ai-sdk/google`).
 
-**Last updated:** November 30, 2026 — 18:31 (UTC+5:30)
+**Last updated:** November 30, 2026 — 18:40 (UTC+5:30)
 
 ---
 
