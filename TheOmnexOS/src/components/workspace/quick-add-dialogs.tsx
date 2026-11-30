@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,23 +25,47 @@ export function AddVaultDocDialog({
   open,
   onOpenChange,
   workspaceName,
+  editingDoc = null,
   onAddDoc,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   workspaceName: string;
-  onAddDoc: (payload: { title: string; content: string }) => Promise<void>;
+  editingDoc?: { id: string; title: string; content: string } | null;
+  onAddDoc: (payload: {
+    id?: string;
+    title: string;
+    content: string;
+  }) => Promise<void>;
 }) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [saving, setSaving] = useState(false);
+  const isEditing = Boolean(editingDoc);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setTitle(editingDoc?.title ?? "");
+      setContent(editingDoc?.content ?? "");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, editingDoc]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !content.trim() || saving) return;
     setSaving(true);
     try {
-      await onAddDoc({ title: title.trim(), content: content.trim() });
+      await onAddDoc({
+        id: editingDoc?.id,
+        title: title.trim(),
+        content: content.trim(),
+      });
       setTitle("");
       setContent("");
       onOpenChange(false);
@@ -55,11 +79,14 @@ export function AddVaultDocDialog({
       <DialogContent className="border-border bg-[#0b0c0f] text-foreground sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle className="text-base font-medium">
-            Add Brain Vault document
+            {isEditing
+              ? "Edit Brain Vault document"
+              : "Add Brain Vault document"}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Saved strictly inside {workspaceName} to ground replies and task
-            detection.
+            {isEditing
+              ? `Updates this document in ${workspaceName} and re-analyzes SOPs (preserving edited & approved rules).`
+              : `Saved strictly inside ${workspaceName} to ground replies and task detection.`}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -108,7 +135,7 @@ export function AddVaultDocDialog({
               className="cta-bone font-medium"
             >
               {saving ? <Spinner data-icon="inline-start" /> : null}
-              <span>Save document</span>
+              <span>{isEditing ? "Save & re-analyze" : "Save document"}</span>
             </Button>
           </DialogFooter>
         </form>

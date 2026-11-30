@@ -586,6 +586,11 @@ export function OmnexAppShell({
   const [todoFilter, setTodoFilter] = useState<TodoFilter>("all");
   const [todoCalendarOpen, setTodoCalendarOpen] = useState(false);
   const [addDocOpen, setAddDocOpen] = useState(false);
+  const [editingVaultDoc, setEditingVaultDoc] = useState<{
+    id: string;
+    title: string;
+    content: string;
+  } | null>(null);
   const [addTaskOpen, setAddTaskOpen] = useState(false);
   const [completedTaskIds, setCompletedTaskIds] = useState<string[]>(() =>
     initialTasks.filter((t) => t.status === "done").map((t) => t.id)
@@ -2520,8 +2525,48 @@ export function OmnexAppShell({
     const channelLabel = `Manual · ${typeLabel}`;
     let persistedSourceId = sourceId;
 
-    // Persist new Manual Capture to Supabase knowledge_items when authenticated
-    if (!isReanalysis && supabaseConfigured && userEmail) {
+    // Persist new OR edited Manual Capture to Supabase knowledge_items when authenticated
+    if (isReanalysis) {
+      setKnowledge((prev) =>
+        prev.map((k) =>
+          k.id === persistedSourceId
+            ? { ...k, title: derivedTitle, content: payload.rawText }
+            : k
+        )
+      );
+      if (
+        supabaseConfigured &&
+        userEmail &&
+        UUID_REGEX.test(persistedSourceId)
+      ) {
+        try {
+          const patchRes = await fetch("/api/knowledge", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: persistedSourceId,
+              title: derivedTitle,
+              content: payload.rawText,
+            }),
+          });
+          if (patchRes.ok) {
+            const { item } = (await patchRes.json()) as {
+              item?: KnowledgeRecord;
+            };
+            if (item) {
+              setKnowledge((prev) =>
+                prev.map((k) => (k.id === item.id ? item : k))
+              );
+            }
+            router.refresh();
+          } else {
+            notify.error("Could not save updated thread to database.");
+          }
+        } catch {
+          notify.error("Network error while saving updated thread.");
+        }
+      }
+    } else if (supabaseConfigured && userEmail) {
       try {
         const knRes = await fetch("/api/knowledge", {
           method: "POST",
@@ -2774,9 +2819,65 @@ export function OmnexAppShell({
   }
 
   async function handleAddVaultDoc(payload: {
+    id?: string;
     title: string;
     content: string;
   }) {
+    if (payload.id) {
+      const targetId = payload.id;
+      setKnowledge((prev) =>
+        prev.map((k) =>
+          k.id === targetId
+            ? { ...k, title: payload.title, content: payload.content }
+            : k
+        )
+      );
+      updateWorkspaceVaultRules((prev) =>
+        prev.map((r) =>
+          r.sourceDocId === targetId
+            ? { ...r, sourceDocName: payload.title }
+            : r
+        )
+      );
+
+      if (supabaseConfigured && userEmail && UUID_REGEX.test(targetId)) {
+        try {
+          const res = await fetch("/api/knowledge", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: targetId,
+              title: payload.title,
+              content: payload.content,
+            }),
+          });
+          if (!res.ok) {
+            toast.error("Could not save updated document");
+            return;
+          }
+          const { item } = (await res.json()) as { item?: KnowledgeRecord };
+          if (item) {
+            setKnowledge((prev) =>
+              prev.map((k) => (k.id === item.id ? item : k))
+            );
+          }
+          router.refresh();
+        } catch {
+          toast.error("Network error while updating document");
+          return;
+        }
+      }
+
+      setEditingVaultDoc(null);
+      notify.success("Document updated · Re-analyzing SOPs...");
+      void handleAnalyzeVaultDoc({
+        id: targetId,
+        name: payload.title,
+        content: payload.content,
+      });
+      return;
+    }
+
     if (supabaseConfigured && userEmail) {
       const res = await fetch("/api/knowledge", {
         method: "POST",
@@ -4385,7 +4486,29 @@ export function OmnexAppShell({
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setAddDocOpen(true)}
+                          onClick={() => {
+                            setEditingVaultDoc({
+                              id: activeDoc.id,
+                              title: activeDoc.name,
+                              content: activeDoc.content,
+                            });
+                            setAddDocOpen(true);
+                          }}
+                          className="h-7 gap-1 px-2 text-[11px]"
+                        >
+                          <Pencil className="size-3" strokeWidth={1.6} />
+                          <span>Edit &amp; re-analyze</span>
+                        </Button>
+                      ) : null}
+                      {!embedded ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setEditingVaultDoc(null);
+                            setAddDocOpen(true);
+                          }}
                           className="h-7 gap-1 px-2 text-[11px]"
                         >
                           <Plus className="size-3" strokeWidth={1.8} />
@@ -4960,11 +5083,15 @@ export function OmnexAppShell({
         }
       />
 
-      {/* Quick-add dialogs for Brain Vault and To-do */}
+      {/* Quick-add & edit dialogs for Brain Vault and To-do */}
       <AddVaultDocDialog
         open={addDocOpen}
-        onOpenChange={setAddDocOpen}
+        onOpenChange={(open) => {
+          setAddDocOpen(open);
+          if (!open) setEditingVaultDoc(null);
+        }}
         workspaceName={workspace.name}
+        editingDoc={editingVaultDoc}
         onAddDoc={handleAddVaultDoc}
       />
       <AddTodoTaskDialog

@@ -5,6 +5,12 @@ import { knowledgeCreateSchema } from "@/lib/ai/schemas";
 
 const uuidSchema = z.string().uuid();
 
+const knowledgeUpdateSchema = z.object({
+  id: z.string().uuid("Invalid document ID"),
+  title: z.string().trim().min(1, "Title is required").max(160),
+  content: z.string().trim().min(1, "Content is required").max(30000),
+});
+
 export async function GET(request: Request) {
   const { user, supabase, configured } = await getAuthenticatedUser();
   if (!configured) {
@@ -76,6 +82,44 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ item: data }, { status: 201 });
+}
+
+export async function PATCH(request: Request) {
+  const { user, supabase, configured } = await getAuthenticatedUser();
+  if (!configured) {
+    return NextResponse.json(
+      { error: "Supabase not configured" },
+      { status: 503 }
+    );
+  }
+  if (!user || !supabase) {
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
+  }
+
+  const body = await request.json().catch(() => null);
+  const parsed = knowledgeUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid request" },
+      { status: 400 }
+    );
+  }
+
+  const { data, error } = await supabase
+    .from("knowledge_items")
+    .update({
+      title: parsed.data.title,
+      content: parsed.data.content,
+    })
+    .eq("id", parsed.data.id)
+    .select("id, workspace_id, title, content, source_type, created_at")
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ item: data });
 }
 
 export async function DELETE(request: Request) {
