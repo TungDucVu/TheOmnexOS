@@ -3253,6 +3253,7 @@ export function OmnexAppShell({
 
   return (
     <div
+      data-clarity-mask={!embedded ? "true" : undefined}
       style={embedded ? { zoom: 0.88 } : undefined}
       className={cn(
         "flex w-full flex-col bg-[#0b0c0f] text-foreground",
