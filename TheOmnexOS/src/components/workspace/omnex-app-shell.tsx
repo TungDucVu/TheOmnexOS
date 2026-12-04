@@ -112,6 +112,7 @@ import {
 } from "@/lib/sample-data";
 import { createClient } from "@/lib/supabase/client";
 import { resolveRelativeDeadline } from "@/lib/date-resolver";
+import { getMarketingOrigin } from "@/lib/domains";
 import { cn } from "@/lib/utils";
 import {
   sectionToView,
@@ -3883,7 +3884,11 @@ export function OmnexAppShell({
             {!embedded ? (
               <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2.5">
                 <Link
-                  href="/"
+                  href={
+                    process.env.NODE_ENV === "production"
+                      ? getMarketingOrigin()
+                      : "/"
+                  }
                   className="inline-flex items-center gap-1 transition-colors duration-150 hover:text-foreground"
                 >
                   <ArrowLeft className="size-3" strokeWidth={1.6} />

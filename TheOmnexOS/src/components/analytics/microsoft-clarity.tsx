@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
+import { isOsHost } from "@/lib/domains";
 
 const CLARITY_PROJECT_ID = "zllvwjsny0";
 
@@ -41,7 +42,9 @@ declare global {
 
 export function MicrosoftClarity() {
   const pathname = usePathname();
-  const allowed = isPublicMarketingPath(pathname);
+  const onOsSubdomain =
+    typeof window !== "undefined" && isOsHost(window.location.hostname);
+  const allowed = !onOsSubdomain && isPublicMarketingPath(pathname);
 
   useEffect(() => {
     if (!allowed && typeof window !== "undefined" && typeof window.clarity === "function") {

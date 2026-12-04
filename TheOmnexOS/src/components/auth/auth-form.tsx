@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { getMarketingOrigin } from "@/lib/domains";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -64,6 +65,8 @@ export function AuthForm({
   const [cooldownSec, setCooldownSec] = useState(0);
   const [isPending, startTransition] = useTransition();
   const isSignUp = mode === "signup";
+  const siteHomeHref =
+    process.env.NODE_ENV === "production" ? getMarketingOrigin() : "/";
 
   // Detect when user clicks verification link (same browser tab signal or Supabase session check)
   useEffect(() => {
@@ -267,7 +270,7 @@ export function AuthForm({
     <div className="flex w-full max-w-[332px] flex-col items-center gap-6 text-center">
       {/* Omnex Mark */}
       <Link
-        href="/"
+        href={siteHomeHref}
         aria-label="Back to TheOmnexOS home"
         className="flex size-12 items-center justify-center rounded-xl border border-white/[0.1] bg-[#13141a] transition-colors duration-150 hover:border-primary/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
       >
@@ -500,7 +503,7 @@ export function AuthForm({
       {/* Quiet Omnex Footer */}
       <div className="flex items-center gap-4 pt-2 text-[11px] text-muted-foreground/80">
         <Link
-          href="/"
+          href={siteHomeHref}
           className="inline-flex items-center gap-1 transition-colors duration-150 hover:text-foreground"
         >
           <ArrowLeft className="size-3" strokeWidth={1.6} />

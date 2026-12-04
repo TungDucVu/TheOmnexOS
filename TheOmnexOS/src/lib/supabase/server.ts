@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { getSupabaseCookieDomain } from "@/lib/domains";
 import { isSupabaseConfigured } from "@/lib/env";
 
 /**
@@ -12,12 +13,23 @@ export async function createServerSupabaseClient() {
     return null;
   }
 
-  const cookieStore = await cookies();
+  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
+  const host =
+    headerStore.get("x-forwarded-host") ?? headerStore.get("host") ?? "";
+  const cookieDomain = getSupabaseCookieDomain(host);
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: cookieDomain
+        ? {
+            domain: cookieDomain,
+            path: "/",
+            sameSite: "lax",
+            secure: true,
+          }
+        : undefined,
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -25,7 +37,13 @@ export async function createServerSupabaseClient() {
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options);
+              cookieStore.set(
+                name,
+                value,
+                cookieDomain
+                  ? { ...options, domain: cookieDomain, secure: true }
+                  : options
+              );
             });
           } catch {
             // Safe to ignore when called from a Server Component where cookies are read-only;
