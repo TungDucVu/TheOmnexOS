@@ -1,36 +1,52 @@
-# TheOmnexOS — Company Brain & Proactive AI Operating System
+# TheOmnexOS — Workspace Intelligence Layer & Proactive AI Operating System
 
-> A proactive AI operating system for individuals, teams, and B2B organizations — unifying fragmented communications, private knowledge, and operational workflows into one calm, isolated intelligence layer.
+> A proactive AI operating system for individuals, teams, and B2B organizations — turning fragmented emails, notes, and SOP documents into verified workspace rules, evidence-backed Ghost Tasks, and policy-grounded drafts inside one calm, isolated intelligence layer.
 
-**Last updated:** November 30, 2026 — 19:18 (UTC+5:30)
+**Last updated:** December 29, 2026 — 22:20 (UTC+7)
 
 ---
 
-## 1. Current Implementation Status (MVP v1)
+## 1. Current Implementation Status (MVP v1 · Mốc 1 Complete)
 
 The main web application lives in [`TheOmnexOS/`](./TheOmnexOS) (Next.js 16.4.6 App Router + TypeScript + Tailwind CSS v4 + shadcn/ui + Supabase RLS + Drizzle ORM + Vercel AI SDK + Vitest).
 
 ### Shipped & Verified
-- **Public Marketing & Legal**: Homepage `/`, `/contact`, `/investors`, `/pricing`, `/about`, `/docs`, `/terms`, `/privacy` (Terms of Service & Privacy Policy covering Google OAuth Limited Use, private workspaces, Microsoft Clarity, and MVP AI disclosure), `sitemap.ts` (19 routes), `robots.ts`, and Microsoft Clarity.
-- **Authentication & 60s Onboarding**: Email + Password and Google OAuth (`/login`, `/signup` with live cross-tab email verification), plus `/onboarding` supporting workspace creation, tone-of-voice selection, local file upload (`.md`, `.txt`, `.csv`, `.json`), and 3 selectable starter guidelines saved strictly to Brain Vault.
-- **Core Workspace (`/[slug]/[section]`)**: Multi-Workspace Isolation, Incoming Threads + Manual Capture (with exact `whitespace-pre-wrap` formatting and 1-click **Save to Vault**), isolated Brain Vault (excludes raw email threads, supports document deletion), To-do & Month Calendar, and workspace-grounded AI reply drafting with per-workspace saved **Sender Templates**.
+- **Host-Based Architecture & Public Marketing**:
+  - Clean split between public marketing (`theomnexlabs.com`: `/`, `/contact`, `/investors`, `/pricing`, `/about`, `/docs`, `/terms`, `/privacy`, `sitemap.ts`, `robots.ts`, Google-compliant static favicons) and the authenticated app host (`os.theomnexlabs.com`, `X-Robots-Tag: noindex, nofollow`, shared `.theomnexlabs.com` Supabase auth cookie via `src/lib/domains.ts`).
+  - Microsoft Clarity isolated strictly to public marketing routes, with `data-clarity-mask="true"` enforced on real workspaces.
+- **Authentication, 60s Onboarding & 5-Step Spotlight Tour**:
+  - Email + Password and Google OAuth (`/login`, `/signup` with live cross-tab email verification), plus `/onboarding` supporting workspace creation, tone-of-voice selection, local file upload, and starter guidelines saved strictly to Brain Vault.
+  - **5-Step Workspace Spotlight Tour** (`WorkspaceOnboardingTour`, triggered via `?tour=1` after onboarding and replayable anytime via **Settings → Replay workspace tour**, zero sample data injected, disabled in embedded landing demo):
+    1. *Add documents to Brain Vault* (`brain_vault`)
+    2. *Analyze SOPs & approve rules* (`brain_vault`)
+    3. *Scan Ghost Tasks* (`incoming_threads`)
+    4. *Promote to To-do* (`to_do`)
+    5. *Generate grounded drafts* (`incoming_threads`)
+- **Core Workspace (`/[slug]/[section]`)**:
+  - Multi-Workspace Isolation (2-step verified workspace deletion in Settings), **0ms instant in-workspace tab switching** (`Incoming threads` ↔ `To-do` ↔ `Brain Vault`) with GPU-accelerated `.animate-tab-enter` transitions and native browser Back/Forward history sync.
+  - Incoming Threads + Manual Capture (with `Edit & re-analyze` persistence and 1-click **Save to Vault**), To-do List & Month Calendar (accurate relative date resolution via `date-resolver.ts`, today highlight), and **Draft Composer** with per-workspace saved **Sender Templates**.
+- **Brain Vault Intelligence Layer (Phases 1–3) & Hardened Ingestion**:
+  - **Multi-Format Ingestion (`/api/knowledge/ingest`, Node.js runtime)**: 3-tab `AddVaultDocDialog` (**Upload file**: `.pdf`, `.docx`, `.md`, `.txt` up to 5 MB; **Import URL**: public web pages & public Google Docs `/export?format=txt`; **Paste text**) with `Auto-analyze SOPs after saving` enabled by default.
+  - **Security & Resilience Guards (`src/lib/vault-ingestion.ts`)**: Strict magic-bytes + MIME + extension matching (`415`), PDF 40-page / 5s timeout limit (`unpdf`), DOCX ZIP-bomb guard (`<= 200` entries, `<= 25 MB` uncompressed, `<= 100:1` ratio via `mammoth`), SSRF & DNS/IPv4/IPv6 private-range blocking with manual redirect hop cap (`<= 4` hops), Google Docs HTML auth-wall detection, section-aware 20,000-char truncation, `content_hash` deduplication (`200` dedup vs `201`), Postgres fail-closed `ingest_vault` rate limit (15 req / 60s), and decoupled Save vs. Auto-Analyze so `429`/`503` on Gemini never loses saved documents.
+  - **Human-in-the-Loop SOP Rule Engine (`public.vault_rules` + `/api/ai/analyze-vault` + `/api/vault-rules`)**: Extracts structured rules (`owner_routing`, `sop_trigger`, `sla_deadline`, `escalation_rule`, `response_policy`, `response_style`, `communication_guardrail`) with verbatim evidence verification, **default `is_active = false` (`pending_review`)**, deterministic conflict detection across documents, stale-rule tracking on edits, and live injection of **only approved + active** rules into both Ghost Task Detection (provenance badges + owner routing) and Email Drafts (`X-Omnex-Applied-Rules` header + applied-rule pills).
 - **Ghost Task Scanner v1 (P0–P3 Production-Hardened)**:
-  - **Security & Evidence Integrity**: Wraps untrusted input in `<untrusted_source_content>` XML delimiters against prompt injection, filters injection artifacts, verifies `sourceSnippet` verbatim on the server (downgrading unverified items to `confidence: "needs_review"`), and enforces PostgreSQL-backed distributed rate limiting with **fail-closed** production behavior (`public.api_rate_limits` + `check_api_rate_limit`).
-  - **Extraction Intelligence**: Explicit `itemType` classification (`task | follow_up | event | commitment`), structured conditional logic (`isConditional`, `conditionTrigger`), relative & event-based deadline intelligence (`rawDeadlineText`, `normalizedDueIso`, `deadlineCertainty`), and multi-factor `confidenceBreakdown`.
-  - **Persistent Reconciliation & Smart Deduplication**: Keeps `public.ghost_task_candidates` strictly separate from accepted `public.tasks`, preserves immutable `original_title`/`original_snippet` after edits, never merges distinct deliverables or distinct recipients (`Review` vs `Send`, `Alice` vs `Bob`), never resurrects dismissed candidates on re-scan, and performs **atomic, idempotent Accept / Unaccept** via PostgreSQL RPCs (`accept_ghost_candidate`, `unaccept_ghost_candidate`).
+  - `<untrusted_source_content>` XML prompt-injection defense, verbatim server-side `sourceSnippet` verification, `itemType` classification, conditional triggers, relative deadline resolution, persistent `ghost_task_candidates` vs. `tasks` separation, recipient-aware deduplication, and atomic `SECURITY INVOKER` Accept/Unaccept RPCs (`accept_ghost_candidate`, `unaccept_ghost_candidate`).
+- **Unauthenticated Developer Sandbox (`/dev`)**:
+  - Test `/dev/onboarding`, `/dev/dev-personal/{brain_vault,incoming_threads,to_do}`, and real file/URL ingestion guards via dev-only `/api/dev/ingest-preview` (hard-disabled with HTTP `404` in production).
 - **Database & Migrations (Applied Live on Supabase)**:
   - `0000_init_rls.sql`: `workspaces`, `knowledge_items`, `tasks` + RLS.
   - `0001_ghost_task_candidates_rls.sql`: `ghost_task_candidates` + RLS.
-  - `0002_ghost_tasks_hardening_rls.sql`: partial unique indexes, atomic `SECURITY INVOKER` Accept/Unaccept RPCs, and PostgreSQL distributed rate limiting.
+  - `0002_ghost_tasks_hardening_rls.sql`: partial unique indexes, atomic `SECURITY INVOKER` Accept/Unaccept RPCs, and PostgreSQL distributed rate limiting (`api_rate_limits` + `check_api_rate_limit`).
+  - `0003_vault_rules_rls.sql`: `vault_rules` table, indexes, and workspace-scoped RLS policies.
 - **Testing & Evaluation**:
-  - **Deterministic Tests (`npm test`)**: **7/7 test files, 29/29 tests passing** (multi-workspace isolation, mocked-Gemini API route tests, fail-closed rate limiter, schema validation, deduplication & reconciliation regression).
+  - **Deterministic Tests (`npm test`)**: **13/13 test files, 63/63 tests passing** (SSRF/redirect/PDF/DOCX/Google Docs ingestion guards, `/api/knowledge/ingest` route tests, 5-pair Golden SOP Conflict dataset, Brain Vault Phases 1–3 integration, multi-workspace isolation, mocked-Gemini API route tests, fail-closed rate limiter, date resolver, schema & reconciliation regression).
   - **Live Gemini Evaluation (50/50 fixed labeled emails, Free Tier `gemini-flash-lite-latest`)**: **100.0% precision**, **100.0% recall**, **97.9% owner accuracy**, **100.0% deadline / conditional / verbatim snippet validity**, **7/7 negative FYI clean**, **7/7 prompt injection blocked** (persisted in `TheOmnexOS/scripts/eval-results.json`).
 
 ### Quick Start (`TheOmnexOS/`)
 ```bash
 cd TheOmnexOS
 npm run dev                                              # Start local dev server (localhost:3000)
-npm test                                                 # Run 29 deterministic unit & regression tests
+npm test                                                 # Run 63 deterministic unit & regression tests
 npx tsc --noEmit && npm run lint && npm run build        # Typecheck, lint, and production build
 npx tsx scripts/eval-ghost-tasks.ts --delay-ms=5500      # Run / resume 50-email live Gemini eval
 ```
@@ -43,16 +59,18 @@ The team built the application from scratch using a **TypeScript-first** stack (
 
 | Layer | Technology | Role in TheOmnexOS |
 | :--- | :--- | :--- |
-| **Framework (FE + BE)** | **Next.js 16 (App Router) + TypeScript** | Unifies the SEO-optimized Marketing Website and Core Web App (`/onboarding`, `/[slug]/[section]`) in a single repository. |
-| **UI & Styling** | **Tailwind CSS v4 + shadcn/ui** | Dark Mode + Violet/Purple design system with reusable primitives (Sidebar, Workspace Switcher, Command Palette). |
-| **Database + Vector + Auth** | **Supabase (PostgreSQL + `pgvector` + RLS + Auth)** | Email/Google OAuth, **Row Level Security (RLS)** for Multi-Workspace Isolation, atomic RPCs, PostgreSQL rate limiting, and `pgvector` for Phase 2 RAG. |
-| **ORM & Migrations** | **Drizzle ORM + SQL Migrations** | Type-safe schema (`workspaces`, `knowledge_items`, `tasks`, `ghost_task_candidates`, `api_rate_limits`) and idempotent SQL migrations. |
-| **AI Layer** | **Vercel AI SDK + Google Gemini (`@ai-sdk/google`)** | Streaming UI and **Structured Output (Zod)** for Ghost Task Detector & Reply Drafting (model configurable via `GEMINI_MODEL`). |
-| **Testing & Evals** | **Vitest + Resumable 50-Email Eval Harness** | Workspace isolation tests, mocked-Gemini route tests, reconciliation regression, and resumable live evaluation. |
+| **Framework (FE + BE)** | **Next.js 16 (App Router) + TypeScript** | Unifies the SEO-optimized Marketing Website (`theomnexlabs.com`) and Core Web App (`os.theomnexlabs.com`) in a single repository. |
+| **UI & Styling** | **Tailwind CSS v4 + shadcn/ui** | Dark Mode + Violet/Purple design system with reusable primitives (3-pane workspace, Spotlight Tour, Command Palette, Settings). |
+| **Database + Vector + Auth** | **Supabase (PostgreSQL + `pgvector` + RLS + Auth)** | Email/Google OAuth, **Row Level Security (RLS)** for Multi-Workspace Isolation, atomic RPCs, PostgreSQL rate limiting, and `pgvector` for semantic RAG. |
+| **ORM & Migrations** | **Drizzle ORM + SQL Migrations** | Type-safe schema (`workspaces`, `knowledge_items`, `tasks`, `ghost_task_candidates`, `vault_rules`, `api_rate_limits`) and idempotent SQL migrations. |
+| **Document Parsing** | **`unpdf` + `mammoth`** | Serverless-safe `.pdf` and `.docx` text extraction with decompression-bomb and timeout guards on Node.js runtime. |
+| **AI Layer** | **Vercel AI SDK + Google Gemini (`@ai-sdk/google`)** | Streaming UI and **Structured Output (Zod)** for SOP Rule Extraction, Ghost Task Detector, and Reply Drafting (`GEMINI_MODEL`). |
+| **Testing & Evals** | **Vitest + Resumable 50-Email Eval Harness** | Workspace isolation, SSRF/parser/route tests, Golden SOP conflict tests, mocked-Gemini routes, and resumable live evaluation. |
 
 ### Non-Negotiable Security Rules
 1. **Database-Layer Multi-Workspace Isolation (Never Prompt-Only)**: All data queries, `SECURITY INVOKER` RPCs, and vector searches are locked to `workspace_id` via **PostgreSQL RLS** and server-verified JWT identity.
 2. **Protect the `service_role` Key**: Never use the `service_role` key for normal user-facing requests (as it bypasses RLS); always forward the authenticated user session so RLS policies apply.
+3. **Human-in-the-Loop Rule Governance**: AI-extracted Brain Vault rules always start as `is_active = false` (`pending_review`); only explicitly approved and activated rules may influence Ghost Task Detection or Email Drafting.
 
 ---
 
