@@ -110,7 +110,10 @@ export function VaultRulesPanel({
   }
 
   return (
-    <div className="flex flex-col bg-[#111216] lg:min-h-0 lg:overflow-hidden">
+    <div
+      data-tour-target="vault-rules"
+      className="flex flex-col bg-[#111216] lg:min-h-0 lg:overflow-hidden"
+    >
       {/* Sticky Header */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5 lg:px-6">
         <div className="flex flex-col gap-0.5">

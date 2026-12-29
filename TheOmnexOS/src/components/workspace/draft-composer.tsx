@@ -237,7 +237,10 @@ export function DraftComposer({
 
   return (
     <>
-      <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-[#111216] px-4 py-2.5 lg:min-h-[224px] lg:basis-1/3 lg:px-5 lg:py-3">
+      <div
+        data-tour-target="draft-composer"
+        className="flex shrink-0 flex-col gap-2 border-t border-border bg-[#111216] px-4 py-2.5 lg:min-h-[224px] lg:basis-1/3 lg:px-5 lg:py-3"
+      >
         {/* Header Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">

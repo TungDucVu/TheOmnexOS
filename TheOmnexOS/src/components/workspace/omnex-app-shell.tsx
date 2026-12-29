@@ -72,6 +72,14 @@ import {
   type WorkspaceAiBehavior,
 } from "@/components/workspace/workspace-settings-dialog";
 import {
+  WORKSPACE_TOUR_STEPS,
+  WorkspaceOnboardingTour,
+  getActiveTourStepSession,
+  isWorkspaceTourDone,
+  markWorkspaceTourDone,
+  setActiveTourStepSession,
+} from "@/components/workspace/workspace-onboarding-tour";
+import {
   computeVaultContentHash,
   detectVaultRuleConflicts,
   extractVaultRulesDeterministic,
@@ -115,6 +123,7 @@ import { resolveRelativeDeadline } from "@/lib/date-resolver";
 import { getMarketingOrigin } from "@/lib/domains";
 import { cn } from "@/lib/utils";
 import {
+  isWorkspaceSection,
   sectionToView,
   slugifyWorkspaceName,
   workspacePath,
@@ -455,6 +464,28 @@ export interface OmnexAppShellProps {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function parseSafeRetryAfter(
+  headerValue: string | null,
+  bodyRetryAfter?: number
+): number {
+  if (headerValue) {
+    const trimmed = headerValue.trim();
+    const parsedNum = Number(trimmed);
+    if (Number.isFinite(parsedNum) && parsedNum > 0) {
+      return Math.ceil(parsedNum);
+    }
+    const parsedDate = Date.parse(trimmed);
+    if (!Number.isNaN(parsedDate)) {
+      const diffSec = Math.ceil((parsedDate - Date.now()) / 1000);
+      if (diffSec > 0) return diffSec;
+    }
+  }
+  if (typeof bodyRetryAfter === "number" && Number.isFinite(bodyRetryAfter) && bodyRetryAfter > 0) {
+    return Math.ceil(bodyRetryAfter);
+  }
+  return 60;
+}
+
 export function OmnexAppShell({
   initialWorkspaces,
   initialKnowledge,
@@ -478,13 +509,35 @@ export function OmnexAppShell({
     useState<WorkspaceRecord[]>(initialWorkspaces);
   const [embeddedWorkspaceId, setEmbeddedWorkspaceId] =
     useState<string>(activeWorkspaceId);
-  const [embeddedSection, setEmbeddedSection] =
+  const [localSection, setLocalSection] =
     useState<WorkspaceRouteSection>(activeSection);
+  const [prevPropSectionKey, setPrevPropSectionKey] = useState(
+    `${activeWorkspaceId}:${activeSection}`
+  );
+  const currentPropSectionKey = `${activeWorkspaceId}:${activeSection}`;
+  if (currentPropSectionKey !== prevPropSectionKey) {
+    setPrevPropSectionKey(currentPropSectionKey);
+    setLocalSection(activeSection);
+  }
 
   const effectiveWorkspaceId = embedded
     ? embeddedWorkspaceId
     : activeWorkspaceId;
-  const effectiveSection = embedded ? embeddedSection : activeSection;
+  const effectiveSection = localSection;
+
+  // Keep browser Back/Forward synced with instant in-workspace tab switches
+  useEffect(() => {
+    if (embedded || typeof window === "undefined") return;
+    const handlePopState = () => {
+      const segments = window.location.pathname.split("/").filter(Boolean);
+      const last = segments[segments.length - 1];
+      if (last && isWorkspaceSection(last)) {
+        setLocalSection(last);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [embedded]);
 
   const notify = {
     info: (msg: string, opts?: Parameters<typeof toast>[1]) => {
@@ -505,9 +558,25 @@ export function OmnexAppShell({
     if (embedded) {
       const match = workspaces.find((w) => w.name === targetName);
       if (match) setEmbeddedWorkspaceId(match.id);
-      setEmbeddedSection(section);
+      setLocalSection(section);
       return;
     }
+
+    const activeWsName =
+      workspaces.find((w) => w.id === activeWorkspaceId)?.name ?? targetName;
+    if (
+      slugifyWorkspaceName(targetName) === slugifyWorkspaceName(activeWsName)
+    ) {
+      setLocalSection(section);
+      if (typeof window !== "undefined") {
+        const nextUrl = buildWorkspacePath(targetName, section);
+        if (window.location.pathname !== nextUrl) {
+          window.history.pushState(window.history.state, "", nextUrl);
+        }
+      }
+      return;
+    }
+
     router.push(buildWorkspacePath(targetName, section));
   }
   const [knowledge, setKnowledge] =
@@ -624,9 +693,92 @@ export function OmnexAppShell({
   // Milestone 6: Command Search (Cmd+K) & Workspace Settings
   const [commandOpen, setCommandOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
   const [aiBehaviorByWs, setAiBehaviorByWs] = useState<
     Record<string, WorkspaceAiBehavior>
   >({});
+
+  // Auto-open lightweight 4-step spotlight tour on `?tour=1` or resume across section navigation
+  useEffect(() => {
+    if (embedded || typeof window === "undefined") return;
+    let cancelled = false;
+
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const resumedStep = getActiveTourStepSession(workspace.id);
+      if (resumedStep !== null) {
+        setTourStep(resumedStep);
+        setTourOpen(true);
+        return;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tour") === "1" && !isWorkspaceTourDone(workspace.id)) {
+        params.delete("tour");
+        const nextSearch = params.toString();
+        const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+        window.history.replaceState(window.history.state, "", nextUrl);
+
+        setActiveTourStepSession(workspace.id, 0);
+        setTourStep(0);
+        setTourOpen(true);
+        if (activeView !== "vault") {
+          setLocalSection("brain_vault");
+          const vaultUrl = workspacePath(
+            workspace.name,
+            "brain_vault",
+            routePrefix
+          );
+          window.history.replaceState(window.history.state, "", vaultUrl);
+        }
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [embedded, workspace.id, workspace.name, activeView, router, routePrefix]);
+
+  // Prefetch all 3 workspace sections while tour is open so tab switches are instant
+  useEffect(() => {
+    if (!tourOpen || embedded) return;
+    router.prefetch(workspacePath(workspace.name, "brain_vault", routePrefix));
+    router.prefetch(
+      workspacePath(workspace.name, "incoming_threads", routePrefix)
+    );
+    router.prefetch(workspacePath(workspace.name, "to_do", routePrefix));
+  }, [tourOpen, embedded, workspace.name, routePrefix, router]);
+
+  function handleTourStepChange(nextIdx: number) {
+    const clamped = Math.max(
+      0,
+      Math.min(WORKSPACE_TOUR_STEPS.length - 1, nextIdx)
+    );
+    const targetStep = WORKSPACE_TOUR_STEPS[clamped]!;
+    setActiveTourStepSession(workspace.id, clamped);
+    setTourStep(clamped);
+
+    const targetView = sectionToView(targetStep.section);
+    if (activeView !== targetView) {
+      navigateWorkspace(workspace.name, targetStep.section);
+    }
+  }
+
+  function handleFinishTour() {
+    markWorkspaceTourDone(workspace.id);
+    setTourOpen(false);
+  }
+
+  function handleReplayTour() {
+    setSettingsOpen(false);
+    setActiveTourStepSession(workspace.id, 0);
+    setTourStep(0);
+    setTourOpen(true);
+    if (activeView !== "vault") {
+      navigateWorkspace(workspace.name, "brain_vault");
+    }
+  }
 
   // Milestone 1 & 2: Strictly per-workspace isolated state (never leaks across dev-personal / dev-company)
   const [manualCapturesByWs, setManualCapturesByWs] = useState<
@@ -1392,11 +1544,14 @@ export function OmnexAppShell({
     }));
   }
 
-  async function handleAnalyzeVaultDoc(doc: {
-    id: string;
-    name: string;
-    content: string;
-  }) {
+  async function handleAnalyzeVaultDoc(
+    doc: {
+      id: string;
+      name: string;
+      content: string;
+    },
+    opts?: { fromAutoAnalyze?: boolean }
+  ) {
     if (embedded || analyzingDocId) return;
     setAnalyzingDocId(doc.id);
     setVaultAnalyzeError(null);
@@ -1423,6 +1578,7 @@ export function OmnexAppShell({
 
         const json = (await res.json().catch(() => ({}))) as {
           error?: string;
+          retryAfterSec?: number;
           rules?: Array<{
             ruleType: ManagedVaultRule["ruleType"];
             appliesTo: ManagedVaultRule["appliesTo"];
@@ -1438,6 +1594,26 @@ export function OmnexAppShell({
         };
 
         if (!res.ok) {
+          if (res.status === 429) {
+            const retrySec = parseSafeRetryAfter(
+              res.headers.get("Retry-After"),
+              json.retryAfterSec
+            );
+            const message = opts?.fromAutoAnalyze
+              ? `Saved to Brain Vault · AI SOP analysis is rate-limited — retry in ${retrySec}s`
+              : `AI SOP analysis is rate-limited — retry in ${retrySec}s`;
+            setVaultAnalyzeError(message);
+            notify.error(message);
+            return;
+          }
+          if (res.status === 503) {
+            const message = opts?.fromAutoAnalyze
+              ? "Saved to Brain Vault · AI SOP analysis temporarily unavailable — click Analyze SOPs to retry."
+              : (json.error ?? "AI SOP analysis temporarily unavailable.");
+            setVaultAnalyzeError(message);
+            notify.error(message);
+            return;
+          }
           const message =
             json.error ?? `SOP analysis failed (HTTP ${res.status}).`;
           setVaultAnalyzeError(message);
@@ -2819,11 +2995,220 @@ export function OmnexAppShell({
     notify.success("Context deleted · Accepted To-do tasks preserved");
   }
 
+  async function handleIngestResult(
+    res: Response,
+    autoAnalyze: boolean
+  ): Promise<string | null> {
+    const json = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      retryAfterSec?: number;
+      item?: KnowledgeRecord;
+      deduplicated?: boolean;
+      truncated?: boolean;
+      contentHash?: string;
+    };
+
+    if (!res.ok) {
+      if (res.status === 429) {
+        const retrySec = parseSafeRetryAfter(
+          res.headers.get("Retry-After"),
+          json.retryAfterSec
+        );
+        return `Too many ingestion requests — retry in ${retrySec}s.`;
+      }
+      return json.error ?? `Could not import document (HTTP ${res.status}).`;
+    }
+
+    const item = json.item;
+    if (!item) {
+      return "Unexpected empty response from ingestion service.";
+    }
+
+    const docHash = json.contentHash ?? computeVaultContentHash(item.content);
+    const existingLocalMatch =
+      !supabaseConfigured || !userEmail
+        ? knowledge.find(
+            (k) =>
+              k.workspace_id === workspace.id &&
+              k.source_type === "file" &&
+              computeVaultContentHash(k.content) === docHash
+          )
+        : undefined;
+
+    const effectiveItem = existingLocalMatch ?? item;
+    const isDeduplicated = Boolean(json.deduplicated || existingLocalMatch);
+
+    setKnowledge((prev) =>
+      prev.some((k) => k.id === effectiveItem.id)
+        ? prev
+        : [effectiveItem, ...prev]
+    );
+    setSelectedDocId(effectiveItem.id);
+    setVaultAnalyzeError(null);
+
+    const hasMatchingRules = workspaceVaultRules.some(
+      (r) =>
+        r.sourceDocId === effectiveItem.id &&
+        r.reviewStatus !== "dismissed" &&
+        r.sourceContentHash === docHash
+    );
+
+    if (isDeduplicated) {
+      notify.info("Document already exists in Brain Vault");
+      if (autoAnalyze && !hasMatchingRules) {
+        void handleAnalyzeVaultDoc(
+          {
+            id: effectiveItem.id,
+            name: effectiveItem.title,
+            content: effectiveItem.content,
+          },
+          { fromAutoAnalyze: true }
+        );
+      }
+      return null;
+    }
+
+    if (supabaseConfigured && userEmail) {
+      router.refresh();
+    }
+    if (json.truncated) {
+      notify.success(
+        "Added to Brain Vault · Long document trimmed to 20,000 chars at paragraph boundary"
+      );
+    } else {
+      notify.success("Added to Brain Vault");
+    }
+
+    if (autoAnalyze) {
+      void handleAnalyzeVaultDoc(
+        {
+          id: effectiveItem.id,
+          name: effectiveItem.title,
+          content: effectiveItem.content,
+        },
+        { fromAutoAnalyze: true }
+      );
+    }
+    return null;
+  }
+
+  async function handleIngestVaultFile(payload: {
+    file: File;
+    title?: string;
+    autoAnalyze: boolean;
+  }): Promise<string | null> {
+    const isDevSandbox = routePrefix === "/dev" && !embedded;
+    if (!supabaseConfigured || !userEmail) {
+      if (isDevSandbox) {
+        try {
+          const formData = new FormData();
+          formData.append("workspaceId", workspace.id);
+          formData.append("file", payload.file);
+          if (payload.title) formData.append("title", payload.title);
+          const res = await fetch("/api/dev/ingest-preview", {
+            method: "POST",
+            body: formData,
+          });
+          return await handleIngestResult(res, payload.autoAnalyze);
+        } catch {
+          return "Network error while uploading document in dev sandbox.";
+        }
+      }
+
+      // Preview/offline fallback for .md/.txt files
+      const ext = payload.file.name.split(".").pop()?.toLowerCase() ?? "";
+      if (ext !== "md" && ext !== "txt") {
+        return "Sign in to upload PDF or DOCX files.";
+      }
+      const text = await payload.file.text();
+      if (text.trim().length < 10) {
+        return "Document contains too little readable text (minimum 10 characters).";
+      }
+      const localDoc: KnowledgeRecord = {
+        id: createClientId("doc"),
+        workspace_id: workspace.id,
+        title:
+          payload.title ||
+          payload.file.name.replace(/\.[^.]+$/, "") ||
+          "Uploaded Document",
+        content: text.trim().slice(0, 20_000),
+        source_type: "file",
+        created_at: new Date().toISOString(),
+      };
+      setKnowledge((prev) => [localDoc, ...prev]);
+      setSelectedDocId(localDoc.id);
+      notify.success("Added to Brain Vault");
+      if (payload.autoAnalyze) {
+        void handleAnalyzeVaultDoc(
+          { id: localDoc.id, name: localDoc.title, content: localDoc.content },
+          { fromAutoAnalyze: true }
+        );
+      }
+      return null;
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append("workspaceId", workspace.id);
+      formData.append("file", payload.file);
+      if (payload.title) formData.append("title", payload.title);
+      const res = await fetch("/api/knowledge/ingest", {
+        method: "POST",
+        body: formData,
+      });
+      return await handleIngestResult(res, payload.autoAnalyze);
+    } catch {
+      return "Network error while uploading document.";
+    }
+  }
+
+  async function handleIngestVaultUrl(payload: {
+    url: string;
+    title?: string;
+    autoAnalyze: boolean;
+  }): Promise<string | null> {
+    const isDevSandbox = routePrefix === "/dev" && !embedded;
+    if (!supabaseConfigured || !userEmail) {
+      if (!isDevSandbox) {
+        return "Sign in to import URLs into your Brain Vault.";
+      }
+      try {
+        const res = await fetch("/api/dev/ingest-preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspaceId: workspace.id,
+            url: payload.url,
+            title: payload.title,
+          }),
+        });
+        return await handleIngestResult(res, payload.autoAnalyze);
+      } catch {
+        return "Network error while importing URL in dev sandbox.";
+      }
+    }
+    try {
+      const res = await fetch("/api/knowledge/ingest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspaceId: workspace.id,
+          url: payload.url,
+          title: payload.title,
+        }),
+      });
+      return await handleIngestResult(res, payload.autoAnalyze);
+    } catch {
+      return "Network error while importing URL.";
+    }
+  }
+
   async function handleAddVaultDoc(payload: {
     id?: string;
     title: string;
     content: string;
-  }) {
+    autoAnalyze?: boolean;
+  }): Promise<string | null> {
     if (payload.id) {
       const targetId = payload.id;
       setKnowledge((prev) =>
@@ -2853,8 +3238,7 @@ export function OmnexAppShell({
             }),
           });
           if (!res.ok) {
-            toast.error("Could not save updated document");
-            return;
+            return "Could not save updated document.";
           }
           const { item } = (await res.json()) as { item?: KnowledgeRecord };
           if (item) {
@@ -2864,19 +3248,21 @@ export function OmnexAppShell({
           }
           router.refresh();
         } catch {
-          toast.error("Network error while updating document");
-          return;
+          return "Network error while updating document.";
         }
       }
 
       setEditingVaultDoc(null);
       notify.success("Document updated · Re-analyzing SOPs...");
-      void handleAnalyzeVaultDoc({
-        id: targetId,
-        name: payload.title,
-        content: payload.content,
-      });
-      return;
+      void handleAnalyzeVaultDoc(
+        {
+          id: targetId,
+          name: payload.title,
+          content: payload.content,
+        },
+        { fromAutoAnalyze: true }
+      );
+      return null;
     }
 
     if (supabaseConfigured && userEmail) {
@@ -2891,8 +3277,8 @@ export function OmnexAppShell({
         }),
       });
       if (!res.ok) {
-        toast.error("Could not save document");
-        return;
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        return err.error ?? "Could not save document.";
       }
       const { item } = (await res.json()) as { item?: KnowledgeRecord };
       if (item) {
@@ -2900,7 +3286,13 @@ export function OmnexAppShell({
         setSelectedDocId(item.id);
         notify.success("Added to Brain Vault");
         router.refresh();
-        return;
+        if (payload.autoAnalyze) {
+          void handleAnalyzeVaultDoc(
+            { id: item.id, name: item.title, content: item.content },
+            { fromAutoAnalyze: true }
+          );
+        }
+        return null;
       }
     }
 
@@ -2915,6 +3307,13 @@ export function OmnexAppShell({
     setKnowledge((prev) => [localDoc, ...prev]);
     setSelectedDocId(localDoc.id);
     notify.success("Added to Brain Vault");
+    if (payload.autoAnalyze) {
+      void handleAnalyzeVaultDoc(
+        { id: localDoc.id, name: localDoc.title, content: localDoc.content },
+        { fromAutoAnalyze: true }
+      );
+    }
+    return null;
   }
 
   async function handleAddTodoTask(payload: {
@@ -3096,7 +3495,7 @@ export function OmnexAppShell({
         notify.success(`Created ${created.name} (preview)`);
         if (embedded) {
           setEmbeddedWorkspaceId(created.id);
-          setEmbeddedSection("incoming_threads");
+          setLocalSection("incoming_threads");
         } else {
           router.push(buildWorkspacePath(created.name, "workspace"));
         }
@@ -3274,9 +3673,15 @@ export function OmnexAppShell({
           <Link
             href={buildWorkspacePath(workspace.name, "workspace")}
             onClick={(e) => {
-              if (embedded) {
+              if (
+                !e.metaKey &&
+                !e.ctrlKey &&
+                !e.shiftKey &&
+                !e.altKey &&
+                e.button === 0
+              ) {
                 e.preventDefault();
-                setEmbeddedSection("incoming_threads");
+                navigateWorkspace(workspace.name, "incoming_threads");
               }
             }}
             className="shrink-0 focus-visible:outline-none"
@@ -3307,7 +3712,7 @@ export function OmnexAppShell({
                       e.preventDefault();
                       if (!isActive) {
                         setEmbeddedWorkspaceId(ws.id);
-                        setEmbeddedSection("incoming_threads");
+                        setLocalSection("incoming_threads");
                       }
                       return;
                     }
@@ -3450,15 +3855,22 @@ export function OmnexAppShell({
           return (
             <Link
               key={item.id}
+              data-tour-target={item.id === "vault" ? "nav-vault" : undefined}
               href={buildWorkspacePath(workspace.name, item.section)}
               onClick={(e) => {
-                if (embedded) {
+                if (
+                  !e.metaKey &&
+                  !e.ctrlKey &&
+                  !e.shiftKey &&
+                  !e.altKey &&
+                  e.button === 0
+                ) {
                   e.preventDefault();
-                  setEmbeddedSection(item.section);
+                  navigateWorkspace(workspace.name, item.section);
                 }
               }}
               className={cn(
-                "inline-flex h-8 items-center justify-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors duration-150 sm:justify-start",
+                "press-tactile inline-flex h-8 items-center justify-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors duration-150 sm:justify-start",
                 isActive
                   ? "border-white/[0.12] bg-card font-medium text-foreground"
                   : "border-transparent text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
@@ -3513,10 +3925,11 @@ export function OmnexAppShell({
               return (
                 <div key={item.id} className="flex flex-col gap-1">
                   <div
+                    data-tour-target={isVaultItem ? "nav-vault" : undefined}
                     className={cn(
-                      "flex h-8 items-center justify-between gap-1 rounded-md px-2.5 text-xs transition-colors duration-150",
+                      "press-tactile relative flex h-8 items-center justify-between gap-1 rounded-md px-2.5 text-xs transition-colors duration-150",
                       isActive
-                        ? "bg-white/[0.07] font-medium text-foreground"
+                        ? "bg-white/[0.08] font-medium text-foreground shadow-[inset_2px_0_0_0_#7c6bf0]"
                         : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
                     )}
                   >
@@ -3525,9 +3938,15 @@ export function OmnexAppShell({
                       onClick={(e) => {
                         if (isThreadsItem) setThreadsDropdownOpen(true);
                         if (isVaultItem) setVaultDropdownOpen(true);
-                        if (embedded) {
+                        if (
+                          !e.metaKey &&
+                          !e.ctrlKey &&
+                          !e.shiftKey &&
+                          !e.altKey &&
+                          e.button === 0
+                        ) {
                           e.preventDefault();
-                          setEmbeddedSection(item.section);
+                          navigateWorkspace(workspace.name, item.section);
                         }
                       }}
                       className="flex min-w-0 flex-1 items-center gap-2 py-1 focus-visible:outline-none"
@@ -3910,8 +4329,9 @@ export function OmnexAppShell({
         {/* VIEW 1: INCOMING THREADS (Resizable Split · Independent Panel Scrolling) */}
         {activeView === "threads" ? (
           <div
+            key="view-threads"
             ref={splitContainerRef}
-            className="relative grid grid-cols-1 lg:min-h-0 lg:grid-cols-[var(--split-left)_minmax(0,1fr)] lg:overflow-hidden"
+            className="animate-tab-enter relative grid grid-cols-1 lg:min-h-0 lg:grid-cols-[var(--split-left)_minmax(0,1fr)] lg:overflow-hidden"
             style={{ "--split-left": `${splitPct.threads}%` } as React.CSSProperties}
           >
             {!embedded ? (
@@ -3944,6 +4364,7 @@ export function OmnexAppShell({
                   <Button
                     type="button"
                     size="sm"
+                    data-tour-target="add-context"
                     onClick={() => {
                       setEditingCapture(null);
                       setCaptureError(null);
@@ -4068,6 +4489,7 @@ export function OmnexAppShell({
                       type="button"
                       variant="outline"
                       size="sm"
+                      data-tour-target="add-context"
                       onClick={() => {
                         if (embedded) return;
                         setEditingCapture(null);
@@ -4198,9 +4620,15 @@ export function OmnexAppShell({
                     <Link
                       href={buildWorkspacePath(workspace.name, "brain_vault")}
                       onClick={(e) => {
-                        if (embedded) {
+                        if (
+                          !e.metaKey &&
+                          !e.ctrlKey &&
+                          !e.shiftKey &&
+                          !e.altKey &&
+                          e.button === 0
+                        ) {
                           e.preventDefault();
-                          setEmbeddedSection("brain_vault");
+                          navigateWorkspace(workspace.name, "brain_vault");
                         }
                       }}
                       className="shrink-0 font-mono text-[10px] text-muted-foreground transition-colors duration-150 hover:text-foreground"
@@ -4229,7 +4657,10 @@ export function OmnexAppShell({
 
             {/* PANE 3: Flex Column (2/3 Scrollable Ghost Tasks + Activity on top | 1/3 Bottom-docked Draft Composer) */}
             <div className="flex flex-col bg-[#111216] lg:h-full lg:min-h-0 lg:overflow-hidden">
-              <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2.5 p-4 lg:basis-2/3 lg:overflow-y-auto lg:p-5">
+              <div
+                data-tour-target="ghost-tasks"
+                className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2.5 p-4 lg:basis-2/3 lg:overflow-y-auto lg:p-5"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
                     <ScanText
@@ -4453,8 +4884,9 @@ export function OmnexAppShell({
         {/* VIEW 2: BRAIN VAULT (3-Pane: Left Rail Doc List | Center Document Viewer | Right Workspace Rules & SOPs) */}
         {activeView === "vault" ? (
           <div
+            key="view-vault"
             ref={splitContainerRef}
-            className="animate-pane-enter relative grid grid-cols-1 lg:min-h-0 lg:grid-cols-[var(--split-left)_minmax(0,1fr)] lg:overflow-hidden"
+            className="animate-tab-enter relative grid grid-cols-1 lg:min-h-0 lg:grid-cols-[var(--split-left)_minmax(0,1fr)] lg:overflow-hidden"
             style={{ "--split-left": `${splitPct.vault}%` } as React.CSSProperties}
           >
             {!embedded ? (
@@ -4511,6 +4943,7 @@ export function OmnexAppShell({
                           type="button"
                           variant="outline"
                           size="sm"
+                          data-tour-target="vault-add-doc"
                           onClick={() => {
                             setEditingVaultDoc(null);
                             setAddDocOpen(true);
@@ -4580,6 +5013,7 @@ export function OmnexAppShell({
                       type="button"
                       variant="outline"
                       size="sm"
+                      data-tour-target="vault-add-doc"
                       onClick={() => setAddDocOpen(true)}
                       className="h-7 gap-1 px-2.5 text-[11px]"
                     >
@@ -4598,9 +5032,15 @@ export function OmnexAppShell({
                 <Link
                   href={buildWorkspacePath(workspace.name, "incoming_threads")}
                   onClick={(e) => {
-                    if (embedded) {
+                    if (
+                      !e.metaKey &&
+                      !e.ctrlKey &&
+                      !e.shiftKey &&
+                      !e.altKey &&
+                      e.button === 0
+                    ) {
                       e.preventDefault();
-                      setEmbeddedSection("incoming_threads");
+                      navigateWorkspace(workspace.name, "incoming_threads");
                     }
                   }}
                   className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground transition-colors hover:text-primary"
@@ -4638,8 +5078,9 @@ export function OmnexAppShell({
         {/* VIEW 3: TO-DO (Resizable Split · Floating Month Calendar Toggle) */}
         {activeView === "todo" ? (
           <div
+            key="view-todo"
             ref={splitContainerRef}
-            className="animate-pane-enter relative grid grid-cols-1 lg:min-h-0 lg:grid-cols-[var(--split-left)_minmax(0,1fr)] lg:overflow-hidden"
+            className="animate-tab-enter relative grid grid-cols-1 lg:min-h-0 lg:grid-cols-[var(--split-left)_minmax(0,1fr)] lg:overflow-hidden"
             style={{ "--split-left": `${splitPct.todo}%` } as React.CSSProperties}
           >
             {!embedded ? (
@@ -4653,7 +5094,10 @@ export function OmnexAppShell({
                 onReset={handleResetInnerSplit}
               />
             ) : null}
-            <div className="relative flex flex-col gap-4 border-b border-border bg-[#0b0c0f] p-5 lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-b-0 lg:p-6">
+            <div
+              data-tour-target="todo-workspace"
+              className="relative flex flex-col gap-4 border-b border-border bg-[#0b0c0f] p-5 lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-b-0 lg:p-6"
+            >
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-foreground">
@@ -5049,6 +5493,7 @@ export function OmnexAppShell({
           }));
           notify.success(`AI behavior set to ${next}`);
         }}
+        onReplayTour={embedded ? undefined : handleReplayTour}
         onDeleteWorkspace={
           embedded
             ? undefined
@@ -5099,6 +5544,8 @@ export function OmnexAppShell({
         workspaceName={workspace.name}
         editingDoc={editingVaultDoc}
         onAddDoc={handleAddVaultDoc}
+        onIngestFile={handleIngestVaultFile}
+        onIngestUrl={handleIngestVaultUrl}
       />
       <AddTodoTaskDialog
         open={addTaskOpen}
@@ -5106,6 +5553,18 @@ export function OmnexAppShell({
         workspaceName={workspace.name}
         onAddTask={handleAddTodoTask}
       />
+
+      {/* Lightweight 5-step Workspace Onboarding Spotlight Tour (disabled in embedded demo) */}
+      {!embedded ? (
+        <WorkspaceOnboardingTour
+          open={tourOpen}
+          stepIndex={tourStep}
+          currentView={activeView}
+          onStepChange={handleTourStepChange}
+          onComplete={handleFinishTour}
+          onSkip={handleFinishTour}
+        />
+      ) : null}
 
       {/* Isolated workspace switch loading overlay (appears only if switch exceeds 150ms) */}
       {showSwitchLoader ? (

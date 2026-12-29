@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   BellOff,
   CheckCircle2,
+  Compass,
   Lock,
   ScanText,
   Sparkles,
@@ -88,6 +89,7 @@ interface WorkspaceSettingsDialogProps {
   supabaseConfigured: boolean;
   aiBehavior: WorkspaceAiBehavior;
   onChangeAiBehavior: (next: WorkspaceAiBehavior) => void;
+  onReplayTour?: () => void;
   onDeleteWorkspace?: () => Promise<void> | void;
 }
 
@@ -99,6 +101,7 @@ export function WorkspaceSettingsDialog({
   supabaseConfigured,
   aiBehavior,
   onChangeAiBehavior,
+  onReplayTour,
   onDeleteWorkspace,
 }: WorkspaceSettingsDialogProps) {
   const [deleteStep, setDeleteStep] = useState<"idle" | "step1" | "step2">(
@@ -227,6 +230,31 @@ export function WorkspaceSettingsDialog({
               ))}
             </div>
           </div>
+
+          {/* 2.5. Workspace Walkthrough */}
+          {onReplayTour ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-white/[0.02] px-3 py-2.5">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-xs font-medium text-foreground">
+                  Workspace walkthrough
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  Review the 5-step spotlight guide: Brain Vault → Analyze SOP →
+                  Scan Ghost Tasks → To-do → Generate Draft.
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onReplayTour}
+                className="h-7 shrink-0 gap-1.5 px-2.5 text-xs"
+              >
+                <Compass className="size-3.5 text-primary" strokeWidth={1.6} />
+                <span>Replay workspace tour</span>
+              </Button>
+            </div>
+          ) : null}
 
           {/* 3. Danger Zone: 2-step Workspace Deletion */}
           {onDeleteWorkspace ? (

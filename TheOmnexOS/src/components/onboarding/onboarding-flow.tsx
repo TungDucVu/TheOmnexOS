@@ -453,8 +453,12 @@ export function OnboardingFlow({
         } catch {
           // Ignore storage errors
         }
-        const base = workspacePath(targetName, "workspace");
-        router.push(sandboxMode ? `${base}?preview=1` : base);
+        const base = workspacePath(
+          targetName,
+          "incoming_threads",
+          sandboxMode ? "/dev" : ""
+        );
+        router.push(`${base}?tour=1`);
         return;
       }
 
@@ -560,7 +564,7 @@ export function OnboardingFlow({
         // Ignore storage errors
       }
 
-      router.push(workspacePath(workspace.name, "workspace"));
+      router.push(`${workspacePath(workspace.name, "incoming_threads")}?tour=1`);
       router.refresh();
     } catch {
       setFinishPhase(null);
